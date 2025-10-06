@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
+import { useTheme } from '@/components/ThemeProvider';
 
 interface SettingsViewProps {
   onBack: () => void;
@@ -18,6 +19,7 @@ interface SettingsViewProps {
 
 const SettingsView = ({ onBack }: SettingsViewProps) => {
   const { t, language, setLanguage } = useLanguage();
+  const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('general');
   
   // Settings state
@@ -142,7 +144,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   <label className="text-sm font-medium text-foreground mb-2 block">
                     Theme Preference
                   </label>
-                  <Select defaultValue="system">
+                  <Select value={theme} onValueChange={setTheme}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>

@@ -245,23 +245,14 @@ const SurveyView = ({ onBack, onSurveySelect }: SurveyViewProps) => {
 
           <TabsContent value="namewise" className="space-y-4">
             <Card className="card-elevated p-6 border-border">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Name-wise Survey List</h3>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by voter name..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 w-80"
-                  />
-                </div>
-              </div>
-
               <div className="text-center py-12">
-                <Clock className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-foreground mb-2">Coming Soon</h3>
-                <p className="text-muted-foreground">Name-wise survey listing will be available in future updates</p>
+                <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">Conduct a Name-wise Survey</h3>
+                <p className="text-muted-foreground mb-6">Search for and select one or more voters to begin a survey.</p>
+                <Button onClick={() => onSurveySelect('name-wise-selection')}>
+                  <Search className="w-4 h-4 mr-2" />
+                  Start Selecting Voters
+                </Button>
               </div>
             </Card>
           </TabsContent>

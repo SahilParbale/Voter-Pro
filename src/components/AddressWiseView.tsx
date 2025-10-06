@@ -16,38 +16,48 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [allVoters, setAllVoters] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchAddresses = async () => {
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from('voters')
-          .select('v_address, v_address_l1')
-          .not('v_address', 'is', null);
+        
+        const allVoters = [];
+        const pageSize = 1000;
+        let page = 0;
+        let hasMore = true;
 
-        if (error) {
-          console.error('Error fetching addresses:', error);
-          return;
+        while(hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('id, v_address, v_address_l1')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+
+          if (error) throw error;
+
+          if (data && data.length > 0) {
+            allVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
         }
 
         // Group by address
-        const addressGroups: any = {};
-        data.forEach((voter: any) => {
-          const address = voter.v_address || voter.v_address_l1 || '';
-          if (address && !addressGroups[address]) {
-            addressGroups[address] = {
-              id: address,
-              address: address,
-              count: 0
-            };
-          }
+        const addressGroups: { [key: string]: { id: string; address: string; count: number } } = {};
+        allVoters.forEach((voter: any) => {
+          const address = (voter.v_address || voter.v_address_l1 || '').trim();
           if (address) {
-            addressGroups[address].count++;
+            const key = address.toLowerCase();
+            if (!addressGroups[key]) {
+              addressGroups[key] = { id: address, address: address, count: 0 };
+            }
+            addressGroups[key].count++;
           }
         });
 
-        setAddresses(Object.values(addressGroups).sort((a: any, b: any) => b.count - a.count));
+        setAddresses(Object.values(addressGroups).sort((a: any, b: any) => a.address.localeCompare(b.address)));
       } catch (err) {
         console.error('Failed to fetch addresses:', err);
       } finally {
@@ -64,19 +74,33 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
 
   const handleAddressClick = async (address: any) => {
     try {
-      const { data, error } = await supabase
-        .from('voters')
-        .select('*')
-        .or(`v_address.eq.${address.address},v_address_l1.eq.${address.address}`);
+      setLoading(true);
+      const allAddressVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
 
-      if (error) {
-        console.error('Error fetching address voters:', error);
-        return;
+      while(hasMore) {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .or(`v_address.eq.${address.address},v_address_l1.eq.${address.address}`)
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          allAddressVoters.push(...data);
+          page++;
+        } else {
+          hasMore = false;
+        }
       }
-
-      onAddressSelect(address.id, data || []);
+      onAddressSelect(address.id, allAddressVoters);
     } catch (err) {
-      console.error('Failed to fetch address voters:', err);
+      console.error('Failed to fetch voters for address:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -104,10 +128,6 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
             />
-          </div>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" className="flex-1">Search</Button>
-            <Button variant="secondary" size="sm" className="flex-1">Reset</Button>
           </div>
         </div>
       </div>

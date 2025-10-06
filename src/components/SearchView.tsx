@@ -1,17 +1,20 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  ArrowLeft, Search, Filter, Download, MapPin, Phone, 
-  Calendar, User, Building, FileText, Upload, Hash, Users
+  ArrowLeft, Search, Filter, Download, MapPin, Phone, CheckCircle, Calendar, User, Building, FileText, Upload, Users, QrCode, ThumbsUp, Share2, Mic
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Html5QrcodeScanner } from 'html5-qrcode';
+import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
+import { VoiceSearchPopup } from './VoiceSearchPopup';
 
 // Mock voter data
 const mockVoters = [
@@ -90,16 +93,62 @@ const mockVoters = [
 interface SearchViewProps {
   searchType: string;
   onBack: () => void;
-  onVoterSelect?: (voter: any) => void;
+  onVoterSelect?: (voter: any, multiSelect?: boolean) => void;
+  voters?: any[] | null;
 }
 
-const SearchView = ({ searchType, onBack, onVoterSelect }: SearchViewProps) => {
+const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: SearchViewProps) => {
   const { t } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooth, setSelectedBooth] = useState('all');
   const [selectedAge, setSelectedAge] = useState('all');
   const [showImportModal, setShowImportModal] = useState(false);
-  const [voters, setVoters] = useState<any[]>([]);
+  // States for individual search fields
+  const [lastName, setLastName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [cardNo, setCardNo] = useState('');
+  const [boothNo, setBoothNo] = useState('');
+  const [srNo, setSrNo] = useState('');
+  const [ageFrom, setAgeFrom] = useState('');
+  const [ageTo, setAgeTo] = useState('');
+  const [gender, setGender] = useState('Both');
+  const [caste, setCaste] = useState('');
+  const [society, setSociety] = useState('');
+  const [nagar, setNagar] = useState('');
+  const [favour, setFavour] = useState('');
+  const [address, setAddress] = useState('');
+  const [message, setMessage] = useState('');
+  const [image, setImage] = useState<File | null>(null);
+
+  const [favourInput, setFavourInput] = useState('');
+  const [showVoicePopup, setShowVoicePopup] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState('');
+
+  const [selectedVoterIds, setSelectedVoterIds] = useState<string[]>([]);
+  const [showScanner, setShowScanner] = useState(false);
+  // State to hold active search criteria, updated on button click
+  const [activeSearch, setActiveSearch] = useState({
+    term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
+    ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
+  });
+
+  const favourOptions = [
+    'BJP',
+    'Congress',
+    'Rashtravadi Congress (SP)',
+    'Rashtravadi Congress (AP)',
+    'Shiv Sena (Uddhav Thackeray)',
+    'Shiv Sena (Shinde)',
+    'MNS (Maharashtra Navnirman Sena)',
+    'Vanchit Aghadi',
+    'Prahar',
+    'Shetkari Kamgar Paksha (Shekap)',
+    'Communist Party',
+    'AIMIM (All India Majlis-e-Ittehad-ul-Muslimeen)',
+    'Other'
+  ];
+  const [fetchedVoters, setFetchedVoters] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 const getSearchTitle = (type: string) => {
@@ -107,55 +156,211 @@ const getSearchTitle = (type: string) => {
   };
 
 useEffect(() => {
+  if (propVoters) {
+    setFetchedVoters(propVoters);
+    return;
+  }
+
   const fetchVoters = async () => {
     try {
       setLoading(true);
-      const { data, error } = await (supabase as any)
-        .from('voters')
-        .select('*');
-      if (error) {
-        console.error('Error fetching voters:', error);
-        toast({ title: 'Error', description: 'Failed to load voters from database', variant: 'destructive' });
-        setVoters([]);
-      } else {
-        setVoters(data || []);
+      
+      const allVoters = [];
+      const pageSize = 1000; // Supabase's max limit per query
+      let page = 0;
+      let hasMore = true;
+
+      while(hasMore) {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+        } else {
+          hasMore = false;
+        }
       }
+      setFetchedVoters(allVoters);
+    } catch (error) {
+      console.error('Error fetching voters:', error);
+      toast({ title: 'Error', description: 'Failed to load voters from database', variant: 'destructive' });
+      setFetchedVoters([]);
     } finally {
       setLoading(false);
     }
   };
   fetchVoters();
-}, [searchType]);
+}, [searchType, propVoters]);
 
 const displayVoters = useMemo(() => {
-  return (voters || []).map((row: any) => ({
+  return (fetchedVoters || []).map((row: any) => ({
     id: row.id,
     name: row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown',
+    firstName: row.applicant_first_name || '',
+    lastName: row.applicant_last_name || '',
+    srNo: row.slnoinpart || '',
     age: row.age ?? undefined,
     gender: row.gender ?? '',
-    mobile: '',
+    mobile: row.mobile_number || '',
     address: row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || '',
-    boothNo: `${row.ac_no || ''}-${row.part_no || ''}`,
+    boothNo: row.part_no || '',
     cardNo: row.epic_number || '',
-    caste: undefined,
-    profession: undefined,
-    education: undefined,
-    alive: true,
+    caste: row.caste || '',
+    profession: row.profession || '',
+    education: row.education || '',
+    is_dead: !!row.is_dead,
+    birthday: row.birthday || '',
+    is_visited: !!row.is_visited,
+    society: row.society || '',
+    nagar: row.nagar || '',
+    favor_status: row.favor_status || '',
+    has_voted: !!row.has_voted,
+    house_number: row.house_number || '',
   }));
-}, [voters]);
+}, [fetchedVoters]);
 
 const filteredVoters = useMemo(() => {
   let filtered = displayVoters;
+  let baseVoters = displayVoters;
+  let applyAdvancedSearch = false;
 
-  if (searchTerm) {
-    const st = searchTerm.toLowerCase();
-    filtered = filtered.filter(voter => 
+  if (searchType === 'duplicate') {
+    const nameGroups = new Map<string, any[]>();
+    displayVoters.forEach(voter => {
+      if (!voter.name || voter.name === 'Unknown') return;
+      // Normalize name for better matching
+      const key = voter.name.toLowerCase().trim().replace(/\s+/g, ' ');
+      if (!key) return;
+
+      const group = nameGroups.get(key) || [];
+      group.push(voter);
+      nameGroups.set(key, group);
+    });
+
+    const duplicates: any[] = [];
+    nameGroups.forEach(group => {
+      if (group.length > 1) duplicates.push(...group);
+    });
+    baseVoters = duplicates;
+  }
+  if (searchType === 'mobile') {
+    baseVoters = displayVoters.filter(voter => voter.mobile && voter.mobile.trim() !== '');
+  }
+  if (searchType === 'dead') {
+    baseVoters = displayVoters.filter(voter => voter.is_dead);
+    applyAdvancedSearch = true;
+  }
+  if (searchType === 'birthday') {
+    baseVoters = displayVoters.filter(voter => voter.birthday && voter.birthday.trim() !== '');
+    applyAdvancedSearch = true;
+  }
+  if (searchType === 'visited') {
+    baseVoters = displayVoters.filter(voter => voter.is_visited);
+  }
+  if (searchType === 'education') {
+    baseVoters = displayVoters.filter(voter => voter.education && voter.education.trim() !== '');
+  }
+  if (searchType === 'society') {
+    baseVoters = displayVoters.filter(voter => voter.society && voter.society.trim() !== '');
+  }
+  if (searchType === 'nagar') {
+    baseVoters = displayVoters.filter(voter => voter.nagar && voter.nagar.trim() !== '');
+  }
+  if (searchType === 'voting-pending') {
+    baseVoters = displayVoters.filter(voter => !voter.has_voted);
+    applyAdvancedSearch = true;
+  }
+  if (searchType === 'voting-complete') {
+    baseVoters = displayVoters.filter(voter => voter.has_voted);
+    applyAdvancedSearch = true;
+  }
+  filtered = baseVoters;
+
+  const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
+
+  if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'voting-pending', 'advanced-search', 'family-voters'].includes(searchType)) {
+    if (term) {
+      const st = term.toLowerCase();
+      filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(st));
+    }
+    if (lastName) {
+      const ln = lastName.toLowerCase();
+      filtered = filtered.filter(voter => (voter.lastName || '').toLowerCase().includes(ln));
+    }
+    if (firstName) {
+      const fn = firstName.toLowerCase();
+      filtered = filtered.filter(voter => (voter.firstName || '').toLowerCase().includes(fn));
+    }
+    if (middleName) {
+      // Middle name is not a separate field, so we search within the full name
+      const mn = middleName.toLowerCase();
+      filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(mn));
+    }
+    if (cardNo) {
+      filtered = filtered.filter(voter => (voter.cardNo || '').toLowerCase().includes(cardNo.toLowerCase()));
+    }
+    if (boothNo) {
+      filtered = filtered.filter(voter => (voter.boothNo || '').toLowerCase().includes(boothNo.toLowerCase()));
+    }
+    if (srNo) {
+      if (searchType === 'voting-pending') {
+        const searchSrNos = srNo.split(',').map(s => s.trim()).filter(Boolean);
+        if (searchSrNos.length > 0) {
+          filtered = filtered.filter(voter => searchSrNos.includes(voter.srNo || ''));
+        }
+      } else {
+        filtered = filtered.filter(voter => (voter.srNo || '').toLowerCase().includes(srNo.toLowerCase()));
+      }
+    }
+    if (caste) {
+      const c = caste.toLowerCase();
+      filtered = filtered.filter(voter => (voter.caste || '').toLowerCase().includes(c));
+    }
+    if (society) {
+      const s = society.toLowerCase();
+      filtered = filtered.filter(voter => (voter.society || '').toLowerCase().includes(s));
+    }
+    if (nagar) {
+      const n = nagar.toLowerCase();
+      filtered = filtered.filter(voter => (voter.nagar || '').toLowerCase().includes(n));
+    }
+    if (favour) {
+      const f = favour.toLowerCase();
+      filtered = filtered.filter(voter => (voter.favor_status || '').toLowerCase().includes(f));
+    }
+    if (address) {
+      const a = address.toLowerCase();
+      filtered = filtered.filter(voter => (voter.address || '').toLowerCase().includes(a));
+    }
+  } else if (term) {
+    const st = term.toLowerCase();
+    filtered = filtered.filter(voter =>
       (voter.name || '').toLowerCase().includes(st) ||
-      (voter.mobile || '').includes(searchTerm) ||
+      (voter.mobile || '').includes(term) ||
       (voter.cardNo || '').toLowerCase().includes(st) ||
       (voter.address || '').toLowerCase().includes(st) ||
       (voter.boothNo || '').toLowerCase().includes(st)
     );
+  }
+
+  if (searchType === 'age' || searchType === 'advanced-search') {
+    const from = parseInt(ageFrom, 10);
+    const to = parseInt(ageTo, 10);
+
+    if (!isNaN(from)) {
+      filtered = filtered.filter(voter => (voter.age ?? 0) >= from);
+    }
+    if (!isNaN(to)) {
+      filtered = filtered.filter(voter => (voter.age ?? 0) <= to);
+    }
+    if (gender !== 'Both') {
+      filtered = filtered.filter(voter => voter.gender === gender);
+    }
   }
 
   if (selectedBooth !== 'all') {
@@ -168,16 +373,241 @@ const filteredVoters = useMemo(() => {
   }
 
   switch (searchType) {
-    case 'birthday':
-      // For demo, show all voters (in real app, filter by today's date)
-      break;
-    case 'alphabetical':
-      filtered = [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      break;
   }
 
-  return filtered;
-}, [searchTerm, selectedBooth, selectedAge, searchType, displayVoters]);
+  return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}, [activeSearch, selectedBooth, selectedAge, searchType, displayVoters]);
+
+const handleSearch = () => {
+  setActiveSearch({
+    term: searchTerm,
+    lastName,
+    firstName,
+    middleName,
+    cardNo,
+    boothNo,
+    srNo,
+    ageFrom,
+    ageTo,
+    gender,
+    caste, society, nagar, favour, address
+  });
+};
+
+  const { isListening, startListening, stopListening, isSupported } = useVoiceRecognition({
+    onStart: () => {
+      setShowVoicePopup(true);
+      setLiveTranscript('');
+    },
+    onEnd: () => {
+      setShowVoicePopup(false);
+      handleSearch();
+    },
+    onInterimResult: (transcript) => {
+      setLiveTranscript(transcript);
+      setSearchTerm(transcript);
+    },
+    onResult: (transcript) => {
+      setSearchTerm(transcript);
+    },
+    lang: t('language.code') || 'en-US',
+  });
+
+const handleReset = () => {
+  setSearchTerm('');
+  setLastName('');
+  setFirstName('');
+  setMiddleName('');
+  setCardNo('');
+  setBoothNo('');
+  setSrNo('');
+  setAgeFrom('');
+  setAgeTo('');
+  setCaste('');
+  setSociety('');
+  setNagar('');
+  setFavour('');
+  setAddress('');
+  setGender('Both');
+  setActiveSearch({
+    term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
+    ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
+  });
+};
+
+const handleVoterSelectionToggle = (voterId: string) => {
+  setSelectedVoterIds(prev =>
+    prev.includes(voterId)
+      ? prev.filter(id => id !== voterId)
+      : [...prev, voterId]
+  );
+};
+
+const handleVotingDone = async () => {
+  const idsToUpdate = searchType === 'voting-pending' 
+    ? filteredVoters.map(v => v.id) 
+    : selectedVoterIds;
+
+  if (idsToUpdate.length === 0) {
+    toast({ title: 'No voters selected', description: 'Please select voters to mark as voted.', variant: 'destructive' });
+    return;
+  }
+
+  setLoading(true);
+  try {
+    const { error } = await supabase
+      .from('voters')
+      .update({ has_voted: true })
+      .in('id', idsToUpdate);
+
+    if (error) throw error;
+
+    toast({ title: 'Success', description: `${idsToUpdate.length} voters marked as voted.` });
+
+    // Refresh the list by removing the voters that have been updated
+    setFetchedVoters(prev => prev.filter(v => !idsToUpdate.includes(v.id)));
+    if (searchType !== 'voting-pending') {
+      setSelectedVoterIds([]);
+    }
+
+  } catch (error: any) {
+    console.error('Error marking voters as voted:', error);
+    toast({
+      title: 'Update Failed',
+      description: error.message || 'Could not update voting status.',
+      variant: 'destructive'
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
+const handleSaveFavour = async () => {
+    if (selectedVoterIds.length === 0 || !favourInput) {
+      toast({
+        title: 'Cannot Save',
+        description: 'Please select at least one voter and enter a favour status.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('voters')
+        .update({ favor_status: favourInput })
+        .in('id', selectedVoterIds);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: 'Success',
+        description: `Updated favour status for ${selectedVoterIds.length} voters.`,
+      });
+
+      setSelectedVoterIds([]);
+      setFavourInput('');
+    } catch (error: any) {
+      console.error('Error saving favour status:', error);
+      toast({ title: 'Error', description: error.message || 'Failed to save favour status.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+const handlePrintFamilySlip = () => {
+  const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+  if (selectedVoters.length === 0) return;
+
+  const printContent = selectedVoters.map(voter => {
+    const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+    return `
+      <div style="font-family: Arial, sans-serif; padding: 15px; border: 1px solid #ccc; margin-bottom: 15px; page-break-inside: avoid;">
+        <h3 style="text-align: center; margin: 0; font-size: 16px;">विधानसभा मतदारसंघ निवडणूक - 2025</h3>
+        <hr>
+        <p style="margin: 4px 0; font-size: 14px;"><b>बूथ नं :</b> ${voter?.ac_no || ''}-${voter?.part_no || ''}</p>
+        <p style="margin: 4px 0; font-size: 14px;"><b>अनु क्र. :</b> ${voter?.slnoinpart || ''}</p>
+        <p style="margin: 4px 0; font-size: 14px;"><b>नाव :</b> ${voterName}</p>
+        <p style="margin: 4px 0; font-size: 14px;"><b>कार्ड नं :</b> ${voter?.epic_number || ''}</p>
+        <p style="margin: 4px 0; font-size: 14px;"><b>मतदान केंद्र :</b> ${voter?.booth_address || voter?.booth_address_l1 || ''}</p>
+      </div>
+    `;
+  }).join('');
+
+  const printWindow = window.open('', '_blank');
+  if (printWindow) {
+    printWindow.document.write(`
+      <html><head><title>Family Slip</title></head><body>${printContent}</body></html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+    printWindow.close();
+  } else {
+    toast({ title: 'Error', description: 'Could not open print window. Please disable pop-up blockers.', variant: 'destructive' });
+  }
+};
+
+const handleShareFamilySlip = () => {
+  const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+  if (selectedVoters.length === 0) return;
+
+  const message = selectedVoters.map(voter => {
+    const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+    return `विधानसभा मतदारसंघ निवडणूक - 2025
+------------------------------------
+*बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
+*अनु क्र.* : ${voter?.slnoinpart || ''}
+*नाव* : ${voterName}
+*कार्ड नं* : ${voter?.epic_number || ''}
+*मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}`;
+  }).join('\n\n');
+
+  const encodedMessage = encodeURIComponent(message);
+  const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+  
+  window.open(whatsappUrl, '_blank');
+
+  toast({ title: 'Opening WhatsApp', description: 'Family slip details are ready to be sent.' });
+};
+
+const handleShareMessage = async () => {
+  if (selectedVoterIds.length === 0) {
+    toast({ title: 'No voters selected', description: 'Please select at least one voter.', variant: 'destructive' });
+    return;
+  }
+  if (!message) {
+    toast({ title: 'No message', description: 'Please write a message to send.', variant: 'destructive' });
+    return;
+  }
+
+  let imageUrl = '';
+  if (image) {
+    // This creates a temporary local URL for the image.
+    // For a real app, you'd upload to a service like Supabase Storage first.
+    imageUrl = URL.createObjectURL(image);
+  }
+
+  const fullMessage = `${message}${imageUrl ? `\n\n${imageUrl}` : ''}`;
+  const encodedMessage = encodeURIComponent(fullMessage);
+
+  const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+
+  // Note: WhatsApp URL scheme doesn't support sending to multiple numbers at once.
+  // This will open a new tab for each selected voter.
+  // For a better UX with bulk sending, WhatsApp Business API is required.
+  selectedVotersData.forEach(voter => {
+    if (voter.mobile_number) {
+      const whatsappUrl = `https://wa.me/${voter.mobile_number.replace(/\D/g, '')}?text=${encodedMessage}`;
+      window.open(whatsappUrl, '_blank');
+    }
+  });
+
+  toast({ title: 'Opening WhatsApp', description: `Preparing message for ${selectedVoterIds.length} voters.` });
+};
 
 const handleExport = () => {
   toast({
@@ -392,114 +822,192 @@ const handleFileChange = async (e: any) => {
           <h1 className="text-lg font-semibold">{getSearchTitle(searchType)}</h1>
         </div>
 
+        {searchType === 'familyslip' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              onClick={handlePrintFamilySlip}
+              disabled={selectedVoterIds.length === 0}
+              className="flex-1 bg-white text-black hover:bg-gray-200"
+            >
+              Print Selected ({selectedVoterIds.length})
+            </Button>
+            <Button
+              onClick={handleShareFamilySlip}
+              disabled={selectedVoterIds.length === 0}
+              className="flex-1 bg-green-600 text-white hover:bg-green-700"
+            >
+              Share Selected ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
+        {searchType === 'sendMessage' && (
+          <div className="space-y-2 mb-4">
+            <Textarea 
+              placeholder="Write your message here..." 
+              value={message} 
+              onChange={e => setMessage(e.target.value)}
+              className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+            />
+            <Input type="file" accept="image/*" onChange={(e) => setImage(e.target.files?.[0] || null)} className="bg-white/10 border-white/20 text-primary-foreground file:text-primary-foreground" />
+            <Button onClick={handleShareMessage} disabled={selectedVoterIds.length === 0 || !message} className="w-full bg-green-600 hover:bg-green-700">
+              <Share2 className="w-4 h-4 mr-2" />
+              Share on WhatsApp ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
+        {searchType === 'favour' && (
+          <div className="flex gap-2 mb-4">
+            <Select value={favourInput} onValueChange={setFavourInput}>
+              <SelectTrigger className="flex-1 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60">
+                <SelectValue placeholder="Select Favour Status for Selected" />
+              </SelectTrigger>
+              <SelectContent>
+                {favourOptions.map(option => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              onClick={handleSaveFavour}
+              disabled={selectedVoterIds.length === 0 || !favourInput}
+            >
+              Save Favour ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
+        {searchType === 'name-wise-selection' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              onClick={() => {
+                if (onVoterSelect && selectedVoterIds.length > 0) {
+                  const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+                  if (selectedVotersData.length > 0) onVoterSelect(selectedVotersData, true);
+                }
+              }}
+              disabled={selectedVoterIds.length === 0}
+              className="w-full"
+            >
+              Start Survey for Selected ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
+        {searchType === 'voting-pending' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              onClick={handleVotingDone} // This will now use filteredVoters
+              disabled={filteredVoters.length === 0 || loading}
+              className="w-full bg-green-600 hover:bg-green-700"
+            >
+              Mark as Voted ({filteredVoters.length})
+            </Button>
+          </div>
+        )}
+
         {/* Search Controls */}
         <div className="space-y-3">
-          {/* Search inputs based on search type */}
-          {searchType === 'name' && (
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'advanced-search', 'sendMessage'].includes(searchType)) && (
             <div className="space-y-2">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
                 <Input
-                  placeholder="Type Voter Name"
+                  placeholder={t('search.searchPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
                 />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <Input placeholder="Last Name" className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="First Name" className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="Middle Name" className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="relative">
-                  <Input placeholder="Card No" className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  <Button size="sm" variant="ghost" className="absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground">
-                    <Hash className="w-4 h-4" />
+                {isSupported && (
+                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
+                    <Mic className="w-4 h-4" />
                   </Button>
-                </div>
-                <Input placeholder="Booth No" className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="Sr.No" className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1">History</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Reset</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Search</Button>
+                )}
               </div>
             </div>
           )}
-
-          {searchType === 'age' && (
+          {searchType !== 'voting-pending' && (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <Input placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <Input placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <Input placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="relative">
+                  <Input placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  <Button size="sm" variant="ghost" className="absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground" onClick={() => setShowScanner(true)}>
+                    <QrCode className="w-4 h-4" />
+                  </Button>
+                </div>
+                <Input placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <Input placeholder="Sr.No" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              </div>
+            </>
+          )}
+          {searchType === 'voting-pending' && (
+            <div className="grid grid-cols-1 gap-2">
+              <Input placeholder="Search by Sr.No (e.g. 531,1,2,3)" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+            </div>
+          )}
+          {(searchType === 'age' || searchType === 'advanced-search') && (
             <div className="space-y-3">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
                 <Input
                   placeholder="Type Voter Name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
                 />
+                {isSupported && (
+                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
+                    <Mic className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-primary-foreground text-sm">Age From</span>
-                <Input placeholder="From" className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
+                <Input placeholder="From" type="number" value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)} className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
                 <span className="text-primary-foreground text-sm">To</span>
-                <Input placeholder="To" className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
+                <Input placeholder="To" type="number" value={ageTo} onChange={(e) => setAgeTo(e.target.value)} className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
                 <div className="flex gap-2 ml-4">
                   <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="M" className="accent-primary" />
+                    <input type="radio" name="gender" value="M" checked={gender === 'M'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
                     M
                   </label>
                   <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="F" className="accent-primary" />
+                    <input type="radio" name="gender" value="F" checked={gender === 'F'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
                     F
                   </label>
                   <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="Both" className="accent-primary" />
+                    <input type="radio" name="gender" value="Both" checked={gender === 'Both'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
                     Both
                   </label>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1">SMS</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Reset</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Search</Button>
-              </div>
             </div>
           )}
 
-          {(searchType === 'booth' || searchType === 'duplicate' || searchType === 'mobile' || searchType === 'address' || searchType === 'lastname' || searchType === 'caste') && (
-            <div className="space-y-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder={searchType === 'booth' ? "Search" : searchType === 'lastname' ? "Last Name" : "Search"}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button variant="secondary" size="sm" className="flex-1">SMS</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Reset</Button>
-                <Button variant="secondary" size="sm" className="flex-1">Search</Button>
-              </div>
+          {searchType === 'advanced-search' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Input placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <Input placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <Input placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <Input placeholder="Favour" value={favour} onChange={(e) => setFavour(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <Input placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="col-span-2 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
             </div>
           )}
 
-          {searchType === 'alphabetical' && (
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder={t('search.searchPlaceholder')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
-              />
-            </div>
-          )}
-
-          {(searchType === 'name' || searchType === 'alphabetical') && (
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" className="flex-1" onClick={handleReset}>Reset</Button>
+            <Button variant="secondary" size="sm" className="flex-1" onClick={handleSearch}>Search</Button>
+          </div>
+          
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'caste', 'caste-voters', 'favour', 'favour-voters', 'society-voters', 'nagar-voters', 'dead', 'birthday', 'castallocation-voters', 'voting-pending', 'voting-complete', 'advanced-search', 'sendMessage', 'family-voters'].includes(searchType)) && (
             <div className="flex gap-2">
               <Select value={selectedBooth} onValueChange={setSelectedBooth}>
                 <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
@@ -578,10 +1086,18 @@ const handleFileChange = async (e: any) => {
           ) : (
             // Voter list view
             filteredVoters.map((voter) => {
-              const voterData = voters.find(v => v.id === voter.id);
+              const voterData = fetchedVoters.find(v => v.id === voter.id);
+              const isSelected = selectedVoterIds.includes(voter.id);
+
+              const handleCardClick = (e: React.MouseEvent) => {
+                if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage'].includes(searchType)) {
+                  handleVoterSelectionToggle(voter.id);
+                } else if (onVoterSelect && voterData) {
+                  onVoterSelect(voterData);
+                }
+              };
               return (
-                <Card key={voter.id} className="card-elevated border-border cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => onVoterSelect && onVoterSelect(voter)}>
+                <Card key={voter.id} className={`card-elevated border-border cursor-pointer hover:shadow-lg transition-shadow ${isSelected ? 'border-2 border-primary' : ''}`} onClick={(e) => handleCardClick(e)}>
                   <div className="p-4">
                     <div className="flex items-start gap-4">
                       {/* Profile Photo */}
@@ -601,13 +1117,23 @@ const handleFileChange = async (e: any) => {
                               {voter.gender || ''} / {voterData?.age || ''}
                             </div>
                           </div>
-                          <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          {['familyslip', 'favour', 'name-wise-selection', 'sendMessage'].includes(searchType) ? (
+                            <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${isSelected ? 'bg-primary border-primary' : 'border-gray-300'}`}>
+                              {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
+                            </div>
+                          ) : (
+                            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                          )}
                         </div>
 
                         <div className="space-y-1 text-sm">
                           <div className="text-orange-600">
                             <span className="font-medium">{t('voter.address')}: </span>
                             <span>{voter.address}</span>
+                          </div>
+                          <div className="text-orange-600">
+                            <span className="font-medium">{t('voter.houseNo')}: </span>
+                            <span>{voter.house_number}</span>
                           </div>
                           <div className="text-orange-600">
                             <span className="font-medium">{t('voter.mobile')}: </span>
@@ -617,6 +1143,12 @@ const handleFileChange = async (e: any) => {
                             <span className="font-medium">{t('voter.cardNo')}: </span>
                             <span>{voter.cardNo}</span>
                           </div>
+                          {searchType === 'family-voters' && voterData?.relation_full_name && (
+                            <div className="text-orange-600">
+                              <span className="font-medium">Relation: </span>
+                              <span>{voterData.relation_type || 'Unknown'} of {voterData.relation_full_name}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -635,6 +1167,53 @@ const handleFileChange = async (e: any) => {
           </div>
         )}
       </div>
+
+      {/* QR Scanner Modal */}
+      {showScanner && <QrScanner onScanSuccess={(text) => {
+        setCardNo(text);
+        setShowScanner(false);
+        toast({ title: 'QR Scanned', description: `Card number set to: ${text}` });
+      }} onClose={() => setShowScanner(false)} />}
+    </div>
+  );
+};
+
+const QrScanner = ({ onScanSuccess, onClose }: { onScanSuccess: (decodedText: string) => void, onClose: () => void }) => {
+  const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+
+  useEffect(() => {
+    const scanner = new Html5QrcodeScanner(
+      "qr-reader-container",
+      {
+        fps: 10,
+        qrbox: { width: 250, height: 250 },
+        rememberLastUsedCamera: true,
+      },
+      /* verbose= */ false
+    );
+    scannerRef.current = scanner;
+
+    const handleSuccess = (decodedText: string) => {
+      onScanSuccess(decodedText);
+    };
+
+    const handleError = (error: string) => {
+      // console.warn(`QR scan error: ${error}`);
+    };
+
+    scanner.render(handleSuccess, handleError);
+
+    return () => {
+      scanner.clear().catch(error => {
+        console.error("Failed to clear QR scanner.", error);
+      });
+    };
+  }, [onScanSuccess]);
+
+  return (
+    <div className="fixed inset-0 bg-black/80 flex flex-col items-center justify-center z-50 p-4">
+      <div id="qr-reader-container" className="w-full max-w-sm bg-white p-4 rounded-lg" />
+      <Button onClick={onClose} variant="secondary" className="mt-4">Cancel</Button>
     </div>
   );
 };

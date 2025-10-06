@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   ArrowLeft, User, Users, MapPin, Calendar, 
-  Phone, Hash, FileText, Users2, MapPinIcon,
+  Phone, Hash, FileText, Users2, MapPinIcon, SlidersHorizontal,
   Building2, Cake, UserCheck, UserX, ClipboardList,
   Eye, Briefcase, GraduationCap, MessageSquare,
   ThumbsUp, Home
@@ -18,6 +18,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
   const { t } = useLanguage();
 
   const reportOptions = [
+    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal, color: 'bg-blue-600' },
     { id: 'name', icon: User, color: 'bg-red-600' },
     { id: 'alphabetical', icon: Hash, color: 'bg-red-600' },
     { id: 'booth', icon: Building2, color: 'bg-red-600' },
@@ -26,8 +27,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
     { id: 'mobile', icon: Phone, color: 'bg-red-600' },
     { id: 'address', icon: MapPin, color: 'bg-red-600' },
     { id: 'lastname', icon: FileText, color: 'bg-red-600' },
-    { id: 'caste', icon: Users, color: 'bg-red-600' },
-    { id: 'favour', icon: ThumbsUp, color: 'bg-red-600' },
+    { id: 'caste', icon: Users, color: 'bg-red-600' }, { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp, color: 'bg-red-600' },
     { id: 'nagar', icon: MapPinIcon, color: 'bg-red-600' },
     { id: 'society', icon: Home, color: 'bg-red-600' },
     { id: 'dead', icon: UserX, color: 'bg-red-600' },
@@ -39,7 +39,9 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
     { id: 'partyworker', icon: Users, color: 'bg-red-600' },
     { id: 'education', icon: GraduationCap, color: 'bg-red-600' },
     { id: 'profession', icon: Briefcase, color: 'bg-red-600' },
-    { id: 'prabhag', icon: MessageSquare, color: 'bg-red-600' }
+    { id: 'prabhag', icon: MessageSquare, color: 'bg-red-600' },
+    { id: 'familyslip', icon: ClipboardList, color: 'bg-red-600' },
+    { id: 'family', label: 'Family Members', icon: Users, color: 'bg-purple-600' }
   ];
 
   return (
@@ -76,7 +78,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
                   </div>
                   <div className="flex-1">
                     <h3 className="font-medium text-sm">
-                      {t(`reports.${option.id}`)}
+                      {option.label || t(`reports.${option.id}`)}
                     </h3>
                   </div>
                 </div>

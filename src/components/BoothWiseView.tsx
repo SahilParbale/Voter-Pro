@@ -21,20 +21,31 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
     const fetchBooths = async () => {
       try {
         setLoading(true);
-        const { data, error } = await supabase
-          .from('voters')
-          .select('ac_no, part_no, booth_address, booth_address_l1')
-          .not('ac_no', 'is', null)
-          .not('part_no', 'is', null);
+        const allVoters = [];
+        const pageSize = 1000;
+        let page = 0;
+        let hasMore = true;
 
-        if (error) {
-          console.error('Error fetching booths:', error);
-          return;
+        while(hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('ac_no, part_no, booth_address, booth_address_l1')
+            .not('ac_no', 'is', null).not('part_no', 'is', null)
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+
+          if (error) throw error;
+
+          if (data && data.length > 0) {
+            allVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
         }
 
         // Group by booth (ac_no-part_no combination)
         const boothGroups: any = {};
-        data.forEach((voter: any) => {
+        allVoters.forEach((voter: any) => {
           const boothKey = `${voter.ac_no}-${voter.part_no}`;
           if (!boothGroups[boothKey]) {
             boothGroups[boothKey] = {
@@ -48,7 +59,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
           boothGroups[boothKey].count++;
         });
 
-        setBooths(Object.values(boothGroups));
+        setBooths(Object.values(boothGroups).sort((a: any, b: any) => a.id.localeCompare(b.id)));
       } catch (err) {
         console.error('Failed to fetch booths:', err);
       } finally {
@@ -66,20 +77,35 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
 
   const handleBoothClick = async (booth: any) => {
     try {
-      const { data, error } = await supabase
-        .from('voters')
-        .select('*')
-        .eq('ac_no', booth.ac_no)
-        .eq('part_no', booth.part_no);
+      setLoading(true);
+      const allBoothVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
 
-      if (error) {
-        console.error('Error fetching booth voters:', error);
-        return;
+      while(hasMore) {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .eq('ac_no', booth.ac_no)
+          .eq('part_no', booth.part_no)
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          allBoothVoters.push(...data);
+          page++;
+        } else {
+          hasMore = false;
+        }
       }
 
-      onBoothSelect(booth.id, data || []);
+      onBoothSelect(booth.id, allBoothVoters);
     } catch (err) {
       console.error('Failed to fetch booth voters:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -108,10 +134,6 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
               className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
             />
           </div>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" className="flex-1">Search</Button>
-            <Button variant="secondary" size="sm" className="flex-1">Reset</Button>
-          </div>
         </div>
       </div>
 
@@ -132,7 +154,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
                   <div className="flex items-center gap-2 mb-1">
                     <span className="font-bold text-lg">{index + 1}</span>
                     <span className="text-sm text-muted-foreground">
-                      {booth.id}
+                      {booth.part_no}
                     </span>
                   </div>
                   <p className="text-sm">{booth.address}</p>

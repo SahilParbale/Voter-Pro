@@ -27,7 +27,7 @@ const translations = {
     'dashboard.settings': 'Setting',
     'dashboard.sync': 'Sync',
     'dashboard.about': 'About Us',
-    'dashboard.electionMgt': 'निवडणूक व्यवस्थापन',
+    'dashboard.electionMgt': 'Election Management',
     'dashboard.query': 'क्वेरी',
     'dashboard.logout': 'Logout',
     
@@ -55,6 +55,8 @@ const translations = {
     'reports.education': 'Education',
     'reports.profession': 'Profession',
     'reports.prabhag': 'Prabhag',
+    'reports.familyslip': 'Family Slip',
+    'reports.castallocation': 'Caste Allocation',
     
     // Main Options
     'main.report': 'Report',
@@ -106,6 +108,7 @@ const translations = {
     'voter.mobile': 'Mobile',
     'voter.address': 'Address',
     'voter.boothNo': 'Booth No',
+    'voter.houseNo': 'House No',
     'voter.notAvailable': 'Not available',
     'voter.active': 'Active',
     'voter.years': 'years',
@@ -173,6 +176,8 @@ const translations = {
     'reports.education': 'शिक्षण',
     'reports.profession': 'व्यवसाय',
     'reports.prabhag': 'प्रभाग',
+    'reports.familyslip': 'कौटुंबिक स्लिप',
+    'reports.castallocation': 'जात वाटप',
     
     // Main Options
     'main.report': 'अहवाल',
@@ -224,6 +229,7 @@ const translations = {
     'voter.mobile': 'मोबाइल',
     'voter.address': 'पत्ता',
     'voter.boothNo': 'बूथ नं',
+    'voter.houseNo': 'घर क्र',
     'voter.notAvailable': 'उपलब्ध नाही',
     'voter.active': 'सक्रिय',
     'voter.years': 'वर्षे',

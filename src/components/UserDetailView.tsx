@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { 
-  ArrowLeft, MessageSquare, Phone, Printer, 
-  Users, Volume2, Play, Bluetooth, Clock,
-  Save, Plus
+  ArrowLeft, MessageSquare, Phone, Printer, MessageCircle,
+  Users, Volume2, Bluetooth,
+  Save, Plus, Image, Video, Power
 } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from '@/hooks/use-toast';
@@ -20,6 +20,24 @@ interface UserDetailViewProps {
 
 const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
   const { t } = useLanguage();
+
+  const voterName = useMemo(() => {
+    if (!voter) return 'Unknown';
+    return voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+  }, [voter]);
+
+  const voterAddress = useMemo(() => {
+    if (!voter) return '';
+    return voter.v_address || voter.v_address_l1 || voter.booth_address || voter.booth_address_l1 || '';
+  }, [voter]);
+
+  const [showSmsModal, setShowSmsModal] = useState(false);
+  const [smsMobileNumber, setSmsMobileNumber] = useState('+91');
+  const [uploadedImage, setUploadedImage] = useState<string | null>(voter?.photo_url || null);
+
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [isWhatsApp, setIsWhatsApp] = useState(false);
   const [isVisited, setIsVisited] = useState(true);
   const [formData, setFormData] = useState({
@@ -29,10 +47,12 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
     nagar: voter?.nagar || '',
     society: voter?.society || '',
     role: voter?.role || 'Select options',
-    dead: voter?.is_dead ? 'Yes' : 'No'
+    dead: voter?.is_dead ? 'Yes' : 'No',
+    favor: voter?.favor_status || '',
+    address: voterAddress || ''
   });
 
-  useEffect(() => {
+  useEffect(() => { // This useEffect seems redundant with the useState initializer, but we'll update it for consistency.
     setFormData({
       mobileNo: voter?.mobile_number || '',
       partyWorker: voter?.party_worker || '',
@@ -40,9 +60,11 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
       nagar: voter?.nagar || '',
       society: voter?.society || '',
       role: voter?.role || 'Select options',
-      dead: voter?.is_dead ? 'Yes' : 'No'
+      dead: voter?.is_dead ? 'Yes' : 'No',
+      favor: voter?.favor_status || '',
+      address: voterAddress || ''
     });
-  }, [voter]);
+  }, [voter, voterAddress]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -57,7 +79,9 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
         nagar: formData.nagar,
         society: formData.society,
         role: formData.role,
-        is_dead: formData.dead === 'Yes'
+        is_dead: formData.dead === 'Yes',
+        favor_status: formData.favor,
+        v_address: formData.address
       };
 
       const { error } = await supabase
@@ -75,39 +99,165 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
     }
   };
 
-  const handlePrint = () => {
-    const printContent = `विधानसभा मतदारसंघ निवडणूक - 2025
+  const handleSendSms = () => {
+    const smsMessage = `विधानसभा मतदारसंघ निवडणूक - 2025
+
+*बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
+*अनु क्र.* : ${voter?.slnoinpart || ''}
+*नाव* : ${voterName}
+*कार्ड नं* : ${voter?.epic_number || ''}
+*मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}`;
+
+    const encodedMessage = encodeURIComponent(smsMessage);
+    // This will open the default messaging app.
+    window.location.href = `sms:${smsMobileNumber}?body=${encodedMessage}`;
+    setShowSmsModal(false);
+  };
+
+  const handlePrint = (familySlip = false) => {
+    const title = familySlip ? "Family Slip" : "Print Slip";
+    const printContent = `
+      <div style="font-family: Arial, sans-serif; padding: 20px;">
+        <h3 style="text-align: center; margin: 0;">विधानसभा मतदारसंघ निवडणूक - 2025</h3>
+        <hr>
+        <p><b>बूथ नं :</b> ${voter?.ac_no || ''}-${voter?.part_no || ''}</p>
+        <p><b>अनु क्र. :</b> ${voter?.slnoinpart || ''}</p>
+        <p><b>नाव :</b> ${voterName}</p>
+        <p><b>कार्ड नं :</b> ${voter?.epic_number || ''}</p>
+        <p><b>मतदान केंद्र :</b> ${voter?.booth_address || voter?.booth_address_l1 || ''}</p>
+        ${familySlip ? "<!-- Add other family members here for family slip -->" : ""}
+      </div>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>${title}</title>
+            <style>
+              @media print {
+                body { margin: 0; }
+                p { margin: 5px 0; }
+              }
+            </style>
+          </head>
+          <body>${printContent}</body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    } else {
+      toast({ title: 'Error', description: 'Could not open print window. Please disable pop-up blockers.', variant: 'destructive' });
+    }
+  };
+
+  const handleBluetoothConnect = async () => {
+    if (!navigator.bluetooth) {
+      toast({
+        title: 'Not Supported',
+        description: 'Web Bluetooth is not supported on this browser or device.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    try {
+      toast({
+        title: 'Scanning for devices...',
+        description: 'Please select your Bluetooth printer from the list.',
+      });
+      // This will open a browser prompt to select a Bluetooth device.
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true, // Allows selection of any nearby device
+      });
+      toast({
+        title: 'Device Selected',
+        description: `You selected ${device.name || device.id}. If it's a printer, it should now be available in the print dialog.`,
+      });
+    } catch (error: any) {
+      // Handle cases where the user cancels the prompt or an error occurs.
+      if (error.name !== 'NotFoundError') {
+        console.error('Bluetooth Error:', error);
+        toast({ title: 'Bluetooth Error', description: 'Could not connect. Please ensure Bluetooth is on.', variant: 'destructive' });
+      }
+    }
+  };
+
+  const handleCall = () => {
+    const mobileNumber = formData.mobileNo || voter?.mobile_number;
+    if (mobileNumber) {
+      window.location.href = `tel:${mobileNumber}`;
+    } else {
+      toast({ title: 'No Mobile Number', description: 'No mobile number is available for this voter.', variant: 'destructive' });
+    }
+  };
+
+  const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const imageUrl = URL.createObjectURL(file);
+      setUploadedImage(imageUrl);
+      // TODO: Implement actual upload to Supabase Storage and save URL to voter record.
+      toast({ title: 'Image Selected', description: 'Image is ready to be saved with voter details.' });
+    }
+  };
+
+  const handleGenericFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      toast({ title: 'File Selected', description: `${file.name} has been selected.` });
+    }
+  };
+
+  const handleWhatsAppSms = () => {
+    const message = `विधानसभा मतदारसंघ निवडणूक - 2025
 ------------------------------------
 
 *बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
 *अनु क्र.* : ${voter?.slnoinpart || ''}
-*नाव* : ${voter?.applicant_full_name || voter?.applicant_full_name_l1 || ''}
+*नाव* : ${voterName}
 *कार्ड नं* : ${voter?.epic_number || ''}
 *मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}
+*नाव* : ${voterName}
+*कार्ड नं* : ${voter?.epic_number || ''}
+*मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+
+    toast({ title: 'Opening WhatsApp', description: 'Candidate details are ready to be sent.' });
+  };
+
+  const handleWhatsAppImage = () => {
+    // The image must be in the `public` folder of your project.
+    // Note: Spaces in filenames should be URL-encoded to %20.
+    const imageUrl = `${window.location.origin}/votor%20image.png`;
+    const message = `विधानसभा मतदारसंघ निवडणूक - 2025
 ------------------------------------
 
-विधानसभा मतदारसंघ निवडणूक - 2025
+*बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
+*अनु क्र.* : ${voter?.slnoinpart || ''}
+*नाव* : ${voterName}
+*कार्ड नं* : ${voter?.epic_number || ''}
+*मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}
 
-मतदान दिनांक : 01-06-2025
-वेळ : 7am to 5 pm`;
+${imageUrl}`;
 
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(printContent).then(() => {
-        toast({ title: 'Copied!', description: 'Voter details copied to clipboard in Marathi format' });
-      });
-    } else {
-      // Fallback for older browsers
-      const textArea = document.createElement('textarea');
-      textArea.value = printContent;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      toast({ title: 'Copied!', description: 'Voter details copied to clipboard in Marathi format' });
-    }
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+    window.open(whatsappUrl, '_blank');
+    toast({ title: 'Opening WhatsApp', description: 'Details and image link are ready to be sent.' });
   };
 
   return (
+    <>
+      <input type="file" accept="image/*" ref={imageInputRef} onChange={handleImageFileChange} className="hidden" />
+      <input type="file" ref={fileInputRef} onChange={handleGenericFileChange} className="hidden" />
+
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
@@ -154,45 +304,48 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
         {/* Action Buttons */}
         <div className="bg-pink-100 p-3 rounded-lg">
           <div className="grid grid-cols-6 gap-2 mb-3">
-            <Button size="sm" className="bg-black text-white hover:bg-gray-800">
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => setShowSmsModal(true)}>
               <MessageSquare className="w-4 h-4" />
-            </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
               SMS
             </Button>
-            <Button size="sm" className="bg-green-600 text-white hover:bg-green-700">
-              <MessageSquare className="w-4 h-4" />
+            <Button size="sm" className="bg-green-600 text-white hover:bg-green-700 text-xs flex-col h-auto" onClick={handleWhatsAppSms}>
+              <MessageCircle className="w-4 h-4" />
+              SMS
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
+            <Button size="sm" className="bg-green-600 text-white hover:bg-green-700 text-xs flex-col h-auto" onClick={handleWhatsAppImage}>
+              <MessageCircle className="w-4 h-4" />
               Image
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => imageInputRef.current?.click()}>
+              <Image className="w-4 h-4" />
+            </Button>
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => fileInputRef.current?.click()}>
               <Volume2 className="w-4 h-4" />
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
-              <Play className="w-4 h-4" />
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => fileInputRef.current?.click()}>
+              <Video className="w-4 h-4" />
             </Button>
           </div>
           <div className="grid grid-cols-6 gap-2">
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={handleBluetoothConnect}>
               <Bluetooth className="w-4 h-4" />
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs" onClick={handlePrint}>
-              <Printer className="w-3 h-3 mr-1" />
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => handlePrint(false)}>
+              <Printer className="w-4 h-4" />
               Print
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs">
-              <Printer className="w-3 h-3 mr-1" />
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => handlePrint(true)}>
+              <Printer className="w-4 h-4" />
               Family Slip
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={handleCall}>
               <Phone className="w-4 h-4" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100">
               <Users className="w-4 h-4" />
             </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-gray-100">
-              <Clock className="w-4 h-4" />
+            <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={onBack}>
+              <Power className="w-4 h-4" />
             </Button>
           </div>
           <div className="flex gap-2 mt-3">
@@ -215,16 +368,21 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
         <Card className="card-elevated p-4 border-border">
           <div className="flex items-start gap-4 mb-6">
             {/* Profile Photo */}
-            <div className="w-20 h-24 bg-gradient-to-br from-red-600 to-red-700 rounded-lg flex items-center justify-center text-white font-semibold text-2xl">
-              {voter.name?.charAt(0) || 'V'}
-            </div>
+            {uploadedImage ? (
+              <img src={uploadedImage} alt="Voter" className="w-20 h-24 rounded-lg object-cover" />
+            ) : (
+              <div className="w-20 h-24 bg-gradient-to-br from-red-600 to-red-700 rounded-lg flex items-center justify-center text-white font-semibold text-2xl">
+                {voterName.charAt(0) || 'V'}
+              </div>
+            )}
+            
 
             {/* Voter Details */}
             <div className="flex-1">
               <div className="space-y-2">
                 <div className="flex gap-4">
                   <span className="font-semibold">Booth No :</span>
-                  <span>{voter?.ac_no || ''}-{voter?.part_no || ''}</span>
+                  <span>{voter?.part_no || ''}</span>
                   <span className="font-semibold">Sr.No :</span>
                   <span>{voter?.slnoinpart || ''}</span>
                 </div>
@@ -235,12 +393,16 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
                   <span>{voter?.age || ''}</span>
                 </div>
                 <div>
+                  <span className="font-semibold">House No :</span>
+                  <span className="ml-2">{voter?.house_number || ''}</span>
+                </div>
+                <div>
                   <span className="font-semibold">Name :</span>
-                  <span className="ml-2">{voter?.applicant_full_name || voter?.applicant_full_name_l1 || ''}</span>
+                  <span className="ml-2">{voterName}</span>
                 </div>
                 <div>
                   <span className="font-semibold">Address:</span>
-                  <span className="ml-2">{voter?.v_address || voter?.v_address_l1 || ''}</span>
+                  <span className="ml-2">{voterAddress}</span>
                 </div>
                 <div>
                   <span className="font-semibold">Booth Name:</span>
@@ -309,6 +471,30 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
               <Input 
                 value={formData.society}
                 onChange={(e) => handleInputChange('society', e.target.value)}
+                className="flex-1 mx-2"
+              />
+              <Button size="sm" variant="outline">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between border-b pb-2">
+              <Label className="font-semibold min-w-[120px]">Favor :</Label>
+              <Input 
+                value={formData.favor}
+                onChange={(e) => handleInputChange('favor', e.target.value)}
+                className="flex-1 mx-2"
+              />
+              <Button size="sm" variant="outline">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between border-b pb-2">
+              <Label className="font-semibold min-w-[120px]">New Address :</Label>
+              <Input 
+                value={formData.address}
+                onChange={(e) => handleInputChange('address', e.target.value)}
                 className="flex-1 mx-2"
               />
               <Button size="sm" variant="outline">
@@ -390,7 +576,32 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
           </div>
         </Card>
       </div>
+
+      {/* SMS Modal */}
+      {showSmsModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <Card className="w-full max-w-sm p-6 bg-white">
+            <h3 className="text-lg font-semibold mb-4">Send SMS</h3>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="sms-mobile">Mobile Number</Label>
+                <Input
+                  id="sms-mobile"
+                  value={smsMobileNumber}
+                  onChange={(e) => setSmsMobileNumber(e.target.value)}
+                  placeholder="+91"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setShowSmsModal(false)}>Cancel</Button>
+                <Button onClick={handleSendSms}>Send</Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
+    </>
   );
 };
 

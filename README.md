@@ -1,38 +1,20 @@
-# Welcome to your Lovable project
+# Voter Connect Pro
 
-## Project info
+This project is a web application for voter management.
 
-**URL**: https://lovable.dev/projects/71aed72c-1638-4df3-a810-5cc40eff934d
+## Getting Started
 
-## How can I edit this code?
+To get a local copy up and running, follow these simple steps.
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/71aed72c-1638-4df3-a810-5cc40eff934d) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Prerequisites
 
 Follow these steps:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+# Step 1: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 2: Start the development server.
 npm run dev
 ```
 

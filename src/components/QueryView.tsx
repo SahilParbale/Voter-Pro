@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { 
-  ArrowLeft, HelpCircle, Send, MessageSquare, Bug,
-  Lightbulb, AlertTriangle, CheckCircle, Clock, User
+import {
+  ArrowLeft, HelpCircle, Send, MessageSquare, Bug, Lightbulb, AlertTriangle,
+  CheckCircle, Clock, User, Loader2
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
+import { useUser } from '@clerk/clerk-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface QueryViewProps {
   onBack: () => void;
@@ -18,55 +20,45 @@ interface QueryViewProps {
 
 const QueryView = ({ onBack }: QueryViewProps) => {
   const { t } = useLanguage();
+  const { user } = useUser();
   const [activeView, setActiveView] = useState<'submit' | 'list'>('submit');
+  const [loading, setLoading] = useState(false);
   
   // Query form state
   const [queryData, setQueryData] = useState({
     title: '',
     category: '',
     priority: '',
-    description: '',
-    userEmail: ''
+    description: ''
   });
 
   // Mock queries data
-  const queries = [
-    {
-      id: 1,
-      title: 'Excel Import Issue',
-      category: 'Bug',
-      priority: 'High',
-      status: 'In Progress',
-      description: 'Having trouble importing Excel files with special characters',
-      submittedBy: 'राज कुमार',
-      submittedAt: '2 hours ago',
-      response: 'We are working on this issue and will fix it in the next update.'
-    },
-    {
-      id: 2,
-      title: 'Add Bulk SMS Feature',
-      category: 'Feature Request',
-      priority: 'Medium',
-      status: 'Under Review',
-      description: 'Need ability to send SMS to multiple voters at once',
-      submittedBy: 'सुनीता देवी',
-      submittedAt: '1 day ago',
-      response: null
-    },
-    {
-      id: 3,
-      title: 'Performance Improvement',
-      category: 'Enhancement',
-      priority: 'Low',
-      status: 'Completed',
-      description: 'App is slow when loading large voter lists',
-      submittedBy: 'अमित शर्मा',
-      submittedAt: '3 days ago',
-      response: 'Performance has been optimized in version 1.2. Please update your app.'
-    }
-  ];
+  const [queries, setQueries] = useState<any[]>([]);
 
-  const handleSubmit = () => {
+  useEffect(() => {
+    if (activeView === 'list' && user) {
+      fetchUserQueries();
+    }
+  }, [activeView, user]);
+
+  const fetchUserQueries = async () => {
+    if (!user) return;
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('queries')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      toast({ title: 'Error fetching queries', description: error.message, variant: 'destructive' });
+    } else {
+      setQueries(data || []);
+    }
+    setLoading(false);
+  };
+
+  const handleSubmit = async () => {
     if (!queryData.title || !queryData.category || !queryData.description) {
       toast({
         title: "Incomplete Form",
@@ -75,8 +67,17 @@ const QueryView = ({ onBack }: QueryViewProps) => {
       });
       return;
     }
+    if (!user) return;
 
-    // In real app, send to server
+    setLoading(true);
+    const { error } = await supabase.from('queries').insert([{ ...queryData, user_id: user.id, user_name: user.fullName }]);
+    setLoading(false);
+
+    if (error) {
+      toast({ title: 'Error submitting query', description: error.message, variant: 'destructive' });
+      return;
+    }
+
     toast({
       title: "Query Submitted",
       description: "Your query has been submitted successfully. We'll get back to you soon.",
@@ -86,8 +87,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
       title: '',
       category: '',
       priority: '',
-      description: '',
-      userEmail: ''
+      description: ''
     });
   };
 
@@ -249,18 +249,6 @@ const QueryView = ({ onBack }: QueryViewProps) => {
 
               <div>
                 <label className="text-sm font-medium text-foreground mb-2 block">
-                  Email (Optional)
-                </label>
-                <Input
-                  type="email"
-                  value={queryData.userEmail}
-                  onChange={(e) => setQueryData({...queryData, userEmail: e.target.value})}
-                  placeholder="Your email for updates"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-foreground mb-2 block">
                   Detailed Description *
                 </label>
                 <Textarea
@@ -271,8 +259,8 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                 />
               </div>
 
-              <Button onClick={handleSubmit} className="w-full btn-dashboard">
-                <Send className="w-4 h-4 mr-2" />
+              <Button onClick={handleSubmit} disabled={loading} className="w-full btn-dashboard">
+                {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
                 Submit Query
               </Button>
             </div>
@@ -283,44 +271,45 @@ const QueryView = ({ onBack }: QueryViewProps) => {
               <h3 className="text-lg font-semibold">Your Submitted Queries</h3>
               <Badge variant="secondary">{queries.length} Total</Badge>
             </div>
-
-            {queries.map((query) => (
-              <Card key={query.id} className="card-elevated p-6 border-border">
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h4 className="font-semibold text-foreground">{query.title}</h4>
-                      <Badge className={getStatusColor(query.status)}>
-                        {getStatusIcon(query.status)}
-                        <span className="ml-1">{query.status}</span>
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-3">{query.description}</p>
-                    
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <User className="w-3 h-3" />
-                        {query.submittedBy}
+            {loading ? (
+              <div className="flex justify-center items-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div>
+            ) : (
+              queries.map((query) => (
+                <Card key={query.id} className="card-elevated p-6 border-border">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="font-semibold text-foreground">{query.title}</h4>
+                        <Badge className={getStatusColor(query.status)}>
+                          {getStatusIcon(query.status)}
+                          <span className="ml-1">{query.status}</span>
+                        </Badge>
                       </div>
-                      <div>{query.submittedAt}</div>
-                      <Badge variant="outline" className={getPriorityColor(query.priority)}>
-                        {query.priority}
-                      </Badge>
-                      <Badge variant="outline">
-                        {query.category}
-                      </Badge>
+                      <p className="text-sm text-muted-foreground mb-3">{query.description}</p>
+                      
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <User className="w-3 h-3" />
+                          {query.user_name}
+                        </div>
+                        <div>{new Date(query.created_at).toLocaleString()}</div>
+                        <Badge variant="outline" className={getPriorityColor(query.priority)}>
+                          {query.priority}
+                        </Badge>
+                        <Badge variant="outline">{query.category}</Badge>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {query.response && (
-                  <div className="mt-4 p-3 bg-muted rounded-lg">
-                    <div className="text-sm font-medium text-foreground mb-1">Response:</div>
-                    <div className="text-sm text-muted-foreground">{query.response}</div>
-                  </div>
-                )}
-              </Card>
-            ))}
+                  {query.response && (
+                    <div className="mt-4 p-3 bg-muted rounded-lg">
+                      <div className="text-sm font-medium text-foreground mb-1">Response:</div>
+                      <div className="text-sm text-muted-foreground">{query.response}</div>
+                    </div>
+                  )}
+                </Card>
+              ))
+            )}
 
             {queries.length === 0 && (
               <Card className="card-elevated p-12 text-center border-border">

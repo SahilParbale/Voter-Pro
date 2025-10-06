@@ -12,6 +12,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 interface UserManagementViewProps {
   onBack: () => void;
+  user: any; // We receive the current user but don't use it here.
 }
 
 const UserManagementView = ({ onBack }: UserManagementViewProps) => {

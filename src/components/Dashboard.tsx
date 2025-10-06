@@ -3,10 +3,11 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserButton } from "@clerk/clerk-react";
 import {
   Users, Search, MapPin, Calendar, Hash, Phone,
   Building, Heart, Home, Skull, Gift, UserX,
-  Shield, List, CheckCircle, Briefcase, GraduationCap,
+  Shield, List, CheckCircle, Briefcase, GraduationCap, LogOut,
   FileSpreadsheet, Settings, Info, Download, Upload,
   BarChart, UserCheck, Vote, HelpCircle, Globe, RefreshCw, Languages
 } from 'lucide-react';
@@ -37,7 +38,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
     { id: 'boothMgt', label: t('dashboard.boothMgt'), icon: Building, color: 'bg-red-600' },
     { id: 'survey', label: t('dashboard.survey'), icon: List, color: 'bg-red-600' },
     { id: 'settings', label: t('dashboard.settings'), icon: Settings, color: 'bg-red-600' },
-    { id: 'sync', label: t('dashboard.sync'), icon: RefreshCw, color: 'bg-red-600' },
     { id: 'about', label: t('dashboard.about'), icon: Info, color: 'bg-red-600' },
     { id: 'electionMgt', label: t('dashboard.electionMgt'), icon: Vote, color: 'bg-red-600' },
     { id: 'query', label: t('dashboard.query'), icon: HelpCircle, color: 'bg-red-600' }
@@ -52,7 +52,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
     { id: 'lastname', label: t('search.lastNameWise'), icon: Users, color: 'bg-accent' },
     { id: 'mobile', label: t('search.mobileNo'), icon: Phone, color: 'bg-success' },
     { id: 'caste', label: t('search.casteWise'), icon: Shield, color: 'bg-warning' },
-    { id: 'favour', label: t('search.favourWise'), icon: Heart, color: 'bg-destructive' },
     { id: 'nagar', label: t('search.nagarWise'), icon: Building, color: 'bg-primary' },
     { id: 'society', label: t('search.societyWise'), icon: Home, color: 'bg-accent' },
     { id: 'dead', label: t('search.deadWise'), icon: Skull, color: 'bg-muted' },
@@ -86,9 +85,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                   <SelectItem value="mr">{t('language.marathi')}</SelectItem>
                 </SelectContent>
               </Select>
-              <Badge variant="secondary" className="bg-white/20 text-primary-foreground border-0">
-                {t('dashboard.online')}
-              </Badge>
               <Button
                 variant="ghost"
                 size="sm"
@@ -97,6 +93,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
               >
                 <Settings className="w-4 h-4" />
               </Button>
+              <UserButton afterSignOutUrl="/" />
             </div>
           </div>
         </div>
@@ -138,6 +135,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                 className="text-primary-foreground hover:bg-white/10"
                 onClick={onLogout}
               >
+                <LogOut className="w-4 h-4 mr-2" />
                 {t('action.logout')}
               </Button>
             </div>

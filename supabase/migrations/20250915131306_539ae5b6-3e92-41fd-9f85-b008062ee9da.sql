@@ -51,3 +51,30 @@ CREATE TRIGGER update_admins_updated_at
 BEFORE UPDATE ON public.admins
 FOR EACH ROW
 EXECUTE FUNCTION public.update_updated_at_column();
+
+-- Create party_workers table for party worker management
+CREATE TABLE IF NOT EXISTS public.party_workers (
+  id UUID NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  mobile TEXT NOT NULL,
+  email TEXT,
+  address TEXT,
+  allocation_area TEXT,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()
+);
+
+-- Enable RLS on party_workers table
+ALTER TABLE public.party_workers ENABLE ROW LEVEL SECURITY;
+
+-- Create policies for party_workers table
+CREATE POLICY "Authenticated users can manage party workers" 
+ON public.party_workers 
+FOR ALL 
+USING (auth.role() = 'authenticated');
+
+-- Add trigger for party_workers table
+CREATE TRIGGER update_party_workers_updated_at
+BEFORE UPDATE ON public.party_workers
+FOR EACH ROW
+EXECUTE FUNCTION public.update_updated_at_column();

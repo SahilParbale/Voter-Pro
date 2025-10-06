@@ -1,21 +1,25 @@
-import { useState } from 'react';
-import { Card } from '@/components/ui/card';
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Search, Save } from 'lucide-react';
+import { ArrowLeft, Search, Save, UserPlus } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SurveyFormViewProps {
   onBack: () => void;
-  searchType?: string;
+  voters: any[];
+  onAddMember: () => void;
 }
 
-const SurveyFormView = ({ onBack, searchType }: SurveyFormViewProps) => {
+const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) => {
   const { t } = useLanguage();
-  const [formData, setFormData] = useState({
+  const [activeVoterId, setActiveVoterId] = useState<string | null>(null);
+  const [formData, setFormData] = useState<any>({
     name: '',
     address: '',
     mobileNumber: '',
@@ -38,25 +42,80 @@ const SurveyFormView = ({ onBack, searchType }: SurveyFormViewProps) => {
     votedPreviously: 'No',
     workerRating: 'Excellent'
   });
+  const [newAddress, setNewAddress] = useState('');
+
+  useEffect(() => {
+    if (voters && voters.length > 0 && !activeVoterId) {
+      setActiveVoterId(voters[0].id);
+    }
+  }, [voters, activeVoterId]);
+
+  useEffect(() => {
+    const voter = voters.find(v => v.id === activeVoterId);
+    if (voter) {
+      setFormData({
+        name: voter.applicant_full_name || voter.applicant_full_name_l1 || '',
+        address: voter.v_address || voter.v_address_l1 || '',
+        mobileNumber: voter.mobile_number || '',
+        society: voter.society || '',
+        serialNo: voter.slnoinpart || '',
+        houseType: '', // This info is not in the voter object
+        oldTown: '', // This info is not in the voter object
+        caste: voter.caste || '',
+        favourParty: voter.favor_status || '',
+        role: voter.role || '',
+        bloodGroup: '', // This info is not in the voter object
+        education: voter.education || '',
+        business: voter.profession || '',
+        dateOfBirth: voter.birthday || '',
+        partyWorker: voter.party_worker || '',
+        problems: '', // This is for new input
+        dead: voter.is_dead ? 'Yes' : 'No',
+        motherTongue: '', // This info is not in the voter object
+        houseHoldIncome: '', // This info is not in the voter object
+        votedPreviously: voter.has_voted ? 'Yes' : 'No',
+        workerRating: 'Excellent'
+      });
+    }
+  }, [activeVoterId, voters]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = () => {
-    toast({
-      title: "Survey Saved",
-      description: "Survey data has been saved successfully.",
-    });
-    onBack();
+  const handleSave = async () => {
+    const voter = voters.find(v => v.id === activeVoterId);
+    if (!voter) return;
+
+    const updates = {
+      mobile_number: formData.mobileNumber,
+      society: formData.society,
+      caste: formData.caste,
+      favor_status: formData.favourParty,
+      role: formData.role,
+      education: formData.education,
+      profession: formData.business,
+      birthday: formData.dateOfBirth,
+      party_worker: formData.partyWorker,
+      is_dead: formData.dead === 'Yes',
+      v_address: newAddress || formData.address, // Prioritize new address if provided
+    };
+
+    const { error } = await supabase.from('voters').update(updates).eq('id', voter.id);
+
+    if (error) {
+      toast({ title: 'Error', description: 'Failed to save survey data.', variant: 'destructive' });
+    } else {
+      toast({ title: 'Success', description: 'Survey data saved successfully.' });
+      onBack();
+    }
   };
 
-  if (searchType === 'nonvoters') {
-    return (
-      <div className="min-h-screen bg-background">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
-          <div className="flex items-center gap-3 mb-4">
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
+        <div className="flex items-center gap-3 mb-4">
             <Button
               variant="ghost"
               size="sm"
@@ -65,31 +124,46 @@ const SurveyFormView = ({ onBack, searchType }: SurveyFormViewProps) => {
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-lg font-semibold">Survey</h1>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
-              <Search className="w-4 h-4 mr-2" />
-              Voter List
-            </Button>
-            <Button variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
-              <Save className="w-4 h-4 mr-2" />
-              Save
-            </Button>
-            <Button variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </div>
+          <h1 className="text-lg font-semibold">Voter Survey</h1>
         </div>
 
-        {/* Survey Form */}
-        <div className="p-4">
-          <Card className="card-elevated p-6 border-border">
+        {/* Action Buttons */}
+        <div className="flex gap-2">
+          <Button onClick={handleSave} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+            <Save className="w-4 h-4 mr-2" />
+            Save Survey
+          </Button>
+          <Button onClick={onAddMember} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+            <UserPlus className="w-4 h-4 mr-2" />
+            Add Family Member
+          </Button>
+          <Button onClick={onBack} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+        </div>
+      </div>
+
+      {/* Survey Form */}
+      <div className="p-4">
+        {voters.length > 1 && (
+          <Tabs value={activeVoterId || ''} onValueChange={setActiveVoterId} className="mb-4">
+            <TabsList className="grid w-full grid-cols-3">
+              {voters.map(v => (
+                <TabsTrigger key={v.id} value={v.id}>{v.applicant_first_name || (v.applicant_full_name || '').split(' ')[0] || 'Voter'}</TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        )}
+
+        <Card className="card-elevated border-border">
+          <CardHeader>
+            <CardTitle>Survey for: {formData.name || '...'}</CardTitle>
+          </CardHeader>
+          <CardContent>
             <div className="space-y-4">
               {/* Name */}
+
               <div>
                 <label className="block text-sm font-medium text-muted-foreground mb-2">Name</label>
                 <Input
@@ -106,6 +180,17 @@ const SurveyFormView = ({ onBack, searchType }: SurveyFormViewProps) => {
                   placeholder="Address"
                   value={formData.address}
                   onChange={(e) => handleInputChange('address', e.target.value)}
+                  rows={3}
+                />
+              </div>
+
+              {/* New Address */}
+              <div>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">New Address</label>
+                <Textarea
+                  placeholder="Enter new address if changed"
+                  value={newAddress}
+                  onChange={(e) => setNewAddress(e.target.value)}
                   rows={3}
                 />
               </div>
@@ -414,34 +499,7 @@ const SurveyFormView = ({ onBack, searchType }: SurveyFormViewProps) => {
                 Save Survey
               </Button>
             </div>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <h1 className="text-lg font-semibold">Survey - {searchType}</h1>
-        </div>
-      </div>
-
-      <div className="p-4">
-        <Card className="card-elevated p-6 border-border">
-          <div className="text-center py-12">
-            <h3 className="text-lg font-semibold mb-2">Survey Feature</h3>
-            <p className="text-muted-foreground">This survey type is not yet implemented.</p>
-          </div>
+          </CardContent>
         </Card>
       </div>
     </div>

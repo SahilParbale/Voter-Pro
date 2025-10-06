@@ -25,33 +25,42 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
     const fetchStatistics = async () => {
       try {
         setLoading(true);
-        
-        // Fetch age and gender statistics from database
-        const { data: voters, error: votersError } = await supabase
-          .from('voters')
-          .select('age, gender');
 
-        if (votersError) {
-          console.error('Error fetching voters for statistics:', votersError);
-          return;
+        const allVoters = [];
+        const pageSize = 1000;
+        let page = 0;
+        let hasMore = true;
+
+        while(hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('age, gender')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+
+          if (error) throw error;
+
+          if (data && data.length > 0) {
+            allVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
         }
 
-        const validVoters = voters || [];
+        const validVoters = allVoters || [];
         setTotalVoters(validVoters.length);
 
         // Process age data
         const ageGroups = {
-          '18-25': 0, '26-35': 0, '36-50': 0, 
-          '51-65': 0, '65+': 0
+          '18-24': 0, '25-39': 0, '40-59': 0, '60+': 0
         };
 
         validVoters.forEach(voter => {
           const age = voter.age;
-          if (age >= 18 && age <= 25) ageGroups['18-25']++;
-          else if (age >= 26 && age <= 35) ageGroups['26-35']++;
-          else if (age >= 36 && age <= 50) ageGroups['36-50']++;
-          else if (age >= 51 && age <= 65) ageGroups['51-65']++;
-          else if (age > 65) ageGroups['65+']++;
+          if (age >= 18 && age <= 24) ageGroups['18-24']++;
+          else if (age >= 25 && age <= 39) ageGroups['25-39']++;
+          else if (age >= 40 && age <= 59) ageGroups['40-59']++;
+          else if (age >= 60) ageGroups['60+']++;
         });
 
         const totalAgeVoters = Object.values(ageGroups).reduce((sum, count) => sum + count, 0);
@@ -254,38 +263,40 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
                 </div>
 
                 {/* Gender Pie Chart */}
-                <div className="flex justify-center">
-                  <div className="relative w-32 h-32">
-                    <svg className="w-32 h-32 transform -rotate-90">
-                      <circle
-                        cx="64"
-                        cy="64"
-                        r="30"
-                        fill="transparent"
-                        stroke="#3b82f6"
-                        strokeWidth="12"
-                        strokeDasharray={`${genderData[0].percentage * 1.88} ${188 - genderData[0].percentage * 1.88}`}
-                        className="transition-all duration-500"
-                      />
-                      <circle
-                        cx="64"
-                        cy="64"
-                        r="30"
-                        fill="transparent"
-                        stroke="#f472b6"
-                        strokeWidth="12"
-                        strokeDasharray={`${genderData[1].percentage * 1.88} ${188 - genderData[1].percentage * 1.88}`}
-                        strokeDashoffset={-genderData[0].percentage * 1.88}
-                        className="transition-all duration-500"
-                      />
-                    </svg>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="text-sm font-bold">{totalVoters.toLocaleString()}</div>
+                {genderData.length >= 2 && (
+                  <div className="flex justify-center">
+                    <div className="relative w-32 h-32">
+                      <svg className="w-32 h-32 transform -rotate-90">
+                        <circle
+                          cx="64"
+                          cy="64"
+                          r="30"
+                          fill="transparent"
+                          stroke="#3b82f6"
+                          strokeWidth="12"
+                          strokeDasharray={`${genderData[0].percentage * 1.88} ${188 - genderData[0].percentage * 1.88}`}
+                          className="transition-all duration-500"
+                        />
+                        <circle
+                          cx="64"
+                          cy="64"
+                          r="30"
+                          fill="transparent"
+                          stroke="#f472b6"
+                          strokeWidth="12"
+                          strokeDasharray={`${genderData[1].percentage * 1.88} ${188 - genderData[1].percentage * 1.88}`}
+                          strokeDashoffset={-genderData[0].percentage * 1.88}
+                          className="transition-all duration-500"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="text-center">
+                          <div className="text-sm font-bold">{totalVoters.toLocaleString()}</div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Gender Legend */}
