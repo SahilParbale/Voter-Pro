@@ -33,8 +33,6 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
           const { data, error } = await supabase
             .from('voters')
             .select('*')
-            .not('society', 'is', null)
-            .neq('society', '')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -51,16 +49,16 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
         const societyGroups: { [key: string]: { society: string; count: number } } = {};
         voters.forEach((voter: any) => {
           const society = (voter.society || '').trim();
-          if (society) {
-            const key = society.toLowerCase();
-            if (!societyGroups[key]) {
-              societyGroups[key] = { society: society, count: 0 };
-            }
-            societyGroups[key].count++;
+          const societyKey = society || 'Others';
+          const key = societyKey.toLowerCase();
+          
+          if (!societyGroups[key]) {
+            societyGroups[key] = { society: societyKey, count: 0 };
           }
+          societyGroups[key].count++;
         });
 
-        setSocieties(Object.values(societyGroups).sort((a, b) => a.society.localeCompare(b.society)));
+        setSocieties(Object.values(societyGroups).sort((a, b) => b.count - a.count));
       } catch (err) {
         console.error('Failed to fetch voters for society grouping:', err);
         toast({ title: 'Error', description: 'Could not load society data.', variant: 'destructive' });
@@ -81,6 +79,9 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
   const handleSocietyClick = (societyData: { society: string }) => {
     const votersForSociety = allVoters.filter(voter => {
       const vSociety = (voter.society || '').trim();
+      if (societyData.society === 'Others') {
+        return !vSociety; // Show voters with empty or null society
+      }
       return vSociety.toLowerCase() === societyData.society.toLowerCase();
     });
     onSocietySelect(societyData.society, votersForSociety);

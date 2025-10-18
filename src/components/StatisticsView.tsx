@@ -174,7 +174,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
                       <div
                         className="h-3 rounded-full transition-all duration-500"
                         style={{
-                          width: `${item.percentage * 3}%`,
+                          width: `${item.percentage}%`,
                           backgroundColor: getAgeColor(index)
                         }}
                       />
@@ -302,11 +302,11 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
               {/* Gender Legend */}
               <div className="mt-4 flex justify-center gap-6">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-500" />
+                  <div className="w-3 h-3 rounded-full bg-primary" />
                   <span className="text-sm">Male</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-pink-400" />
+                  <div className="w-3 h-3 rounded-full bg-primary/60" />
                   <span className="text-sm">Female</span>
                 </div>
               </div>

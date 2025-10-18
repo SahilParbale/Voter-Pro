@@ -33,8 +33,6 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
           const { data, error } = await supabase
             .from('voters')
             .select('*')
-            .not('nagar', 'is', null)
-            .neq('nagar', '')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -51,16 +49,16 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
         const nagarGroups: { [key: string]: { nagar: string; count: number } } = {};
         voters.forEach((voter: any) => {
           const nagar = (voter.nagar || '').trim();
-          if (nagar) {
-            const key = nagar.toLowerCase();
-            if (!nagarGroups[key]) {
-              nagarGroups[key] = { nagar: nagar, count: 0 };
-            }
-            nagarGroups[key].count++;
+          const nagarKey = nagar || 'Others';
+          const key = nagarKey.toLowerCase();
+          
+          if (!nagarGroups[key]) {
+            nagarGroups[key] = { nagar: nagarKey, count: 0 };
           }
+          nagarGroups[key].count++;
         });
 
-        setNagars(Object.values(nagarGroups).sort((a, b) => a.nagar.localeCompare(b.nagar)));
+        setNagars(Object.values(nagarGroups).sort((a, b) => b.count - a.count));
       } catch (err) {
         console.error('Failed to fetch voters for nagar grouping:', err);
         toast({ title: 'Error', description: 'Could not load nagar data.', variant: 'destructive' });
@@ -81,6 +79,9 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
   const handleNagarClick = (nagarData: { nagar: string }) => {
     const votersForNagar = allVoters.filter(voter => {
       const vNagar = (voter.nagar || '').trim();
+      if (nagarData.nagar === 'Others') {
+        return !vNagar; // Show voters with empty or null nagar
+      }
       return vNagar.toLowerCase() === nagarData.nagar.toLowerCase();
     });
     onNagarSelect(nagarData.nagar, votersForNagar);

@@ -5,9 +5,11 @@ import {
   Phone, Hash, FileText, Users2, MapPinIcon, SlidersHorizontal,
   Building2, Cake, UserCheck, UserX, ClipboardList,
   Eye, Briefcase, GraduationCap, MessageSquare,
-  ThumbsUp, Home
+  ThumbsUp, Home, Search, Building
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Input } from '@/components/ui/input';
+import { useState } from 'react';
 
 interface ReportsViewProps {
   onBack: () => void;
@@ -16,76 +18,104 @@ interface ReportsViewProps {
 
 const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
   const { t } = useLanguage();
+  const [searchQuery, setSearchQuery] = useState('');
 
   const reportOptions = [
-    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal, color: 'bg-blue-600' },
-    { id: 'name', icon: User, color: 'bg-red-600' },
-    { id: 'alphabetical', icon: Hash, color: 'bg-red-600' },
-    { id: 'booth', icon: Building2, color: 'bg-red-600' },
-    { id: 'age', icon: Calendar, color: 'bg-red-600' },
-    { id: 'duplicate', icon: Users2, color: 'bg-red-600' },
-    { id: 'mobile', icon: Phone, color: 'bg-red-600' },
-    { id: 'address', icon: MapPin, color: 'bg-red-600' },
-    { id: 'lastname', icon: FileText, color: 'bg-red-600' },
-    { id: 'caste', icon: Users, color: 'bg-red-600' }, { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp, color: 'bg-red-600' },
-    { id: 'nagar', icon: MapPinIcon, color: 'bg-red-600' },
-    { id: 'society', icon: Home, color: 'bg-red-600' },
-    { id: 'dead', icon: UserX, color: 'bg-red-600' },
-    { id: 'birthday', icon: Cake, color: 'bg-red-600' },
-    { id: 'role', icon: UserCheck, color: 'bg-red-600' },
-    { id: 'nonvoters', icon: UserX, color: 'bg-red-600' },
-    { id: 'survey', icon: ClipboardList, color: 'bg-red-600' },
-    { id: 'visited', icon: Eye, color: 'bg-red-600' },
-    { id: 'partyworker', icon: Users, color: 'bg-red-600' },
-    { id: 'education', icon: GraduationCap, color: 'bg-red-600' },
-    { id: 'profession', icon: Briefcase, color: 'bg-red-600' },
-    { id: 'prabhag', icon: MessageSquare, color: 'bg-red-600' },
-    { id: 'familyslip', icon: ClipboardList, color: 'bg-red-600' },
-    { id: 'family', label: 'Family Members', icon: Users, color: 'bg-purple-600' }
+    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal },
+    { id: 'name', icon: User },
+    { id: 'alphabetical', icon: Hash },
+    { id: 'booth', icon: Building2 },
+    { id: 'age', icon: Calendar },
+    { id: 'duplicate', icon: Users2 },
+    { id: 'mobile', icon: Phone },
+    { id: 'address', icon: MapPin },
+    { id: 'housenumber', label: 'House Number Wise', icon: Building },
+    { id: 'lastname', icon: FileText },
+    { id: 'caste', icon: Users }, 
+    { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp },
+    { id: 'nagar', icon: MapPinIcon },
+    { id: 'society', icon: Home },
+    { id: 'dead', icon: UserX },
+    { id: 'birthday', icon: Cake },
+    { id: 'role', icon: UserCheck },
+    { id: 'nonvoters', icon: UserX },
+    { id: 'survey', icon: ClipboardList },
+    { id: 'visited', icon: Eye },
+    { id: 'partyworker', icon: Users },
+    { id: 'education', icon: GraduationCap },
+    { id: 'profession', icon: Briefcase },
+    { id: 'prabhag', icon: MessageSquare },
+    { id: 'familyslip', icon: ClipboardList },
+    { id: 'family', label: 'Family Members', icon: Users }
   ];
 
+  const filteredOptions = reportOptions.filter(option => {
+    const label = option.label || t(`reports.${option.id}`);
+    return label.toLowerCase().includes(searchQuery.toLowerCase());
+  });
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="text-white hover:bg-white/10"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <h1 className="text-lg font-semibold">{t('reports.allReports')}</h1>
+    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background">
+      {/* Modern Header */}
+      <div className="app-header safe-area-inset-top">
+        <div className="p-5 pb-6">
+          <div className="flex items-center gap-3 mb-4">
+            <Button
+              variant="glass"
+              size="icon"
+              onClick={onBack}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold text-white">{t('reports.allReports')}</h1>
+              <p className="text-white/80 text-sm">Browse all available reports</p>
+            </div>
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/60" />
+            <Input
+              type="text"
+              placeholder="Search reports..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 h-12 bg-white/10 border-white/20 text-white placeholder:text-white/60 backdrop-blur-md focus:bg-white/20 rounded-xl"
+            />
+          </div>
         </div>
       </div>
 
       {/* Reports Grid */}
-      <div className="p-4">
-        <div className="grid grid-cols-2 gap-4">
-          {reportOptions.map((option) => {
-            const IconComponent = option.icon;
-            return (
-              <Card
-                key={option.id}
-                className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => onSearchSelect(option.id)}
-              >
-                <div className="p-4 flex items-center gap-3">
-                  <div className={`w-12 h-12 ${option.color} rounded-full flex items-center justify-center`}>
-                    <IconComponent className="w-6 h-6 text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium text-sm">
+      <div className="p-5 pb-24 custom-scrollbar">
+        {filteredOptions.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No reports found</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {filteredOptions.map((option, index) => {
+              const IconComponent = option.icon;
+              return (
+                <Card
+                  key={option.id}
+                  className="card-interactive group bg-white border-2 border-primary/20 hover:border-primary hover:shadow-lg transition-all duration-200"
+                  onClick={() => onSearchSelect(option.id)}
+                >
+                  <div className="p-4 flex items-center gap-3">
+                    <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                      <IconComponent className="w-5 h-5 text-primary flex-shrink-0" />
+                    </div>
+                    <h3 className="font-semibold text-sm text-primary leading-tight">
                       {option.label || t(`reports.${option.id}`)}
                     </h3>
                   </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

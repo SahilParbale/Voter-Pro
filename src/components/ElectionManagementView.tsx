@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
-  ArrowLeft, Users, ThumbsUp, MessageSquare, Image, AlertTriangle
+  ArrowLeft, Users, ThumbsUp, MessageSquare, Image, AlertTriangle, GraduationCap, Briefcase
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
@@ -15,11 +15,13 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
   const { t } = useLanguage();
 
   const options = [
-    { id: 'castallocation', icon: Users, color: 'bg-red-600' },
-    { id: 'favour', label: 'Favour wise Allocation', icon: ThumbsUp, color: 'bg-red-600' },
-    { id: 'sendMessage', label: 'Send Message to Voters', icon: MessageSquare, color: 'bg-blue-600' },
-    { id: 'createPoster', label: 'Create Poster', icon: Image, color: 'bg-green-600' },
-    { id: 'prabhagProblems', label: 'Prabhag Problems', icon: AlertTriangle, color: 'bg-orange-500' }
+    { id: 'castallocation', icon: Users },
+    { id: 'educationallocation', label: 'Education Allocation', icon: GraduationCap },
+    { id: 'professionallocation', label: 'Profession Allocation', icon: Briefcase },
+    { id: 'favour', label: 'Favour wise Allocation', icon: ThumbsUp },
+    { id: 'sendMessage', label: 'Send Message to Voters', icon: MessageSquare },
+    { id: 'createPoster', label: 'Create Poster', icon: Image },
+    { id: 'prabhagProblems', label: 'Prabhag Problems', icon: AlertTriangle }
   ];
 
   const handleOptionClick = (id: string) => {
@@ -35,8 +37,8 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
+      {/* Header - Government Portal Style */}
+      <div className="bg-primary text-white p-4 border-b border-primary-dark">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -51,25 +53,23 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
       </div>
 
       {/* Options Grid */}
-      <div className="p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="p-5 pb-24 custom-scrollbar">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {options.map((option) => {
             const IconComponent = option.icon;
             return (
               <Card
                 key={option.id}
-                className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
+                className="card-interactive group bg-white border-2 border-primary/20 hover:border-primary hover:shadow-lg transition-all duration-200"
                 onClick={() => handleOptionClick(option.id)}
               >
                 <div className="p-4 flex items-center gap-3">
-                  <div className={`w-12 h-12 ${option.color} rounded-full flex items-center justify-center`}>
-                    <IconComponent className="w-6 h-6 text-white" />
+                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <IconComponent className="w-5 h-5 text-primary flex-shrink-0" />
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium text-sm">
-                      {option.label || t(`reports.${option.id}`)}
-                    </h3>
-                  </div>
+                  <h3 className="font-semibold text-sm text-primary leading-tight">
+                    {option.label || t(`reports.${option.id}`)}
+                  </h3>
                 </div>
               </Card>
             );

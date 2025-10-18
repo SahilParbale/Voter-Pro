@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { ClerkProvider, SignIn, SignedIn, SignedOut, useUser, useClerk } from "@clerk/clerk-react";
@@ -7,35 +7,52 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+
+// Eager load critical components
 import Dashboard from "@/components/Dashboard";
-import SearchView from "@/components/SearchView";
 import ActivationView from "@/components/ActivationView";
-import ReportsView from "@/components/ReportsView";
-import SurveyFormView from "@/components/SurveyFormView";
-import UserDetailView from "@/components/UserDetailView";
-import UserManagementView from "@/components/UserManagementView";
-import StatisticsView from "@/components/StatisticsView";
-import SurveyView from "@/components/SurveyView";
-import SettingsView from "@/components/SettingsView";
-import QueryView from "@/components/QueryView";
-import AboutView from "@/components/AboutView";
-import BoothWiseView from "@/components/BoothWiseView";
-import AddressWiseView from "@/components/AddressWiseView";
-import LastNameWiseView from "@/components/LastNameWiseView";
-import PartyWorkerView from "@/components/PartyWorkerView";
-import CasteWiseView from "@/components/CasteWiseView";
-import FavourWiseView from "@/components/FavourWiseView";
-import SocietyWiseView from "@/components/SocietyWiseView";
-import NagarWiseView from "@/components/NagarWiseView";
-import FamilyWiseView from "@/components/FamilyWiseView";
 
-import BoothManagementView from "@/components/BoothManagementView";
+// Lazy load all other components for better performance
+const SearchView = lazy(() => import("@/components/SearchView"));
+const ReportsView = lazy(() => import("@/components/ReportsView"));
+const SurveyFormView = lazy(() => import("@/components/SurveyFormView"));
+const UserDetailView = lazy(() => import("@/components/UserDetailView"));
+const UserManagementView = lazy(() => import("@/components/UserManagementView"));
+const StatisticsView = lazy(() => import("@/components/StatisticsView"));
+const SurveyView = lazy(() => import("@/components/SurveyView"));
+const SettingsView = lazy(() => import("@/components/SettingsView"));
+const QueryView = lazy(() => import("@/components/QueryView"));
+const AboutView = lazy(() => import("@/components/AboutView"));
+const BoothWiseView = lazy(() => import("@/components/BoothWiseView"));
+const AddressWiseView = lazy(() => import("@/components/AddressWiseView"));
+const HouseNumberWiseView = lazy(() => import("@/components/HouseNumberWiseView"));
+const LastNameWiseView = lazy(() => import("@/components/LastNameWiseView"));
+const PartyWorkerView = lazy(() => import("@/components/PartyWorkerView"));
+const CasteWiseView = lazy(() => import("@/components/CasteWiseView"));
+const FavourWiseView = lazy(() => import("@/components/FavourWiseView"));
+const SocietyWiseView = lazy(() => import("@/components/SocietyWiseView"));
+const NagarWiseView = lazy(() => import("@/components/NagarWiseView"));
+const EducationWiseView = lazy(() => import("@/components/EducationWiseView"));
+const ProfessionWiseView = lazy(() => import("@/components/ProfessionWiseView"));
+const FamilyWiseView = lazy(() => import("@/components/FamilyWiseView"));
+const FamilyVotingListView = lazy(() => import("@/components/FamilyVotingListView"));
+const BoothManagementView = lazy(() => import("@/components/BoothManagementView"));
+const CasteAllocationView = lazy(() => import('./components/CasteAllocationView 4'));
+const EducationAllocationView = lazy(() => import('./components/EducationAllocationView'));
+const ProfessionAllocationView = lazy(() => import('./components/ProfessionAllocationView'));
+const ElectionManagementView = lazy(() => import('./components/ElectionManagementView'));
+const SendMessageView = lazy(() => import('./components/SendMessageView'));
+const PrabhagProblemsView = lazy(() => import('./components/PrabhagProblemsView'));
 
-import CasteAllocationView from './components/CasteAllocationView 4';
-import ElectionManagementView from './components/ElectionManagementView';
-
-import SendMessageView from './components/SendMessageView';
-import PrabhagProblemsView from './components/PrabhagProblemsView';
+// Loading component
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-screen bg-background">
+    <div className="flex flex-col items-center gap-4">
+      <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <p className="text-sm text-muted-foreground">Loading...</p>
+    </div>
+  </div>
+);
 const queryClient = new QueryClient();
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -50,7 +67,7 @@ interface User {
   email?: string;
 }
 
-type ViewType = 'login' | 'dashboard' | 'reports' | 'search' | 'userDetail' | 'userMgt' | 'statistics' | 'survey' | 'settings' | 'query' | 'about' | 'electionMgt' | 'boothMgt' | 'surveyForm' | 'boothwise' | 'addresswise' | 'lastnamewise' | 'partyworker' | 'castallocation' | 'castewise' | 'favourwise' | 'societywise' | 'sendMessage' | 'prabhagProblems' | 'familywise';
+type ViewType = 'login' | 'dashboard' | 'reports' | 'search' | 'userDetail' | 'userMgt' | 'statistics' | 'survey' | 'settings' | 'query' | 'about' | 'electionMgt' | 'boothMgt' | 'surveyForm' | 'boothwise' | 'addresswise' | 'lastnamewise' | 'partyworker' | 'castallocation' | 'educationallocation' | 'professionallocation' | 'castewise' | 'favourwise' | 'societywise' | 'nagarwise' | 'housenumberwise' | 'educationwise' | 'professionwise' | 'sendMessage' | 'prabhagProblems' | 'familywise' | 'familyVotingList';
 
 const AppContent = () => {
   const { user } = useUser();
@@ -99,13 +116,21 @@ const AppContent = () => {
    setCurrentView('addresswise');
    return;
   }
+  if (searchType === 'housenumber') {
+   setCurrentView('housenumberwise');
+   return;
+  }
   if (searchType === 'booth') {
    setCurrentView('boothwise');
    return;
   }
   if (searchType === 'caste') {
-   setCurrentView('castewise');
-   return;
+    setCurrentView('castewise');
+    return;
+  }
+  if (searchType === 'nagar') {
+    setCurrentView('nagarwise');
+    return;
   }
   if (searchType === 'favourwise') {
    setCurrentView('favourwise');
@@ -115,8 +140,20 @@ const AppContent = () => {
    setCurrentView('societywise');
    return;
   }
+  if (searchType === 'education') {
+    setCurrentView('educationwise');
+    return;
+  }
+  if (searchType === 'profession') {
+    setCurrentView('professionwise');
+    return;
+  }
   if (searchType === 'family') {
     setCurrentView('familywise');
+    return;
+  }
+  if (searchType === 'family-voting-list') {
+    setCurrentView('familyVotingList');
     return;
   }
   if (searchType === 'partyworker') {
@@ -129,6 +166,14 @@ const AppContent = () => {
     }
     if (searchType === 'castallocation') {
       setCurrentView('castallocation');
+      return;
+    }
+    if (searchType === 'educationallocation') {
+      setCurrentView('educationallocation');
+      return;
+    }
+    if (searchType === 'professionallocation') {
+      setCurrentView('professionallocation');
       return;
     }
     if (searchType === 'sendMessage') {
@@ -183,7 +228,7 @@ const AppContent = () => {
  // }
 
   return (
-    <>
+    <Suspense fallback={<LoadingFallback />}>
           {currentView === 'dashboard' && user && (
             <Dashboard 
               user={{ name: user.fullName || 'Admin', mobile: user.primaryPhoneNumber?.phoneNumber || '' }} 
@@ -209,10 +254,14 @@ const AppContent = () => {
                   setCurrentView('boothwise');
                 } else if (selectedSearch === 'address-voters') {
                   setCurrentView('addresswise');
+                } else if (selectedSearch === 'housenumber-voters') {
+                  setCurrentView('housenumberwise');
                 } else if (selectedSearch === 'lastname-voters') {
                   setCurrentView('lastnamewise');
                 } else if (selectedSearch === 'caste-voters') {
                   setCurrentView('castewise');
+                } else if (selectedSearch === 'nagar-voters') {
+                  setCurrentView('nagarwise');
                 } else if (selectedSearch === 'family-voters') {
                   setCurrentView('familywise');
                 } else if (selectedSearch === 'castallocation-voters') {
@@ -221,12 +270,20 @@ const AppContent = () => {
                   setCurrentView('favourwise');
                 } else if (selectedSearch === 'society-voters') {
                   setCurrentView('societywise');
+                } else if (selectedSearch === 'education-voters') {
+                  setCurrentView('educationwise');
+                } else if (selectedSearch === 'profession-voters') {
+                  setCurrentView('professionwise');
                 } else if (selectedSearch === 'favour') {
                   setCurrentView('electionMgt');
                 } else if (selectedSearch === 'sendMessage') {
                   setCurrentView('electionMgt');
                 } else if (selectedSearch === 'name-wise-selection') {
                   setCurrentView('survey');
+                } else if (selectedSearch === 'voting-complete') {
+                  setCurrentView('boothMgt');
+                } else if (selectedSearch === 'voting-pending') {
+                  setCurrentView('boothMgt');
                 } else if (selectedSearch === 'advanced-search') {
                   setCurrentView('reports');
                 } else {
@@ -272,6 +329,17 @@ const AppContent = () => {
               onAddressSelect={(_addressId, voters) => {
                 setContextualVoters(voters);
                 setSelectedSearch('address-voters');
+                setCurrentView('search');
+              }}
+            />
+          )}
+
+          {currentView === 'housenumberwise' && (
+            <HouseNumberWiseView 
+              onBack={handleBackToReports}
+              onHouseNumberSelect={(_houseNumber, voters) => {
+                setContextualVoters(voters);
+                setSelectedSearch('housenumber-voters');
                 setCurrentView('search');
               }}
             />
@@ -332,6 +400,17 @@ const AppContent = () => {
             />
           )}
 
+          {currentView === 'familyVotingList' && (
+            <FamilyVotingListView
+              onBack={() => setCurrentView('boothMgt')}
+              onFamilySelect={(_familyId, voters) => {
+                setContextualVoters(voters);
+                setSelectedSearch('family-voters');
+                setCurrentView('search');
+              }}
+            />
+          )}
+
           {currentView === 'nagarwise' && (
             <NagarWiseView
               onBack={handleBackToReports}
@@ -343,9 +422,43 @@ const AppContent = () => {
             />
           )}
 
+          {currentView === 'educationwise' && (
+            <EducationWiseView
+              onBack={handleBackToReports}
+              onEducationSelect={(_education, voters) => {
+                setContextualVoters(voters);
+                setSelectedSearch('education-voters');
+                setCurrentView('search');
+              }}
+            />
+          )}
+
+          {currentView === 'professionwise' && (
+            <ProfessionWiseView
+              onBack={handleBackToReports}
+              onProfessionSelect={(_profession, voters) => {
+                setContextualVoters(voters);
+                setSelectedSearch('profession-voters');
+                setCurrentView('search');
+              }}
+            />
+          )}
+
 
           {currentView === 'castallocation' && (
             <CasteAllocationView
+              onBack={handleBackToDashboard}
+            />
+          )}
+
+          {currentView === 'educationallocation' && (
+            <EducationAllocationView
+              onBack={handleBackToDashboard}
+            />
+          )}
+
+          {currentView === 'professionallocation' && (
+            <ProfessionAllocationView
               onBack={handleBackToDashboard}
             />
           )}
@@ -372,7 +485,7 @@ const AppContent = () => {
 
           {currentView === 'partyworker' && (
             <PartyWorkerView
-              onBack={handleBackToDashboard}
+              onBack={handleBackToReports}
             />
           )}
 
@@ -439,7 +552,7 @@ const AppContent = () => {
               onBack={handleBackToDashboard}
             />
           )}
-    </>
+    </Suspense>
   );
 }
 

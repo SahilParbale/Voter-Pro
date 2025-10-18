@@ -61,25 +61,29 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
-        <div className="flex items-center gap-3 mb-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="text-primary-foreground hover:bg-white/10"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Button>
-          <h1 className="text-lg font-semibold">Settings</h1>
-          <div className="ml-auto">
+    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background">
+      {/* Modern Header */}
+      <div className="app-header safe-area-inset-top">
+        <div className="p-5 pb-6">
+          <div className="flex items-center gap-3">
             <Button
-              variant="ghost"
+              variant="glass"
+              size="icon"
+              onClick={onBack}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex-1">
+              <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+                <Settings className="w-6 h-6" />
+                Settings
+              </h1>
+              <p className="text-white/80 text-sm">Customize your app experience</p>
+            </div>
+            <Button
+              variant="glass"
               size="sm"
               onClick={handleSave}
-              className="text-primary-foreground hover:bg-white/10"
             >
               <Save className="w-4 h-4 mr-2" />
               Save
@@ -88,19 +92,19 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
         </div>
       </div>
 
-      <div className="p-4">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
-            <TabsTrigger value="security">Security</TabsTrigger>
-            <TabsTrigger value="data">Data & Sync</TabsTrigger>
+      <div className="p-5 pb-24 custom-scrollbar">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 p-1 bg-secondary rounded-2xl">
+            <TabsTrigger value="general" className="rounded-xl">General</TabsTrigger>
+            <TabsTrigger value="notifications" className="rounded-xl">Notifications</TabsTrigger>
+            <TabsTrigger value="security" className="rounded-xl">Security</TabsTrigger>
+            <TabsTrigger value="data" className="rounded-xl">Data & Sync</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="general" className="space-y-4">
-            <Card className="card-elevated p-6 border-border">
-              <div className="flex items-center gap-3 mb-6">
-                <Settings className="w-5 h-5" />
+          <TabsContent value="general" className="space-y-4 animate-fade-in">
+            <Card className="card-elevated p-6">
+              <div className="flex items-center gap-3 mb-6 border-b pb-3">
+                <Settings className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold">General Settings</h3>
               </div>
 
@@ -159,10 +163,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="notifications" className="space-y-4">
-            <Card className="card-elevated p-6 border-border">
-              <div className="flex items-center gap-3 mb-6">
-                <Bell className="w-5 h-5" />
+          <TabsContent value="notifications" className="space-y-4 animate-fade-in">
+            <Card className="card-elevated p-6">
+              <div className="flex items-center gap-3 mb-6 border-b pb-3">
+                <Bell className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold">Notification Settings</h3>
               </div>
 
@@ -230,10 +234,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="security" className="space-y-4">
-            <Card className="card-elevated p-6 border-border">
-              <div className="flex items-center gap-3 mb-6">
-                <Shield className="w-5 h-5" />
+          <TabsContent value="security" className="space-y-4 animate-fade-in">
+            <Card className="card-elevated p-6">
+              <div className="flex items-center gap-3 mb-6 border-b pb-3">
+                <Shield className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold">Security Settings</h3>
               </div>
 
@@ -308,10 +312,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="data" className="space-y-4">
-            <Card className="card-elevated p-6 border-border">
-              <div className="flex items-center gap-3 mb-6">
-                <Database className="w-5 h-5" />
+          <TabsContent value="data" className="space-y-4 animate-fade-in">
+            <Card className="card-elevated p-6">
+              <div className="flex items-center gap-3 mb-6 border-b pb-3">
+                <Database className="w-5 h-5 text-primary" />
                 <h3 className="text-lg font-semibold">Data & Sync Settings</h3>
               </div>
 

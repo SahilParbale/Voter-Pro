@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { Vote, Shield, Users } from 'lucide-react';
+import { Vote, Shield, Users, CheckCircle } from 'lucide-react';
 
 interface LoginProps {
   onLogin: (userData: { name: string; mobile: string; email?: string }) => void;
@@ -55,90 +55,87 @@ const Login = ({ onLogin }: LoginProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-secondary to-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-secondary flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-primary to-primary-glow rounded-full mb-4 shadow-medium">
-            <Vote className="w-10 h-10 text-primary-foreground" />
+        {/* Header - Government Style */}
+        <div className="text-center mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary mb-4">
+            <Vote className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Voter Management</h1>
-          <p className="text-muted-foreground">Secure electoral data access system</p>
+          <h1 className="text-2xl font-bold text-foreground mb-1">Voter Management System</h1>
+          <p className="text-sm text-muted-foreground">Electoral Data Access Portal</p>
         </div>
 
-        {/* Login Card */}
-        <Card className="card-elevated p-6 border-border">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="activationKey" className="flex items-center gap-2">
-                <Shield className="w-4 h-4" />
-                Activation Key *
-              </Label>
-              <Input
-                id="activationKey"
-                type="password"
-                placeholder="Enter activation key"
-                value={formData.activationKey}
-                onChange={(e) => setFormData({ ...formData, activationKey: e.target.value })}
-                className="bg-input"
-                required
-              />
-              <p className="text-xs text-muted-foreground">Demo: Use VOTE2024 or ADMIN123</p>
-            </div>
+        {/* Login Card - Flat Government Style */}
+        <Card className="border bg-white">
+          <div className="border-l-4 border-l-primary p-6">
+            <h2 className="text-lg font-semibold mb-4 text-foreground">System Login</h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="activationKey" className="text-sm font-medium">
+                  Activation Key *
+                </Label>
+                <Input
+                  id="activationKey"
+                  type="password"
+                  placeholder="Enter activation key"
+                  value={formData.activationKey}
+                  onChange={(e) => setFormData({ ...formData, activationKey: e.target.value })}
+                  required
+                />
+                <p className="text-xs text-muted-foreground">Demo: VOTE2024 or ADMIN123</p>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="name" className="flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                Full Name *
-              </Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Enter your full name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="bg-input"
-                required
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="name" className="text-sm font-medium">
+                  Full Name *
+                </Label>
+                <Input
+                  id="name"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="mobile">Mobile Number *</Label>
-              <Input
-                id="mobile"
-                type="tel"
-                placeholder="Enter mobile number"
-                value={formData.mobile}
-                onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-                className="bg-input"
-                required
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="mobile" className="text-sm font-medium">Mobile Number *</Label>
+                <Input
+                  id="mobile"
+                  type="tel"
+                  placeholder="Enter mobile number"
+                  value={formData.mobile}
+                  onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                  required
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email (Optional)</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter email address"
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="bg-input"
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-sm font-medium">Email (Optional)</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="Enter email address"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                />
+              </div>
 
-            <Button 
-              type="submit" 
-              className="w-full btn-dashboard h-12 text-lg font-semibold"
-            >
-              Access System
-            </Button>
-          </form>
+              <Button 
+                type="submit" 
+                className="w-full h-11 text-sm font-medium mt-6"
+              >
+                Login to System
+              </Button>
+            </form>
+          </div>
         </Card>
 
-        {/* Footer */}
-        <div className="text-center mt-6 text-sm text-muted-foreground">
-          <p>Secure • Reliable • Efficient</p>
+        {/* Footer - Government Style */}
+        <div className="text-center mt-4 text-xs text-muted-foreground">
+          <p>Government of India | Electoral Commission</p>
         </div>
       </div>
     </div>

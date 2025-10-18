@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,8 @@ import {
   Building, Heart, Home, Skull, Gift, UserX,
   Shield, List, CheckCircle, Briefcase, GraduationCap, LogOut,
   FileSpreadsheet, Settings, Info, Download, Upload,
-  BarChart, UserCheck, Vote, HelpCircle, Globe, RefreshCw, Languages
+  BarChart, UserCheck, Vote, HelpCircle, Globe, RefreshCw, Languages,
+  ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -29,18 +30,75 @@ interface DashboardProps {
 const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardProps) => {
   const [showSettings, setShowSettings] = useState(false);
   const [showReportOptions, setShowReportOptions] = useState(false);
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const { language, setLanguage, t } = useLanguage();
 
+  // Banner images for ads/announcements
+  const bannerImages = [
+    {
+      id: 1,
+      title: 'Election Commission of India',
+      description: 'Voter Registration Drive 2024',
+      color: 'bg-primary'
+    },
+    {
+      id: 2,
+      title: 'Digital Voter Services',
+      description: 'Register and Update Your Details Online',
+      color: 'bg-success'
+    },
+    {
+      id: 3,
+      title: 'Know Your Candidate',
+      description: 'Access Candidate Information Portal',
+      color: 'bg-accent'
+    },
+    {
+      id: 4,
+      title: 'Government Portal',
+      description: 'Official Voter Management System',
+      color: 'bg-primary',
+      image: 'https://lh3.googleusercontent.com/gg-dl/AJfQ9KR5sk0XjpMbx6HpQBDPlnan8MmcdlSIkaXBuNLqHmYvpcJIk_CpOpefANiN7K-XjNWeaj1Q6vCpCJsPOFv1iMzHzRtw2xouhutH3CwbljMvs_Ey3dL_F4BmdeAB1S4FAdYG3gsYhguAg4YoZe8HojBe5Y3P8TV81gqLQSiHOMS4FR2DMA=s1024-rj'
+    }
+  ];
+
+  // Auto-scroll banner every 4 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentBannerIndex((prevIndex) => 
+        prevIndex === bannerImages.length - 1 ? 0 : prevIndex + 1
+      );
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [bannerImages.length]);
+
+  const nextBanner = () => {
+    setCurrentBannerIndex((prevIndex) => 
+      prevIndex === bannerImages.length - 1 ? 0 : prevIndex + 1
+    );
+  };
+
+  const prevBanner = () => {
+    setCurrentBannerIndex((prevIndex) => 
+      prevIndex === 0 ? bannerImages.length - 1 : prevIndex - 1
+    );
+  };
+
+  const goToBanner = (index: number) => {
+    setCurrentBannerIndex(index);
+  };
+
   const mainOptions = [
-    { id: 'report', label: t('dashboard.report'), icon: FileSpreadsheet, color: 'bg-red-600' },
-    { id: 'userMgt', label: t('dashboard.userMgt'), icon: UserCheck, color: 'bg-red-600' },
-    { id: 'statistics', label: t('dashboard.statistics'), icon: BarChart, color: 'bg-red-600' },
-    { id: 'boothMgt', label: t('dashboard.boothMgt'), icon: Building, color: 'bg-red-600' },
-    { id: 'survey', label: t('dashboard.survey'), icon: List, color: 'bg-red-600' },
-    { id: 'settings', label: t('dashboard.settings'), icon: Settings, color: 'bg-red-600' },
-    { id: 'about', label: t('dashboard.about'), icon: Info, color: 'bg-red-600' },
-    { id: 'electionMgt', label: t('dashboard.electionMgt'), icon: Vote, color: 'bg-red-600' },
-    { id: 'query', label: t('dashboard.query'), icon: HelpCircle, color: 'bg-red-600' }
+    { id: 'report', label: t('dashboard.report'), icon: FileSpreadsheet },
+    { id: 'userMgt', label: t('dashboard.userMgt'), icon: UserCheck },
+    { id: 'statistics', label: t('dashboard.statistics'), icon: BarChart },
+    { id: 'boothMgt', label: t('dashboard.boothMgt'), icon: Building },
+    { id: 'survey', label: t('dashboard.survey'), icon: List },
+    { id: 'electionMgt', label: t('dashboard.electionMgt'), icon: Vote },
+    { id: 'query', label: t('dashboard.query'), icon: HelpCircle },
+    { id: 'settings', label: t('dashboard.settings'), icon: Settings },
+    { id: 'about', label: t('dashboard.about'), icon: Info }
   ];
 
   const reportOptions = [
@@ -65,20 +123,19 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground shadow-medium">
-        <div className="p-4">
+    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background">
+      {/* Modern App Header */}
+      <div className="app-header safe-area-inset-top">
+        <div className="p-3">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-bold">{t('dashboard.title')}</h1>
-              <p className="text-primary-foreground/80 text-sm">{t('dashboard.welcome')}, {user.name}</p>
+            <div className="flex-1">
+              <h1 className="text-lg font-bold text-white">{t('dashboard.title')}</h1>
+              <p className="text-white/90 text-xs">{t('dashboard.welcome')}, {user.name}</p>
             </div>
             <div className="flex items-center gap-2">
               <Select value={language} onValueChange={(value: 'en' | 'mr') => setLanguage(value)}>
-                <SelectTrigger className="w-24 bg-white/10 border-white/20 text-primary-foreground">
-                  <Languages className="w-4 h-4 mr-1" />
-                  <SelectValue />
+                <SelectTrigger className="w-20 h-9 bg-white/10 border-white/20 text-white backdrop-blur-md hover:bg-white/20">
+                  <Languages className="w-4 h-4" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">{t('language.english')}</SelectItem>
@@ -86,54 +143,61 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                 </SelectContent>
               </Select>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="glass"
+                size="icon-sm"
                 onClick={() => setShowSettings(!showSettings)}
-                className="text-primary-foreground hover:bg-white/10"
               >
                 <Settings className="w-4 h-4" />
               </Button>
-              <UserButton afterSignOutUrl="/" />
+              <UserButton 
+                afterSignOutUrl="/" 
+                appearance={{
+                  elements: {
+                    avatarBox: "w-9 h-9",
+                    userButtonTrigger: "focus:shadow-none"
+                  }
+                }}
+              />
             </div>
           </div>
         </div>
 
-        {/* Quick Actions */}
+        {/* Quick Actions Drawer */}
         {showSettings && (
-          <div className="bg-white/10 backdrop-blur-sm border-t border-white/20 p-4">
-            <div className="flex flex-wrap gap-2">
+          <div className="bg-white/10 backdrop-blur-md border-t border-white/20 p-4 animate-slide-in-down">
+            <div className="grid grid-cols-2 gap-2">
               <Button
-                variant="ghost"
+                variant="glass"
                 size="sm"
-                className="text-primary-foreground hover:bg-white/10"
                 onClick={() => onSearchSelect('import')}
+                className="justify-start"
               >
                 <Upload className="w-4 h-4 mr-2" />
                 {t('action.importData')}
               </Button>
               <Button
-                variant="ghost"
+                variant="glass"
                 size="sm"
-                className="text-primary-foreground hover:bg-white/10"
                 onClick={() => onSearchSelect('export')}
+                className="justify-start"
               >
                 <Download className="w-4 h-4 mr-2" />
                 {t('action.exportData')}
               </Button>
               <Button
-                variant="ghost"
+                variant="glass"
                 size="sm"
-                className="text-primary-foreground hover:bg-white/10"
                 onClick={() => onSearchSelect('about')}
+                className="justify-start"
               >
                 <Info className="w-4 h-4 mr-2" />
                 {t('action.about')}
               </Button>
               <Button
-                variant="ghost"
+                variant="glass"
                 size="sm"
-                className="text-primary-foreground hover:bg-white/10"
                 onClick={onLogout}
+                className="justify-start"
               >
                 <LogOut className="w-4 h-4 mr-2" />
                 {t('action.logout')}
@@ -143,22 +207,92 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
         )}
       </div>
 
-      {/* Dashboard Grid */}
-      <div className="p-4">
-        {!showReportOptions ? (
-          <>
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-foreground mb-2">{t('dashboard.mainDashboard')}</h2>
-              <p className="text-muted-foreground text-sm">{t('dashboard.selectOption')}</p>
+      {/* Auto-Scrolling Banner Section */}
+      <div className="bg-background border-b border-border">
+        <div className="relative mx-4 my-3">
+          {/* Banner Container */}
+          <div className="relative overflow-hidden rounded-lg">
+            {/* Banner Slides */}
+            <div 
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${currentBannerIndex * 100}%)` }}
+            >
+              {bannerImages.map((banner) => (
+                <div
+                  key={banner.id}
+                  className="min-w-full"
+                >
+                  <div className={`${banner.color} h-32 md:h-40 flex items-center justify-center text-white rounded-lg relative overflow-hidden`}>
+                    {banner.image ? (
+                      <div className="absolute inset-0">
+                        <img 
+                          src={banner.image} 
+                          alt={banner.title}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/40"></div>
+                      </div>
+                    ) : null}
+                    <div className="text-center px-4 relative z-10">
+                      <h3 className="text-lg md:text-xl font-bold mb-1">{banner.title}</h3>
+                      <p className="text-sm md:text-base text-white/90">{banner.description}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {mainOptions.map((option) => {
+            {/* Navigation Arrows */}
+            <button
+              onClick={prevBanner}
+              className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white p-1.5 rounded-full transition-all"
+              aria-label="Previous banner"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              onClick={nextBanner}
+              className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white p-1.5 rounded-full transition-all"
+              aria-label="Next banner"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            {/* Dots Indicator */}
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
+              {bannerImages.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => goToBanner(index)}
+                  className={`w-2 h-2 rounded-full transition-all ${
+                    index === currentBannerIndex 
+                      ? 'bg-white w-6' 
+                      : 'bg-white/50 hover:bg-white/75'
+                  }`}
+                  aria-label={`Go to banner ${index + 1}`}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Dashboard Grid */}
+      <div className="p-4 pb-24 custom-scrollbar">
+        {!showReportOptions ? (
+          <>
+            <div className="mb-4 animate-fade-in">
+              <h2 className="text-xl font-bold text-foreground mb-1">{t('dashboard.mainDashboard')}</h2>
+              <p className="text-sm text-muted-foreground">{t('dashboard.selectOption')}</p>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              {mainOptions.map((option, index) => {
                 const Icon = option.icon;
                 return (
                   <Card
                     key={option.id}
-                    className="card-elevated cursor-pointer hover:scale-105 transition-all duration-300 border-border"
+                    className="card-interactive group"
                     onClick={() => {
                       if (option.id === 'report') {
                         onViewSelect('reports');
@@ -167,11 +301,11 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                       }
                     }}
                   >
-                    <div className="p-4 text-center">
-                      <div className={`inline-flex items-center justify-center w-12 h-12 rounded-full ${option.color} text-white mb-3 shadow-soft`}>
-                        <Icon className="w-6 h-6" />
+                    <div className="p-5 flex flex-col items-center justify-center gap-3">
+                      <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                        <Icon className="w-7 h-7 text-primary" />
                       </div>
-                      <h3 className="font-medium text-sm text-foreground">{option.label}</h3>
+                      <h3 className="font-semibold text-sm text-foreground text-center leading-tight">{option.label}</h3>
                     </div>
                   </Card>
                 );
@@ -180,32 +314,33 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
           </>
         ) : (
           <>
-            <div className="mb-6">
+            <div className="mb-4 animate-fade-in">
               <Button
                 variant="outline"
                 onClick={() => setShowReportOptions(false)}
-                className="mb-4"
+                className="mb-3"
               >
                 {t('dashboard.backToMain')}
               </Button>
-              <h2 className="text-lg font-semibold text-foreground mb-2">{t('dashboard.reportsSearch')}</h2>
-              <p className="text-muted-foreground text-sm">{t('dashboard.selectCategory')}</p>
+              <h2 className="text-xl font-bold text-foreground mb-1">{t('dashboard.reportsSearch')}</h2>
+              <p className="text-sm text-muted-foreground">{t('dashboard.selectCategory')}</p>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {reportOptions.map((option) => {
+              {reportOptions.map((option, index) => {
                 const Icon = option.icon;
                 return (
                   <Card
                     key={option.id}
-                    className="card-elevated cursor-pointer hover:scale-105 transition-all duration-300 border-border"
+                    className="card-interactive group"
+                    style={{ animationDelay: `${index * 30}ms` }}
                     onClick={() => onSearchSelect(option.id)}
                   >
-                    <div className="p-4 text-center">
-                      <div className={`inline-flex items-center justify-center w-12 h-12 rounded-full ${option.color} text-white mb-3 shadow-soft`}>
+                    <div className="p-5">
+                      <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${option.color} text-white mb-3 shadow-md group-hover:scale-110 transition-transform duration-300`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <h3 className="font-medium text-sm text-foreground">{option.label}</h3>
+                      <h3 className="font-medium text-sm text-foreground group-hover:text-primary transition-colors">{option.label}</h3>
                     </div>
                   </Card>
                 );
@@ -213,26 +348,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
             </div>
           </>
         )}
-
-        {/* Stats */}
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-primary">12,456</div>
-            <div className="text-xs text-muted-foreground">{t('stats.totalVoters')}</div>
-          </Card>
-          <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-success">8,234</div>
-            <div className="text-xs text-muted-foreground">{t('stats.active')}</div>
-          </Card>
-          <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-warning">156</div>
-            <div className="text-xs text-muted-foreground">{t('stats.booths')}</div>
-          </Card>
-          <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-accent">45</div>
-            <div className="text-xs text-muted-foreground">{t('stats.areas')}</div>
-          </Card>
-        </div>
       </div>
     </div>
   );

@@ -28,7 +28,7 @@ const translations = {
     'dashboard.sync': 'Sync',
     'dashboard.about': 'About Us',
     'dashboard.electionMgt': 'Election Management',
-    'dashboard.query': 'क्वेरी',
+    'dashboard.query': 'Query',
     'dashboard.logout': 'Logout',
     
     // Reports
@@ -50,7 +50,7 @@ const translations = {
     'reports.role': 'Role list',
     'reports.nonvoters': 'Non voters list',
     'reports.survey': 'Survey list',
-    'reports.visited': 'Visited list',
+    'reports.visited': 'Survey Completed',
     'reports.partyworker': 'Party Worker',
     'reports.education': 'Education',
     'reports.profession': 'Profession',
@@ -86,7 +86,7 @@ const translations = {
     'search.birthdayList': 'Birthday list',
     'search.nonVotersList': 'Non-voters list',
     'search.roleList': 'Role list',
-    'search.visitedList': 'Visited list',
+    'search.visitedList': 'Survey Completed',
     'search.partyWorker': 'Party Worker',
     'search.education': 'Education',
     'search.profession': 'Profession',
@@ -149,7 +149,7 @@ const translations = {
     'dashboard.sync': 'सिंक',
     'dashboard.about': 'आमच्याबद्दल',
     'dashboard.electionMgt': 'निवडणूक व्यवस्थापन',
-    'dashboard.query': 'क्वेरी',
+    'dashboard.query': 'क्वेरी ',
     'dashboard.logout': 'लॉग आउट',
     
     // Reports
@@ -171,7 +171,7 @@ const translations = {
     'reports.role': 'भूमिका यादी',
     'reports.nonvoters': 'अमतदार यादी',
     'reports.survey': 'सर्वेक्षण यादी',
-    'reports.visited': 'भेट दिलेली यादी',
+    'reports.visited': 'सर्वेक्षण पूर्ण',
     'reports.partyworker': 'पक्षीय कार्यकर्ता',
     'reports.education': 'शिक्षण',
     'reports.profession': 'व्यवसाय',
@@ -207,7 +207,7 @@ const translations = {
     'search.birthdayList': 'वाढदिवसाची यादी',
     'search.nonVotersList': 'गैर-मतदार यादी',
     'search.roleList': 'भूमिका यादी',
-    'search.visitedList': 'भेट दिलेली यादी',
+    'search.visitedList': 'सर्वेक्षण पूर्ण',
     'search.partyWorker': 'पक्षीय कार्यकर्ता',
     'search.education': 'शिक्षण',
     'search.profession': 'व्यवसाय',

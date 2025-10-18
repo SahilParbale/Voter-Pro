@@ -33,8 +33,6 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
           const { data, error } = await supabase
             .from('voters')
             .select('*')
-            .not('favor_status', 'is', null)
-            .neq('favor_status', '')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -51,16 +49,18 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
         const favourGroups: { [key: string]: { favour: string; count: number } } = {};
         voters.forEach((voter: any) => {
           const favour = (voter.favor_status || '').trim();
-          if (favour) {
-            const key = favour.toLowerCase();
-            if (!favourGroups[key]) {
-              favourGroups[key] = { favour: favour, count: 0 };
-            }
-            favourGroups[key].count++;
+          const favourKey = favour || 'Others';
+          const key = favourKey.toLowerCase();
+          
+          if (!favourGroups[key]) {
+            favourGroups[key] = { favour: favourKey, count: 0 };
           }
+          favourGroups[key].count++;
         });
 
-        setFavours(Object.values(favourGroups).sort((a, b) => a.favour.localeCompare(b.favour)));
+        // Filter out "voted" category and sort by count
+        const filteredFavourGroups = Object.values(favourGroups).filter(f => f.favour.toLowerCase() !== 'voted');
+        setFavours(filteredFavourGroups.sort((a, b) => b.count - a.count));
       } catch (err) {
         console.error('Failed to fetch voters for favour grouping:', err);
         toast({ title: 'Error', description: 'Could not load favour data.', variant: 'destructive' });
@@ -81,6 +81,9 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
   const handleFavourClick = (favourData: { favour: string }) => {
     const votersForFavour = allVoters.filter(voter => {
       const vFavour = (voter.favor_status || '').trim();
+      if (favourData.favour === 'Others') {
+        return !vFavour; // Show voters with empty or null favour status
+      }
       return vFavour.toLowerCase() === favourData.favour.toLowerCase();
     });
     onFavourSelect(favourData.favour, votersForFavour);

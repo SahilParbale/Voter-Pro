@@ -19,17 +19,23 @@ interface UserDetailViewProps {
 }
 
 const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const voterName = useMemo(() => {
     if (!voter) return 'Unknown';
-    return voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
-  }, [voter]);
+    const isMarathi = language === 'mr';
+    return isMarathi 
+      ? (voter.applicant_full_name_l1 || voter.applicant_full_name || [voter.applicant_first_name_l1, voter.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
+      : (voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown');
+  }, [voter, language]);
 
   const voterAddress = useMemo(() => {
     if (!voter) return '';
-    return voter.v_address || voter.v_address_l1 || voter.booth_address || voter.booth_address_l1 || '';
-  }, [voter]);
+    const isMarathi = language === 'mr';
+    return isMarathi 
+      ? (voter.v_address_l1 || voter.v_address || voter.booth_address_l1 || voter.booth_address || '')
+      : (voter.v_address || voter.v_address_l1 || voter.booth_address || voter.booth_address_l1 || '');
+  }, [voter, language]);
 
   const [showSmsModal, setShowSmsModal] = useState(false);
   const [smsMobileNumber, setSmsMobileNumber] = useState('+91');
@@ -49,7 +55,9 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
     role: voter?.role || 'Select options',
     dead: voter?.is_dead ? 'Yes' : 'No',
     favor: voter?.favor_status || '',
-    address: voterAddress || ''
+    address: voterAddress || '',
+    education: voter?.education || '',
+    profession: voter?.profession || ''
   });
 
   useEffect(() => { // This useEffect seems redundant with the useState initializer, but we'll update it for consistency.
@@ -62,7 +70,9 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
       role: voter?.role || 'Select options',
       dead: voter?.is_dead ? 'Yes' : 'No',
       favor: voter?.favor_status || '',
-      address: voterAddress || ''
+      address: voterAddress || '',
+      education: voter?.education || '',
+      profession: voter?.profession || ''
     });
   }, [voter, voterAddress]);
 
@@ -81,7 +91,9 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
         role: formData.role,
         is_dead: formData.dead === 'Yes',
         favor_status: formData.favor,
-        v_address: formData.address
+        v_address: formData.address,
+        education: formData.education,
+        profession: formData.profession
       };
 
       const { error } = await supabase
@@ -259,8 +271,8 @@ ${imageUrl}`;
       <input type="file" ref={fileInputRef} onChange={handleGenericFileChange} className="hidden" />
 
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
+      {/* Header - Government Portal Style */}
+      <div className="bg-primary text-white p-4 border-b border-primary-dark">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <Button
@@ -271,7 +283,7 @@ ${imageUrl}`;
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-lg font-semibold">Voter ...</h1>
+            <h1 className="text-lg font-semibold">Voter Details</h1>
           </div>
           
           {/* Toggle Switches */}
@@ -280,10 +292,10 @@ ${imageUrl}`;
               <span className="text-sm">WhatsApp:</span>
               <div className="flex items-center">
                 <button 
-                  className={`w-12 h-6 rounded-full transition-colors ${isWhatsApp ? 'bg-white' : 'bg-gray-400'}`}
+                  className={`w-12 h-6 rounded-full transition-colors ${isWhatsApp ? 'bg-success' : 'bg-gray-400'}`}
                   onClick={() => setIsWhatsApp(!isWhatsApp)}
                 >
-                  <div className={`w-5 h-5 bg-gray-600 rounded-full transition-transform ${isWhatsApp ? 'translate-x-6' : 'translate-x-1'}`} />
+                  <div className={`w-5 h-5 bg-white rounded-full transition-transform ${isWhatsApp ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
               </div>
             </div>
@@ -291,7 +303,7 @@ ${imageUrl}`;
               <span className="text-sm">Visited:</span>
               <div className="flex items-center">
                 <button 
-                  className={`w-12 h-6 rounded-full transition-colors ${isVisited ? 'bg-red-500' : 'bg-gray-400'}`}
+                  className={`w-12 h-6 rounded-full transition-colors ${isVisited ? 'bg-success' : 'bg-gray-400'}`}
                   onClick={() => setIsVisited(!isVisited)}
                 >
                   <div className={`w-5 h-5 bg-white rounded-full transition-transform ${isVisited ? 'translate-x-6' : 'translate-x-1'}`} />
@@ -302,50 +314,50 @@ ${imageUrl}`;
         </div>
 
         {/* Action Buttons */}
-        <div className="bg-pink-100 p-3 rounded-lg">
+        <div className="bg-secondary p-3">
           <div className="grid grid-cols-6 gap-2 mb-3">
             <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => setShowSmsModal(true)}>
-              <MessageSquare className="w-4 h-4" />
+              <MessageSquare className="w-4 h-4 text-black" />
               SMS
             </Button>
             <Button size="sm" className="bg-green-600 text-white hover:bg-green-700 text-xs flex-col h-auto" onClick={handleWhatsAppSms}>
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 text-white" />
               SMS
             </Button>
             <Button size="sm" className="bg-green-600 text-white hover:bg-green-700 text-xs flex-col h-auto" onClick={handleWhatsAppImage}>
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 text-white" />
               Image
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => imageInputRef.current?.click()}>
-              <Image className="w-4 h-4" />
+              <Image className="w-4 h-4 text-black" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => fileInputRef.current?.click()}>
-              <Volume2 className="w-4 h-4" />
+              <Volume2 className="w-4 h-4 text-black" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={() => fileInputRef.current?.click()}>
-              <Video className="w-4 h-4" />
+              <Video className="w-4 h-4 text-black" />
             </Button>
           </div>
           <div className="grid grid-cols-6 gap-2">
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={handleBluetoothConnect}>
-              <Bluetooth className="w-4 h-4" />
+              <Bluetooth className="w-4 h-4 text-black" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => handlePrint(false)}>
-              <Printer className="w-4 h-4" />
+              <Printer className="w-4 h-4 text-black" />
               Print
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100 text-xs flex-col h-auto" onClick={() => handlePrint(true)}>
-              <Printer className="w-4 h-4" />
+              <Printer className="w-4 h-4 text-black" />
               Family Slip
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={handleCall}>
-              <Phone className="w-4 h-4" />
+              <Phone className="w-4 h-4 text-black" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100">
-              <Users className="w-4 h-4" />
+              <Users className="w-4 h-4 text-black" />
             </Button>
             <Button size="sm" className="bg-white text-black hover:bg-gray-100" onClick={onBack}>
-              <Power className="w-4 h-4" />
+              <Power className="w-4 h-4 text-black" />
             </Button>
           </div>
           <div className="flex gap-2 mt-3">
@@ -356,7 +368,7 @@ ${imageUrl}`;
               ▼
             </Button>
             <Button size="sm" className="bg-green-600 text-white hover:bg-green-700 flex-1" onClick={handleSave}>
-              <Save className="w-4 h-4 mr-1" />
+              <Save className="w-4 h-4 mr-1 text-white" />
               Save
             </Button>
           </div>
@@ -367,11 +379,11 @@ ${imageUrl}`;
       <div className="p-4">
         <Card className="card-elevated p-4 border-border">
           <div className="flex items-start gap-4 mb-6">
-            {/* Profile Photo */}
+            {/* Profile Photo - Government Blue */}
             {uploadedImage ? (
-              <img src={uploadedImage} alt="Voter" className="w-20 h-24 rounded-lg object-cover" />
+              <img src={uploadedImage} alt="Voter" className="w-20 h-24 object-cover" />
             ) : (
-              <div className="w-20 h-24 bg-gradient-to-br from-red-600 to-red-700 rounded-lg flex items-center justify-center text-white font-semibold text-2xl">
+              <div className="w-20 h-24 bg-primary flex items-center justify-center text-white font-semibold text-2xl">
                 {voterName.charAt(0) || 'V'}
               </div>
             )}
@@ -484,6 +496,32 @@ ${imageUrl}`;
                 value={formData.favor}
                 onChange={(e) => handleInputChange('favor', e.target.value)}
                 className="flex-1 mx-2"
+              />
+              <Button size="sm" variant="outline">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between border-b pb-2">
+              <Label className="font-semibold min-w-[120px]">Education :</Label>
+              <Input 
+                value={formData.education}
+                onChange={(e) => handleInputChange('education', e.target.value)}
+                className="flex-1 mx-2"
+                placeholder="Enter education level"
+              />
+              <Button size="sm" variant="outline">
+                <Plus className="w-4 h-4" />
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-between border-b pb-2">
+              <Label className="font-semibold min-w-[120px]">Profession :</Label>
+              <Input 
+                value={formData.profession}
+                onChange={(e) => handleInputChange('profession', e.target.value)}
+                className="flex-1 mx-2"
+                placeholder="Enter profession"
               />
               <Button size="sm" variant="outline">
                 <Plus className="w-4 h-4" />

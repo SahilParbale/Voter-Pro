@@ -25,9 +25,9 @@ export const useVoiceRecognition = (options: VoiceRecognitionOptions) => {
 
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
-    recognition.lang = lang || 'en-US';
+    recognition.lang = lang || 'en-IN'; // Changed to en-IN for better Indian names recognition
     recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
+    recognition.maxAlternatives = 5; // Increased for better accuracy options
 
     recognition.onstart = () => {
       setIsListening(true);

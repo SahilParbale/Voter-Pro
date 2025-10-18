@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
-import { VoiceSearchPopup } from './VoiceSearchPopup';
+import { useDebounce } from '@/hooks/useDebounce';
 
 // Mock voter data
 const mockVoters = [
@@ -98,7 +98,7 @@ interface SearchViewProps {
 }
 
 const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: SearchViewProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooth, setSelectedBooth] = useState('all');
   const [selectedAge, setSelectedAge] = useState('all');
@@ -119,11 +119,10 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: S
   const [favour, setFavour] = useState('');
   const [address, setAddress] = useState('');
   const [message, setMessage] = useState('');
+
   const [image, setImage] = useState<File | null>(null);
 
   const [favourInput, setFavourInput] = useState('');
-  const [showVoicePopup, setShowVoicePopup] = useState(false);
-  const [liveTranscript, setLiveTranscript] = useState('');
 
   const [selectedVoterIds, setSelectedVoterIds] = useState<string[]>([]);
   const [showScanner, setShowScanner] = useState(false);
@@ -150,79 +149,165 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: S
   ];
   const [fetchedVoters, setFetchedVoters] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [totalCount, setTotalCount] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 const getSearchTitle = (type: string) => {
     return t(`reports.${type}`) || 'Search Results';
   };
 
-useEffect(() => {
-  if (propVoters) {
-    setFetchedVoters(propVoters);
-    return;
-  }
+// Debounce search/filters so typing triggers backend calls without spamming
+const debouncedTerm = useDebounce(searchTerm, 300);
+const debouncedAdvanced = useDebounce({ lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address }, 300);
 
-  const fetchVoters = async () => {
+// Keep activeSearch in sync as user types (server-side filtering)
+useEffect(() => {
+  setActiveSearch({
+    term: debouncedTerm,
+    lastName: debouncedAdvanced.lastName,
+    firstName: debouncedAdvanced.firstName,
+    middleName: debouncedAdvanced.middleName,
+    cardNo: debouncedAdvanced.cardNo,
+    boothNo: debouncedAdvanced.boothNo,
+    srNo: debouncedAdvanced.srNo,
+    ageFrom: debouncedAdvanced.ageFrom,
+    ageTo: debouncedAdvanced.ageTo,
+    gender: debouncedAdvanced.gender,
+    caste: debouncedAdvanced.caste,
+    society: debouncedAdvanced.society,
+    nagar: debouncedAdvanced.nagar,
+    favour: debouncedAdvanced.favour,
+    address: debouncedAdvanced.address,
+  });
+  setPage(1);
+}, [debouncedTerm, debouncedAdvanced]);
+
+// Build and run a paginated, filtered query against Supabase
+const fetchVotersPage = useMemo(() => {
+  return async (pageNum: number, pageSizeNum: number) => {
     try {
       setLoading(true);
-      
-      const allVoters = [];
-      const pageSize = 1000; // Supabase's max limit per query
-      let page = 0;
-      let hasMore = true;
+      let query: any = supabase
+        .from('voters')
+        .select('*', { count: 'exact' });
 
-      while(hasMore) {
-        const { data, error } = await supabase
-          .from('voters')
-          .select('*')
-          .range(page * pageSize, (page + 1) * pageSize - 1);
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          allVoters.push(...data);
-          page++;
-        } else {
-          hasMore = false;
+      const filters = activeSearch;
+      if (filters.term) {
+        const st = filters.term.trim();
+        if (st) {
+          // Use ilike on multiple columns; Supabase does not support OR chaining directly without RPC, so chain with .or
+          query = query.or(
+            `applicant_full_name.ilike.%${st}%,applicant_full_name_l1.ilike.%${st}%,applicant_first_name.ilike.%${st}%,applicant_last_name.ilike.%${st}%,epic_number.ilike.%${st}%,v_address.ilike.%${st}%,v_address_l1.ilike.%${st}%,part_no.ilike.%${st}%`
+          );
         }
       }
-      setFetchedVoters(allVoters);
-    } catch (error) {
-      console.error('Error fetching voters:', error);
+      if (filters.lastName) query = query.ilike('applicant_last_name', `%${filters.lastName}%`);
+      if (filters.firstName) query = query.ilike('applicant_first_name', `%${filters.firstName}%`);
+      if (filters.middleName) query = query.ilike('applicant_full_name', `%${filters.middleName}%`);
+      if (filters.cardNo) query = query.ilike('epic_number', `%${filters.cardNo}%`);
+      if (filters.boothNo) query = query.ilike('part_no', `%${filters.boothNo}%`);
+      if (filters.srNo) {
+        const srParts = filters.srNo.split(',').map((s) => s.trim()).filter(Boolean);
+        if (srParts.length > 0) {
+          // use in for exact sr nos
+          query = query.in('slnoinpart', srParts);
+        }
+      }
+      if (filters.caste) query = query.ilike('caste', `%${filters.caste}%`);
+      if (filters.society) query = query.ilike('society', `%${filters.society}%`);
+      if (filters.nagar) query = query.ilike('nagar', `%${filters.nagar}%`);
+      if (filters.favour) query = query.ilike('favor_status', `%${filters.favour}%`);
+      if (filters.address) query = query.or(`v_address.ilike.%${filters.address}%,v_address_l1.ilike.%${filters.address}%`);
+
+      if (searchType === 'mobile') query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
+      if (searchType === 'dead') query = query.eq('is_dead', true);
+      if (searchType === 'birthday') query = query.filter('birthday', 'not.is', null);
+      if (searchType === 'visited') query = query.not('survey_status', 'is', null).neq('survey_status', '').neq('survey_status', 'pending');
+      if (searchType === 'society') query = query.not('society', 'is', null).neq('society', '');
+      if (searchType === 'nagar') query = query.not('nagar', 'is', null).neq('nagar', '');
+      if (searchType === 'voting-pending') query = query.or('favor_status.is.null,favor_status.neq.voted');
+      if (searchType === 'voting-complete') query = query.eq('favor_status', 'voted');
+
+      if (filters.ageFrom) query = query.gte('age', Number(filters.ageFrom));
+      if (filters.ageTo) query = query.lte('age', Number(filters.ageTo));
+      if (filters.gender && filters.gender !== 'Both') query = query.eq('gender', filters.gender);
+
+      // Booth filter from dropdown
+      if (selectedBooth !== 'all') query = query.eq('part_no', selectedBooth);
+
+      // For duplicate detection, fetch all voters without pagination
+      if (searchType === 'duplicate') {
+        const { data, error, count } = await query;
+        if (error) throw error;
+        setFetchedVoters(data || []);
+        setTotalCount(count || 0);
+      } else {
+        const from = (pageNum - 1) * pageSizeNum;
+        const to = from + pageSizeNum - 1;
+        const { data, error, count } = await query.range(from, to);
+        if (error) throw error;
+        setFetchedVoters(data || []);
+        setTotalCount(count || 0);
+      }
+    } catch (err) {
+      console.error('Error fetching voters (paginated):', err);
       toast({ title: 'Error', description: 'Failed to load voters from database', variant: 'destructive' });
       setFetchedVoters([]);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
   };
-  fetchVoters();
-}, [searchType, propVoters]);
+}, [activeSearch, searchType, selectedBooth]);
+
+// Trigger initial and subsequent paginated loads unless propVoters provided
+useEffect(() => {
+  if (propVoters) {
+    setFetchedVoters(propVoters);
+    setTotalCount(propVoters.length);
+    return;
+  }
+  fetchVotersPage(page, pageSize);
+// eslint-disable-next-line react-hooks/exhaustive-deps
+}, [page, pageSize, fetchVotersPage, propVoters]);
 
 const displayVoters = useMemo(() => {
-  return (fetchedVoters || []).map((row: any) => ({
-    id: row.id,
-    name: row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown',
-    firstName: row.applicant_first_name || '',
-    lastName: row.applicant_last_name || '',
-    srNo: row.slnoinpart || '',
-    age: row.age ?? undefined,
-    gender: row.gender ?? '',
-    mobile: row.mobile_number || '',
-    address: row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || '',
-    boothNo: row.part_no || '',
-    cardNo: row.epic_number || '',
-    caste: row.caste || '',
-    profession: row.profession || '',
-    education: row.education || '',
-    is_dead: !!row.is_dead,
-    birthday: row.birthday || '',
-    is_visited: !!row.is_visited,
-    society: row.society || '',
-    nagar: row.nagar || '',
-    favor_status: row.favor_status || '',
-    has_voted: !!row.has_voted,
-    house_number: row.house_number || '',
-  }));
-}, [fetchedVoters]);
+  return (fetchedVoters || []).map((row: any) => {
+    // Use language-specific fields based on current language
+    const isMarathi = language === 'mr';
+    
+    return {
+      id: row.id,
+      name: isMarathi 
+        ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
+        : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
+      firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
+      lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
+      srNo: row.slnoinpart || '',
+      age: row.age ?? undefined,
+      gender: row.gender ?? '',
+      mobile: row.mobile_number || '',
+      address: isMarathi 
+        ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
+        : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
+      boothNo: row.part_no || '',
+      cardNo: row.epic_number || '',
+      caste: row.caste || '',
+      profession: row.profession || '',
+      education: row.education || '',
+      is_dead: !!row.is_dead,
+      birthday: row.birthday || '',
+      is_visited: !!row.is_visited,
+      society: row.society || '',
+      nagar: row.nagar || '',
+      favor_status: row.favor_status || '',
+      survey_status: row.survey_status || '',
+      house_number: row.house_number || '',
+    };
+  });
+}, [fetchedVoters, language]);
 
 const filteredVoters = useMemo(() => {
   let filtered = displayVoters;
@@ -231,11 +316,22 @@ const filteredVoters = useMemo(() => {
 
   if (searchType === 'duplicate') {
     const nameGroups = new Map<string, any[]>();
-    displayVoters.forEach(voter => {
-      if (!voter.name || voter.name === 'Unknown') return;
-      // Normalize name for better matching
-      const key = voter.name.toLowerCase().trim().replace(/\s+/g, ' ');
-      if (!key) return;
+    // Use all fetched voters for duplicate detection, not just displayVoters
+    const allVoters = fetchedVoters || [];
+    allVoters.forEach(voter => {
+      // Check if voter has first, middle, and last names
+      if (!voter.firstName || !voter.lastName) return;
+      
+      // Create a key based on first name, middle name, and last name
+      const firstName = voter.firstName.toLowerCase().trim();
+      const middleName = voter.middleName ? voter.middleName.toLowerCase().trim() : '';
+      const lastName = voter.lastName.toLowerCase().trim();
+      
+      // Skip if any required name component is missing
+      if (!firstName || !lastName) return;
+      
+      // Create key combining first, middle, and last names
+      const key = `${firstName}|${middleName}|${lastName}`;
 
       const group = nameGroups.get(key) || [];
       group.push(voter);
@@ -244,9 +340,13 @@ const filteredVoters = useMemo(() => {
 
     const duplicates: any[] = [];
     nameGroups.forEach(group => {
-      if (group.length > 1) duplicates.push(...group);
+      if (group.length > 1) {
+        // Add all voters from this group as duplicates
+        duplicates.push(...group);
+      }
     });
     baseVoters = duplicates;
+    applyAdvancedSearch = false;
   }
   if (searchType === 'mobile') {
     baseVoters = displayVoters.filter(voter => voter.mobile && voter.mobile.trim() !== '');
@@ -260,10 +360,7 @@ const filteredVoters = useMemo(() => {
     applyAdvancedSearch = true;
   }
   if (searchType === 'visited') {
-    baseVoters = displayVoters.filter(voter => voter.is_visited);
-  }
-  if (searchType === 'education') {
-    baseVoters = displayVoters.filter(voter => voter.education && voter.education.trim() !== '');
+    baseVoters = displayVoters.filter(voter => voter.survey_status && voter.survey_status.trim() !== '' && voter.survey_status !== 'pending');
   }
   if (searchType === 'society') {
     baseVoters = displayVoters.filter(voter => voter.society && voter.society.trim() !== '');
@@ -272,18 +369,18 @@ const filteredVoters = useMemo(() => {
     baseVoters = displayVoters.filter(voter => voter.nagar && voter.nagar.trim() !== '');
   }
   if (searchType === 'voting-pending') {
-    baseVoters = displayVoters.filter(voter => !voter.has_voted);
+    baseVoters = displayVoters.filter(voter => !voter.favor_status || voter.favor_status !== 'voted');
     applyAdvancedSearch = true;
   }
   if (searchType === 'voting-complete') {
-    baseVoters = displayVoters.filter(voter => voter.has_voted);
+    baseVoters = displayVoters.filter(voter => voter.favor_status === 'voted');
     applyAdvancedSearch = true;
   }
   filtered = baseVoters;
 
   const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
 
-  if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'voting-pending', 'advanced-search', 'family-voters'].includes(searchType)) {
+  if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage'].includes(searchType)) {
     if (term) {
       const st = term.toLowerCase();
       filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(st));
@@ -308,13 +405,10 @@ const filteredVoters = useMemo(() => {
       filtered = filtered.filter(voter => (voter.boothNo || '').toLowerCase().includes(boothNo.toLowerCase()));
     }
     if (srNo) {
-      if (searchType === 'voting-pending') {
-        const searchSrNos = srNo.split(',').map(s => s.trim()).filter(Boolean);
-        if (searchSrNos.length > 0) {
-          filtered = filtered.filter(voter => searchSrNos.includes(voter.srNo || ''));
-        }
-      } else {
-        filtered = filtered.filter(voter => (voter.srNo || '').toLowerCase().includes(srNo.toLowerCase()));
+      const searchSrNos = srNo.split(',').map(s => s.trim()).filter(Boolean);
+      if (searchSrNos.length > 0) {
+        const srNoSet = new Set(searchSrNos);
+        filtered = filtered.filter(voter => srNoSet.has(voter.srNo || ''));
       }
     }
     if (caste) {
@@ -372,13 +466,62 @@ const filteredVoters = useMemo(() => {
     filtered = filtered.filter(voter => (voter.age ?? 0) >= min && (voter.age ?? 0) <= max);
   }
 
-  switch (searchType) {
-  }
-
   return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 }, [activeSearch, selectedBooth, selectedAge, searchType, displayVoters]);
 
+  // Debounced count for voting-pending button to prevent blinking
+  const debouncedVoterCount = useDebounce(
+    searchType === 'voting-pending' ? filteredVoters.length : 0,
+    300
+  );
+
+  const { isListening, startListening, stopListening, isSupported } = useVoiceRecognition({
+    onStart: () => {
+    },
+    onEnd: () => {
+    },
+    onInterimResult: (transcript) => {
+      setSearchTerm(transcript);
+    },
+    onResult: (transcript) => {
+      setSearchTerm(transcript);
+    },
+    lang: t('language.code') || 'en-US',
+  });
+
+  // Individual voice recognition hooks for name fields
+  const { isListening: isListeningLastName, startListening: startListeningLastName, isSupported: isSupportedLastName } = useVoiceRecognition({
+    onResult: (transcript) => {
+      setLastName(transcript);
+    },
+    onInterimResult: (transcript) => {
+      setLastName(transcript);
+    },
+    lang: t('language.code') || 'en-US',
+  });
+
+  const { isListening: isListeningFirstName, startListening: startListeningFirstName, isSupported: isSupportedFirstName } = useVoiceRecognition({
+    onResult: (transcript) => {
+      setFirstName(transcript);
+    },
+    onInterimResult: (transcript) => {
+      setFirstName(transcript);
+    },
+    lang: t('language.code') || 'en-US',
+  });
+
+  const { isListening: isListeningMiddleName, startListening: startListeningMiddleName, isSupported: isSupportedMiddleName } = useVoiceRecognition({
+    onResult: (transcript) => {
+      setMiddleName(transcript);
+    },
+    onInterimResult: (transcript) => {
+      setMiddleName(transcript);
+    },
+    lang: t('language.code') || 'en-US',
+  });
+
 const handleSearch = () => {
+  // Kept for manual trigger; typing already triggers via debounce
   setActiveSearch({
     term: searchTerm,
     lastName,
@@ -392,26 +535,8 @@ const handleSearch = () => {
     gender,
     caste, society, nagar, favour, address
   });
+  setPage(1);
 };
-
-  const { isListening, startListening, stopListening, isSupported } = useVoiceRecognition({
-    onStart: () => {
-      setShowVoicePopup(true);
-      setLiveTranscript('');
-    },
-    onEnd: () => {
-      setShowVoicePopup(false);
-      handleSearch();
-    },
-    onInterimResult: (transcript) => {
-      setLiveTranscript(transcript);
-      setSearchTerm(transcript);
-    },
-    onResult: (transcript) => {
-      setSearchTerm(transcript);
-    },
-    lang: t('language.code') || 'en-US',
-  });
 
 const handleReset = () => {
   setSearchTerm('');
@@ -433,6 +558,7 @@ const handleReset = () => {
     term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
     ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
   });
+  setPage(1);
 };
 
 const handleVoterSelectionToggle = (voterId: string) => {
@@ -443,13 +569,16 @@ const handleVoterSelectionToggle = (voterId: string) => {
   );
 };
 
+const handleSelectAll = () => {
+  const allFilteredIds = filteredVoters.map(v => v.id);
+  setSelectedVoterIds(allFilteredIds);
+};
+
 const handleVotingDone = async () => {
-  const idsToUpdate = searchType === 'voting-pending' 
-    ? filteredVoters.map(v => v.id) 
-    : selectedVoterIds;
+  const idsToUpdate = searchType === 'voting-pending' ? filteredVoters.map(v => v.id) : selectedVoterIds;
 
   if (idsToUpdate.length === 0) {
-    toast({ title: 'No voters selected', description: 'Please select voters to mark as voted.', variant: 'destructive' });
+    toast({ title: 'No voters found', description: 'No voters to mark as voted.', variant: 'destructive' });
     return;
   }
 
@@ -457,18 +586,30 @@ const handleVotingDone = async () => {
   try {
     const { error } = await supabase
       .from('voters')
-      .update({ has_voted: true })
+      .update({ favor_status: 'voted' })
       .in('id', idsToUpdate);
 
     if (error) throw error;
 
     toast({ title: 'Success', description: `${idsToUpdate.length} voters marked as voted.` });
 
-    // Refresh the list by removing the voters that have been updated
-    setFetchedVoters(prev => prev.filter(v => !idsToUpdate.includes(v.id)));
-    if (searchType !== 'voting-pending') {
-      setSelectedVoterIds([]);
+    // Refresh the data by refetching from database
+    if (searchType === 'voting-pending') {
+      // For voting-pending, refetch the data to show updated status
+      const { data: refreshedData, error: refreshError } = await supabase
+        .from('voters')
+        .select('*')
+        .or('favor_status.is.null,favor_status.neq.voted');
+      
+      if (!refreshError && refreshedData) {
+        setFetchedVoters(refreshedData);
+        setTotalCount(refreshedData.length);
+      }
+    } else {
+      // For other search types, remove the updated voters
+      setFetchedVoters(prev => prev.filter(v => !idsToUpdate.includes(v.id)));
     }
+    setSelectedVoterIds([]);
 
   } catch (error: any) {
     console.error('Error marking voters as voted:', error);
@@ -679,7 +820,7 @@ const handleFileChange = async (e: any) => {
 
     // Refresh data
     const { data } = await (supabase as any).from('voters').select('*');
-    setVoters(data || []);
+    setFetchedVoters(data || []);
 
     toast({ title: 'Import complete', description: `Inserted ${inserted} records.` });
   } catch (err: any) {
@@ -694,7 +835,7 @@ const handleFileChange = async (e: any) => {
   if (searchType === 'import') {
     return (
       <div className="min-h-screen bg-background">
-        <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+        <div className="bg-primary text-primary-foreground p-4">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -764,7 +905,7 @@ const handleFileChange = async (e: any) => {
   if (searchType === 'about') {
     return (
       <div className="min-h-screen bg-background">
-        <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+        <div className="bg-primary text-primary-foreground p-4">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -809,7 +950,7 @@ const handleFileChange = async (e: any) => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"
@@ -900,9 +1041,9 @@ const handleFileChange = async (e: any) => {
         {searchType === 'voting-pending' && (
           <div className="flex gap-2 mb-4">
             <Button
-              onClick={handleVotingDone} // This will now use filteredVoters
+              onClick={handleVotingDone}
               disabled={filteredVoters.length === 0 || loading}
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full bg-green-600 hover:bg-green-700 transition-none focus:outline-none focus:ring-0"
             >
               Mark as Voted ({filteredVoters.length})
             </Button>
@@ -911,7 +1052,8 @@ const handleFileChange = async (e: any) => {
 
         {/* Search Controls */}
         <div className="space-y-3">
-          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'advanced-search', 'sendMessage'].includes(searchType)) && (
+          {/* Main Search Bar */}
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag'].includes(searchType)) && (
             <div className="space-y-2">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
@@ -922,7 +1064,27 @@ const handleFileChange = async (e: any) => {
                   className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
                 />
                 {isSupported && (
-                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
+                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-destructive' : ''}`} onClick={startListening}>
+                    <Mic className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Age-wise Specific Search Bar - Moved to Top */}
+          {(searchType === 'age' || searchType === 'advanced-search') && (
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
+                <Input
+                  placeholder="Type Voter Name"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+                />
+                {isSupported && (
+                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-destructive' : ''}`} onClick={startListening}>
                     <Mic className="w-4 h-4" />
                   </Button>
                 )}
@@ -932,9 +1094,30 @@ const handleFileChange = async (e: any) => {
           {searchType !== 'voting-pending' && (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Input placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <div className="relative">
+                  <Input placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  {isSupportedLastName && (
+                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningLastName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningLastName}>
+                      <Mic className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  {isSupportedFirstName && (
+                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningFirstName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningFirstName}>
+                      <Mic className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  {isSupportedMiddleName && (
+                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningMiddleName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningMiddleName}>
+                      <Mic className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="relative">
@@ -955,20 +1138,6 @@ const handleFileChange = async (e: any) => {
           )}
           {(searchType === 'age' || searchType === 'advanced-search') && (
             <div className="space-y-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
-                <Input
-                  placeholder="Type Voter Name"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
-                />
-                {isSupported && (
-                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
-                    <Mic className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
               <div className="flex items-center gap-2">
                 <span className="text-primary-foreground text-sm">Age From</span>
                 <Input placeholder="From" type="number" value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)} className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
@@ -1007,7 +1176,7 @@ const handleFileChange = async (e: any) => {
             <Button variant="secondary" size="sm" className="flex-1" onClick={handleSearch}>Search</Button>
           </div>
           
-          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'caste', 'caste-voters', 'favour', 'favour-voters', 'society-voters', 'nagar-voters', 'dead', 'birthday', 'castallocation-voters', 'voting-pending', 'voting-complete', 'advanced-search', 'sendMessage', 'family-voters'].includes(searchType)) && (
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'caste', 'caste-voters', 'favour', 'favour-voters', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'dead', 'birthday', 'castallocation-voters', 'voting-pending', 'voting-complete', 'advanced-search', 'sendMessage', 'family-voters'].includes(searchType)) && (
             <div className="flex gap-2">
               <Select value={selectedBooth} onValueChange={setSelectedBooth}>
                 <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
@@ -1043,7 +1212,7 @@ const handleFileChange = async (e: any) => {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="bg-primary/10 text-primary">
-              {filteredVoters.length} {t('search.results')}
+              {(propVoters ? filteredVoters.length : totalCount)} {t('search.results')}
             </Badge>
           </div>
           <Button
@@ -1084,16 +1253,31 @@ const handleFileChange = async (e: any) => {
               })}
             </div>
           ) : (
-            // Voter list view
+            // Voter list view (paginated when not propVoters)
             filteredVoters.map((voter) => {
               const voterData = fetchedVoters.find(v => v.id === voter.id);
               const isSelected = selectedVoterIds.includes(voter.id);
 
-              const handleCardClick = (e: React.MouseEvent) => {
-                if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage'].includes(searchType)) {
+              const handleCardClick = async (e: React.MouseEvent) => {
+                if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'voting-pending'].includes(searchType)) {
                   handleVoterSelectionToggle(voter.id);
                 } else if (onVoterSelect && voterData) {
-                  onVoterSelect(voterData);
+                  // Fetch latest details on demand to avoid loading everything upfront
+                  try {
+                    setLoadingIds(prev => new Set(prev).add(voter.id));
+                    const { data, error } = await supabase.from('voters').select('*').eq('id', voter.id).single();
+                    if (!error && data) {
+                      onVoterSelect(data);
+                    } else if (voterData) {
+                      onVoterSelect(voterData);
+                    }
+                  } finally {
+                    setLoadingIds(prev => {
+                      const next = new Set(prev);
+                      next.delete(voter.id);
+                      return next;
+                    });
+                  }
                 }
               };
               return (
@@ -1101,7 +1285,7 @@ const handleFileChange = async (e: any) => {
                   <div className="p-4">
                     <div className="flex items-start gap-4">
                       {/* Profile Photo */}
-                      <div className="w-16 h-20 bg-gradient-to-br from-red-600 to-red-700 rounded-lg flex items-center justify-center text-white font-semibold">
+                      <div className="w-16 h-20 bg-primary rounded-lg flex items-center justify-center text-white font-semibold">
                         {voter.name.charAt(0)}
                       </div>
 
@@ -1109,7 +1293,7 @@ const handleFileChange = async (e: any) => {
                       <div className="flex-1">
                         <div className="flex items-start justify-between mb-2">
                           <div>
-                            <h3 className="font-semibold text-orange-600">{voter.name}</h3>
+                            <h3 className="font-semibold text-foreground">{voter.name}</h3>
                             <div className="text-sm text-muted-foreground">
                               {voterData?.part_no || ''} / {voterData?.slnoinpart || ''}
                             </div>
@@ -1122,32 +1306,35 @@ const handleFileChange = async (e: any) => {
                               {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
                             </div>
                           ) : (
-                            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                            <div className="w-3 h-3 bg-success rounded-full"></div>
                           )}
                         </div>
 
                         <div className="space-y-1 text-sm">
-                          <div className="text-orange-600">
-                            <span className="font-medium">{t('voter.address')}: </span>
+                          <div className="text-muted-foreground">
+                            <span className="font-medium text-foreground">{t('voter.address')}: </span>
                             <span>{voter.address}</span>
                           </div>
-                          <div className="text-orange-600">
-                            <span className="font-medium">{t('voter.houseNo')}: </span>
+                          <div className="text-muted-foreground">
+                            <span className="font-medium text-foreground">{t('voter.houseNo')}: </span>
                             <span>{voter.house_number}</span>
                           </div>
-                          <div className="text-orange-600">
-                            <span className="font-medium">{t('voter.mobile')}: </span>
-                            <span>{voter.mobile || '1'}</span>
+                          <div className="text-muted-foreground">
+                            <span className="font-medium text-foreground">{t('voter.mobile')}: </span>
+                            <span>{voter.mobile || ''}</span>
                           </div>
-                          <div className="text-orange-600">
-                            <span className="font-medium">{t('voter.cardNo')}: </span>
+                          <div className="text-muted-foreground">
+                            <span className="font-medium text-foreground">{t('voter.cardNo')}: </span>
                             <span>{voter.cardNo}</span>
                           </div>
-                          {searchType === 'family-voters' && voterData?.relation_full_name && (
-                            <div className="text-orange-600">
-                              <span className="font-medium">Relation: </span>
-                              <span>{voterData.relation_type || 'Unknown'} of {voterData.relation_full_name}</span>
+                          {searchType === 'family-voters' && (voterData?.relation_full_name || voterData?.relation_full_name_l1) && (
+                            <div className="text-muted-foreground">
+                              <span className="font-medium text-foreground">Relation: </span>
+                              <span>{voterData.relation_type || 'Unknown'} of {language === 'mr' ? (voterData.relation_full_name_l1 || voterData.relation_full_name) : (voterData.relation_full_name || voterData.relation_full_name_l1)}</span>
                             </div>
+                          )}
+                          {loadingIds.has(voter.id) && (
+                            <div className="text-xs text-muted-foreground">Loading details…</div>
                           )}
                         </div>
                       </div>
@@ -1158,6 +1345,33 @@ const handleFileChange = async (e: any) => {
             })
           )}
         </div>
+
+        {!propVoters && (
+          <div className="mt-4 flex items-center justify-between">
+            <div className="text-sm text-muted-foreground">
+              {totalCount > 0 && (
+                <span>
+                  Showing {Math.min((page - 1) * pageSize + 1, totalCount)}-
+                  {Math.min(page * pageSize, totalCount)} of {totalCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); setPage(1); }}>
+                <SelectTrigger className="w-[100px]">
+                  <SelectValue placeholder="Page Size" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="25">25</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="sm" disabled={page === 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>Prev</Button>
+              <Button variant="outline" size="sm" disabled={page * pageSize >= totalCount || loading} onClick={() => setPage((p) => p + 1)}>Next</Button>
+            </div>
+          </div>
+        )}
 
         {filteredVoters.length === 0 && (
           <div className="text-center py-12">

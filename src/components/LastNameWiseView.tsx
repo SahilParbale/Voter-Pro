@@ -58,7 +58,7 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
           }
         });
 
-        setLastNames(Object.values(lastNameGroups).sort((a: any, b: any) => a.lastName.localeCompare(b.lastName)));
+        setLastNames(Object.values(lastNameGroups).sort((a: any, b: any) => b.count - a.count));
       } catch (err) {
         console.error('Failed to fetch voters for lastname grouping:', err);
       } finally {

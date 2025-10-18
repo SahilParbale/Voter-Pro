@@ -114,13 +114,13 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-gradient-to-r from-red-600 to-red-700 text-white p-4">
+      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
             <Button
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-white hover:bg-white/10"
+              className="text-primary-foreground hover:bg-white/10"
             >
               <ArrowLeft className="w-4 h-4" />
             </Button>
@@ -129,15 +129,15 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          <Button onClick={handleSave} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+          <Button onClick={handleSave} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <Save className="w-4 h-4 mr-2" />
             Save Survey
           </Button>
-          <Button onClick={onAddMember} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+          <Button onClick={onAddMember} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <UserPlus className="w-4 h-4 mr-2" />
             Add Family Member
           </Button>
-          <Button onClick={onBack} variant="ghost" size="sm" className="bg-blue-600 text-white hover:bg-blue-700 flex-1">
+          <Button onClick={onBack} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </Button>
@@ -229,19 +229,19 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               <div>
                 <div className="flex gap-4 mb-4">
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="accent-blue-600" />
+                    <input type="checkbox" className="accent-primary" />
                     <span>Own</span>
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="accent-blue-600" />
+                    <input type="checkbox" className="accent-primary" />
                     <span>Rental</span>
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="accent-blue-600" />
+                    <input type="checkbox" className="accent-primary" />
                     <span>Close</span>
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" className="accent-blue-600" />
+                    <input type="checkbox" className="accent-primary" />
                     <span>Shifted</span>
                   </label>
                 </div>
@@ -401,7 +401,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                         value="No" 
                         checked={formData.dead === 'No'}
                         onChange={(e) => handleInputChange('dead', e.target.value)}
-                        className="accent-blue-600" 
+                        className="accent-primary" 
                       />
                       No
                     </label>
@@ -412,7 +412,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                         value="Yes" 
                         checked={formData.dead === 'Yes'}
                         onChange={(e) => handleInputChange('dead', e.target.value)}
-                        className="accent-blue-600" 
+                        className="accent-primary" 
                       />
                       Yes
                     </label>
@@ -452,7 +452,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                         value="Yes" 
                         checked={formData.votedPreviously === 'Yes'}
                         onChange={(e) => handleInputChange('votedPreviously', e.target.value)}
-                        className="accent-blue-600" 
+                        className="accent-primary" 
                       />
                       Yes
                     </label>
@@ -463,7 +463,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                         value="No" 
                         checked={formData.votedPreviously === 'No'}
                         onChange={(e) => handleInputChange('votedPreviously', e.target.value)}
-                        className="accent-blue-600" 
+                        className="accent-primary" 
                       />
                       No
                     </label>
@@ -484,7 +484,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                           value={rating} 
                           checked={formData.workerRating === rating}
                           onChange={(e) => handleInputChange('workerRating', e.target.value)}
-                          className="accent-blue-600" 
+                          className="accent-primary" 
                         />
                         {rating}
                       </label>
@@ -494,7 +494,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               </div>
 
               {/* Save Button */}
-              <Button onClick={handleSave} className="w-full bg-blue-600 hover:bg-blue-700">
+              <Button onClick={handleSave} className="w-full bg-primary hover:bg-primary/90">
                 <Save className="w-4 h-4 mr-2" />
                 Save Survey
               </Button>

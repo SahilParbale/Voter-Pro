@@ -66,6 +66,7 @@ export type Database = {
           epic_number: string | null
           favor_status: string | null
           gender: string | null
+          has_voted: boolean | null
           house_number: string | null
           id: string
           is_dead: boolean | null
@@ -107,6 +108,7 @@ export type Database = {
           epic_number?: string | null
           favor_status?: string | null
           gender?: string | null
+          has_voted?: boolean | null
           house_number?: string | null
           id?: string
           is_dead?: boolean | null
@@ -148,6 +150,7 @@ export type Database = {
           epic_number?: string | null
           favor_status?: string | null
           gender?: string | null
+          has_voted?: boolean | null
           house_number?: string | null
           id?: string
           is_dead?: boolean | null

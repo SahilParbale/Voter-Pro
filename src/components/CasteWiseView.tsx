@@ -34,8 +34,6 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
           const { data, error } = await supabase
             .from('voters')
             .select('*')
-            .not('caste', 'is', null)
-            .neq('caste', '')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -52,16 +50,16 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
         const casteGroups: { [key: string]: { caste: string; count: number } } = {};
         voters.forEach((voter: any) => {
           const caste = (voter.caste || '').trim();
-          if (caste) {
-            const key = caste.toLowerCase();
-            if (!casteGroups[key]) {
-              casteGroups[key] = { caste: caste, count: 0 };
-            }
-            casteGroups[key].count++;
+          const casteKey = caste || 'Others';
+          const key = casteKey.toLowerCase();
+          
+          if (!casteGroups[key]) {
+            casteGroups[key] = { caste: casteKey, count: 0 };
           }
+          casteGroups[key].count++;
         });
 
-        setCastes(Object.values(casteGroups).sort((a, b) => a.caste.localeCompare(b.caste)));
+        setCastes(Object.values(casteGroups).sort((a, b) => b.count - a.count));
       } catch (err) {
         console.error('Failed to fetch voters for caste grouping:', err);
         toast({ title: 'Error', description: 'Could not load caste data.', variant: 'destructive' });
@@ -87,6 +85,9 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
   const handleCasteClick = (casteData: { caste: string }) => {
     const votersForCaste = allVoters.filter(voter => {
       const vCaste = (voter.caste || '').trim();
+      if (casteData.caste === 'Others') {
+        return !vCaste; // Show voters with empty or null caste
+      }
       return vCaste.toLowerCase() === casteData.caste.toLowerCase();
     });
     onCasteSelect(casteData.caste, votersForCaste);
@@ -105,7 +106,7 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
           <Input placeholder="Search caste..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
           {isSupported && (
-            <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
+            <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-destructive' : ''}`} onClick={startListening}>
               <Mic className="w-4 h-4" />
             </Button>
           )}
