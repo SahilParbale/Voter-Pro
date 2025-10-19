@@ -32,8 +32,6 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           const { data, error } = await supabase
             .from('voters')
             .select('*')
-            .not('v_address', 'is', null)
-            .neq('v_address', '')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -46,39 +44,12 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           }
         }
 
-        // Group by house number
+        // Group by house number using the house_number column
         const houseNumberGroups: { [key: string]: { id: string; houseNumber: string; address: string; count: number } } = {};
         allVoters.forEach((voter: any) => {
-          // Extract house number from address
+          // Use the house_number column directly from database
+          const houseNumber = voter.house_number || '';
           const address = voter.v_address || voter.v_address_l1 || '';
-          let houseNumber = '';
-          
-          if (address && address.trim()) {
-            // Try multiple patterns to extract house number
-            // Pattern 1: Number at the beginning (e.g., "123 Main St", "45A Road")
-            let match = address.match(/^(\d+[A-Za-z]?)\s/);
-            if (match) {
-              houseNumber = match[1];
-            } else {
-              // Pattern 2: Number with slash (e.g., "123/45 Street")
-              match = address.match(/^(\d+\/\d+[A-Za-z]?)\s/);
-              if (match) {
-                houseNumber = match[1];
-              } else {
-                // Pattern 3: Number with dash (e.g., "123-45 Street")
-                match = address.match(/^(\d+-\d+[A-Za-z]?)\s/);
-                if (match) {
-                  houseNumber = match[1];
-                } else {
-                  // Pattern 4: Just number at start (e.g., "123Street")
-                  match = address.match(/^(\d+[A-Za-z]?)/);
-                  if (match) {
-                    houseNumber = match[1];
-                  }
-                }
-              }
-            }
-          }
           
           if (houseNumber && houseNumber.trim()) {
             const key = houseNumber.toLowerCase().trim();
@@ -93,25 +64,25 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
             }
             houseNumberGroups[key].count++;
           } else {
-            // Fallback: Use first word of address as house identifier
-            const firstWord = address.split(' ')[0];
-            if (firstWord && firstWord.trim()) {
-              const key = firstWord.toLowerCase().trim();
-              
-              if (!houseNumberGroups[key]) {
-                houseNumberGroups[key] = { 
-                  id: firstWord, 
-                  houseNumber: firstWord, 
-                  address: address,
-                  count: 0 
-                };
-              }
-              houseNumberGroups[key].count++;
+            // Group voters without house numbers under "Others" category
+            const othersKey = 'others';
+            if (!houseNumberGroups[othersKey]) {
+              houseNumberGroups[othersKey] = { 
+                id: 'Others', 
+                houseNumber: 'Others', 
+                address: 'Voters without house numbers',
+                count: 0 
+              };
             }
+            houseNumberGroups[othersKey].count++;
           }
         });
 
         const sortedHouseNumbers = Object.values(houseNumberGroups).sort((a: any, b: any) => {
+          // "Others" category should always appear at the end
+          if (a.houseNumber === 'Others') return 1;
+          if (b.houseNumber === 'Others') return -1;
+          
           // Sort by house number numerically if possible, otherwise alphabetically
           const aNum = parseInt(a.houseNumber);
           const bNum = parseInt(b.houseNumber);
@@ -151,20 +122,41 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
       let page = 0;
       let hasMore = true;
 
-      while(hasMore) {
-        const { data, error } = await supabase
-          .from('voters')
-          .select('*')
-          .or(`v_address.ilike.%${house.houseNumber}%,v_address_l1.ilike.%${house.houseNumber}%`)
-          .range(page * pageSize, (page + 1) * pageSize - 1);
+      if (house.houseNumber === 'Others') {
+        // For "Others" category, fetch all voters without house numbers
+        while(hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('*')
+            .or('house_number.is.null,house_number.eq.')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
 
-        if (error) throw error;
+          if (error) throw error;
 
-        if (data && data.length > 0) {
-          allHouseVoters.push(...data);
-          page++;
-        } else {
-          hasMore = false;
+          if (data && data.length > 0) {
+            allHouseVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
+        }
+      } else {
+        // For regular house numbers, filter by house_number column
+        while(hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('*')
+            .eq('house_number', house.houseNumber)
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+
+          if (error) throw error;
+
+          if (data && data.length > 0) {
+            allHouseVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
         }
       }
       onHouseNumberSelect(house.houseNumber, allHouseVoters);
