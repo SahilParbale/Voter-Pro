@@ -510,9 +510,16 @@ const filteredVoters = useMemo(() => {
     } catch (error: any) {
       // Permission denied or other error
       if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        // Check if running in Android WebView
+        const isAndroidWebView = /Android/.test(navigator.userAgent) && /wv/.test(navigator.userAgent);
+        
+        const errorMessage = isAndroidWebView
+          ? 'Microphone permission is required. The Android app needs to be configured with microphone permissions. Please contact the app developer.'
+          : 'Please allow microphone access to use voice search. Click the microphone icon again and select "Allow" when prompted.';
+        
         toast({
           title: 'Microphone Permission Required',
-          description: 'Please allow microphone access to use voice search. Click the microphone icon again and select "Allow" when prompted.',
+          description: errorMessage,
           variant: 'destructive',
         });
       } else if (error.name === 'NotFoundError') {
