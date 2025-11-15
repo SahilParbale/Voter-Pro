@@ -13,8 +13,9 @@ import * as XLSX from 'xlsx';
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Html5QrcodeScanner } from 'html5-qrcode';
-import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
+import { VoiceSearchPopup } from '@/components/VoiceSearchPopup';
 
 // Mock voter data
 const mockVoters = [
@@ -126,6 +127,8 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: S
 
   const [selectedVoterIds, setSelectedVoterIds] = useState<string[]>([]);
   const [showScanner, setShowScanner] = useState(false);
+  const [showVoicePopup, setShowVoicePopup] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState('');
   // State to hold active search criteria, updated on button click
   const [activeSearch, setActiveSearch] = useState({
     term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
@@ -475,50 +478,65 @@ const filteredVoters = useMemo(() => {
     300
   );
 
-  const { isListening, startListening, stopListening, isSupported } = useVoiceRecognition({
+  // Voice recognition for main search
+  const { isListening, isSupported, start, stop } = useVoiceRecognition({
+    onTranscript: (transcript) => {
+      setVoiceTranscript(transcript);
+      setSearchTerm(transcript);
+    },
     onStart: () => {
+      setShowVoicePopup(true);
+      setVoiceTranscript('');
     },
-    onEnd: () => {
+    onStop: () => {
+      // Auto-close popup after a short delay when user stops speaking
+      setTimeout(() => {
+        setShowVoicePopup(false);
+      }, 1500);
     },
-    onInterimResult: (transcript) => {
-      setSearchTerm(transcript);
-    },
-    onResult: (transcript) => {
-      setSearchTerm(transcript);
-    },
-    lang: t('language.code') || 'en-US',
+    lang: 'en-IN', // Use Indian English for better accuracy with Indian names
   });
 
-  // Individual voice recognition hooks for name fields
-  const { isListening: isListeningLastName, startListening: startListeningLastName, isSupported: isSupportedLastName } = useVoiceRecognition({
-    onResult: (transcript) => {
-      setLastName(transcript);
-    },
-    onInterimResult: (transcript) => {
-      setLastName(transcript);
-    },
-    lang: t('language.code') || 'en-US',
-  });
+  const handleVoiceStart = async () => {
+    // First, request microphone permission using getUserMedia
+    // This will trigger the browser's permission dialog (especially important for Safari)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Permission granted - stop the stream immediately (we just needed permission)
+      stream.getTracks().forEach(track => track.stop());
+      
+      // Now start voice recognition
+      start();
+    } catch (error: any) {
+      // Permission denied or other error
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        toast({
+          title: 'Microphone Permission Required',
+          description: 'Please allow microphone access to use voice search. Click the microphone icon again and select "Allow" when prompted.',
+          variant: 'destructive',
+        });
+      } else if (error.name === 'NotFoundError') {
+        toast({
+          title: 'No Microphone Found',
+          description: 'No microphone detected. Please connect a microphone and try again.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Microphone Access Error',
+          description: 'Could not access microphone. Please check your browser settings and try again.',
+          variant: 'destructive',
+        });
+      }
+      console.error('Microphone permission error:', error);
+    }
+  };
 
-  const { isListening: isListeningFirstName, startListening: startListeningFirstName, isSupported: isSupportedFirstName } = useVoiceRecognition({
-    onResult: (transcript) => {
-      setFirstName(transcript);
-    },
-    onInterimResult: (transcript) => {
-      setFirstName(transcript);
-    },
-    lang: t('language.code') || 'en-US',
-  });
-
-  const { isListening: isListeningMiddleName, startListening: startListeningMiddleName, isSupported: isSupportedMiddleName } = useVoiceRecognition({
-    onResult: (transcript) => {
-      setMiddleName(transcript);
-    },
-    onInterimResult: (transcript) => {
-      setMiddleName(transcript);
-    },
-    lang: t('language.code') || 'en-US',
-  });
+  const handleVoiceStop = () => {
+    stop();
+    setShowVoicePopup(false);
+    setVoiceTranscript('');
+  };
 
 const handleSearch = () => {
   // Kept for manual trigger; typing already triggers via debounce
@@ -1064,7 +1082,14 @@ const handleFileChange = async (e: any) => {
                   className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
                 />
                 {isSupported && (
-                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-destructive' : ''}`} onClick={startListening}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${
+                      isListening ? 'animate-pulse text-red-400' : ''
+                    }`}
+                    onClick={handleVoiceStart}
+                  >
                     <Mic className="w-4 h-4" />
                   </Button>
                 )}
@@ -1084,7 +1109,14 @@ const handleFileChange = async (e: any) => {
                   className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
                 />
                 {isSupported && (
-                  <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-destructive' : ''}`} onClick={startListening}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${
+                      isListening ? 'animate-pulse text-red-400' : ''
+                    }`}
+                    onClick={handleVoiceStart}
+                  >
                     <Mic className="w-4 h-4" />
                   </Button>
                 )}
@@ -1096,27 +1128,12 @@ const handleFileChange = async (e: any) => {
               <div className="grid grid-cols-3 gap-2">
                 <div className="relative">
                   <Input placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  {isSupportedLastName && (
-                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningLastName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningLastName}>
-                      <Mic className="w-4 h-4" />
-                    </Button>
-                  )}
                 </div>
                 <div className="relative">
                   <Input placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  {isSupportedFirstName && (
-                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningFirstName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningFirstName}>
-                      <Mic className="w-4 h-4" />
-                    </Button>
-                  )}
                 </div>
                 <div className="relative">
                   <Input placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  {isSupportedMiddleName && (
-                    <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListeningMiddleName ? 'animate-pulse text-destructive' : ''}`} onClick={startListeningMiddleName}>
-                      <Mic className="w-4 h-4" />
-                    </Button>
-                  )}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -1388,6 +1405,14 @@ const handleFileChange = async (e: any) => {
         setShowScanner(false);
         toast({ title: 'QR Scanned', description: `Card number set to: ${text}` });
       }} onClose={() => setShowScanner(false)} />}
+
+      {/* Voice Search Popup */}
+      <VoiceSearchPopup
+        isOpen={showVoicePopup}
+        transcript={voiceTranscript}
+        isListening={isListening}
+        onClose={handleVoiceStop}
+      />
     </div>
   );
 };
