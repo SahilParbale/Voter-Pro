@@ -79,26 +79,30 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
     setIsSupported(true);
     const recognition = new SpeechRecognition();
     
-    // Configuration for better accuracy and auto-stop
-    recognition.continuous = false; // Stop after user finishes speaking (not continuous)
+    // Configuration for better accuracy and continuous listening
+    recognition.continuous = true; // Keep listening until manually stopped
     recognition.interimResults = true; // Show results as user speaks
     recognition.lang = lang || 'en-IN'; // Indian English for better name recognition
     recognition.maxAlternatives = 5; // Get multiple alternatives for better accuracy
 
     recognition.onstart = () => {
       setIsListening(true);
-      transcriptRef.current = '';
       isManualStopRef.current = false;
       onStart?.();
     };
 
     recognition.onend = () => {
       setIsListening(false);
-      
-      // Since continuous = false, recognition stops automatically after user finishes speaking
-      // Call onStop to notify that recognition has ended
-      isManualStopRef.current = false;
-      onStop?.();
+
+      // If the stop was not manual (e.g., network error, 'no-speech' timeout), restart it.
+      if (!isManualStopRef.current) {
+        // Use a small timeout to prevent rapid-fire restarts
+        restartTimeoutRef.current = setTimeout(() => {
+          start();
+        }, 100);
+      } else {
+        onStop?.();
+      }
     };
 
     recognition.onerror = (event: any) => {
@@ -115,11 +119,10 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
         });
         onStop?.();
       } else if (error === 'no-speech') {
-        // No speech detected - this is normal, allow auto-restart
-        // Don't set isManualStopRef, so onend will auto-restart
-        // Don't call onStop
+        // No speech detected. With continuous=true, this can sometimes cause onend to fire.
+        // We don't need to do anything special here; the onend handler will restart it.
       } else if (error === 'aborted') {
-        // Aborted - don't auto-restart
+        // Aborted (e.g., by calling stop()) - don't auto-restart
         isManualStopRef.current = true;
         onStop?.();
       } else {
@@ -131,57 +134,24 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
     };
 
     recognition.onresult = (event: any) => {
-      let interimTranscript = '';
       let finalTranscript = '';
-      let bestTranscript = '';
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        
-        // Try to get the best transcript from alternatives
-        let bestAlternative = result[0];
-        let highestConfidence = result[0]?.confidence || 0;
-        
-        // Check all alternatives to find the one with highest confidence
-        for (let j = 0; j < result.length; j++) {
-          const alt = result[j];
-          if (alt && alt.confidence > highestConfidence) {
-            highestConfidence = alt.confidence;
-            bestAlternative = alt;
-          }
-        }
-        
-        const transcript = bestAlternative?.transcript || result[0]?.transcript || '';
-        
+        const transcript = result[0]?.transcript || '';
+
         if (result.isFinal) {
           finalTranscript += transcript + ' ';
-          // Store the best final transcript
-          bestTranscript += transcript + ' ';
-        } else {
-          interimTranscript += transcript;
         }
       }
 
-      // Update accumulated transcript with final results
-      if (finalTranscript) {
-        transcriptRef.current += finalTranscript;
+      // With continuous mode, we get a stream of final results.
+      // We update the ref with the latest final transcript.
+      if (finalTranscript.trim()) {
+        transcriptRef.current = finalTranscript.trim();
       }
 
-      // Send transcript for real-time display
-      // If we have final results, use the accumulated final + interim
-      // Otherwise, use interim only
-      let fullTranscript = '';
-      if (transcriptRef.current.trim()) {
-        fullTranscript = (transcriptRef.current.trim() + ' ' + interimTranscript.trim()).trim();
-      } else {
-        fullTranscript = interimTranscript.trim();
-      }
-      
-      // If we have final transcript with best alternatives, prefer that
-      if (bestTranscript.trim() && finalTranscript) {
-        fullTranscript = bestTranscript.trim();
-      }
-      
+      const fullTranscript = transcriptRef.current;
       if (fullTranscript && onTranscript) {
         onTranscript(fullTranscript);
       }
@@ -279,8 +249,6 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
     } catch (error) {
       console.error('Failed to stop voice recognition:', error);
     }
-    
-    transcriptRef.current = '';
   };
 
   return {
