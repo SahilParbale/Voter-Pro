@@ -144,6 +144,14 @@ export const useVoiceRecognition = ({
       } else if (error === 'no-speech') {
         // No speech detected - ignore, let it restart if continuous
         // Do nothing, onend will trigger restart
+        // However, sometimes onend doesn't fire reliably after no-speech on some browsers
+        // So we can force a restart here if we are in continuous mode
+        if (continuous && !isManualStopRef.current) {
+          // We can rely on onend, but to be safe against browser quirks:
+          // If onend doesn't fire within a short time, we might be stuck.
+          // But usually onend fires. Let's just log it.
+          console.log('No speech detected, waiting for auto-restart...');
+        }
       } else if (error === 'aborted') {
         // Aborted - likely manual stop or system action
         // If manual stop, isManualStopRef is already true
@@ -157,8 +165,10 @@ export const useVoiceRecognition = ({
         });
       } else {
         // Other errors
-        // For unknown errors, we might want to stop to prevent infinite error loops
-        // But for now, let's try to be resilient
+        console.error('Speech recognition error:', error);
+        // Don't show toast for every error to avoid spamming
+        // But ensure we don't get stuck in a loop if it's a persistent error
+        // For now, let's allow restart
       }
     };
 

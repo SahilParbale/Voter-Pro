@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { 
+import {
   ArrowLeft, Search, Filter, Download, MapPin, Phone, CheckCircle, Calendar, User, Building, FileText, Upload, Users, QrCode, ThumbsUp, Share2, Mic
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
@@ -96,14 +96,17 @@ interface SearchViewProps {
   onBack: () => void;
   onVoterSelect?: (voter: any, multiSelect?: boolean) => void;
   voters?: any[] | null;
+  onAddMember?: () => void;
+  onFamilyChange?: (updatedVoters: any[]) => void;
 }
 
-const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: SearchViewProps) => {
+const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange }: SearchViewProps) => {
   const { t, language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooth, setSelectedBooth] = useState('all');
   const [selectedAge, setSelectedAge] = useState('all');
   const [showImportModal, setShowImportModal] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   // States for individual search fields
   const [lastName, setLastName] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -131,7 +134,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: S
   const [voiceTranscript, setVoiceTranscript] = useState('');
   // State to hold active search criteria, updated on button click
   const [activeSearch, setActiveSearch] = useState({
-    term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
+    term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '',
     ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
   });
 
@@ -156,321 +159,452 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters }: S
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [allAcNumbers, setAllAcNumbers] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
-const getSearchTitle = (type: string) => {
+  const getSearchTitle = (type: string) => {
     return t(`reports.${type}`) || 'Search Results';
   };
 
-// Debounce search/filters so typing triggers backend calls without spamming
-const debouncedTerm = useDebounce(searchTerm, 300);
-const debouncedAdvanced = useDebounce({ lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address }, 300);
+  // Debounce search/filters so typing triggers backend calls without spamming
+  const debouncedTerm = useDebounce(searchTerm, 300);
+  const debouncedAdvanced = useDebounce({ lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address }, 300);
 
-// Keep activeSearch in sync as user types (server-side filtering)
-useEffect(() => {
-  setActiveSearch({
-    term: debouncedTerm,
-    lastName: debouncedAdvanced.lastName,
-    firstName: debouncedAdvanced.firstName,
-    middleName: debouncedAdvanced.middleName,
-    cardNo: debouncedAdvanced.cardNo,
-    boothNo: debouncedAdvanced.boothNo,
-    srNo: debouncedAdvanced.srNo,
-    ageFrom: debouncedAdvanced.ageFrom,
-    ageTo: debouncedAdvanced.ageTo,
-    gender: debouncedAdvanced.gender,
-    caste: debouncedAdvanced.caste,
-    society: debouncedAdvanced.society,
-    nagar: debouncedAdvanced.nagar,
-    favour: debouncedAdvanced.favour,
-    address: debouncedAdvanced.address,
-  });
-  setPage(1);
-}, [debouncedTerm, debouncedAdvanced]);
+  // Keep activeSearch in sync as user types (server-side filtering)
+  useEffect(() => {
+    setActiveSearch({
+      term: debouncedTerm,
+      lastName: debouncedAdvanced.lastName,
+      firstName: debouncedAdvanced.firstName,
+      middleName: debouncedAdvanced.middleName,
+      cardNo: debouncedAdvanced.cardNo,
+      boothNo: debouncedAdvanced.boothNo,
+      srNo: debouncedAdvanced.srNo,
+      ageFrom: debouncedAdvanced.ageFrom,
+      ageTo: debouncedAdvanced.ageTo,
+      gender: debouncedAdvanced.gender,
+      caste: debouncedAdvanced.caste,
+      society: debouncedAdvanced.society,
+      nagar: debouncedAdvanced.nagar,
+      favour: debouncedAdvanced.favour,
+      address: debouncedAdvanced.address,
+    });
+    setPage(1);
+  }, [debouncedTerm, debouncedAdvanced]);
 
-// Build and run a paginated, filtered query against Supabase
-const fetchVotersPage = useMemo(() => {
-  return async (pageNum: number, pageSizeNum: number) => {
-    try {
-      setLoading(true);
-      let query: any = supabase
-        .from('voters')
-        .select('*', { count: 'exact' });
+  // Build and run a paginated, filtered query against Supabase
+  const fetchVotersPage = useMemo(() => {
+    return async (pageNum: number, pageSizeNum: number) => {
+      try {
+        setLoading(true);
 
-      const filters = activeSearch;
-      if (filters.term) {
-        const st = filters.term.trim();
-        if (st) {
-          // Use ilike on multiple columns; Supabase does not support OR chaining directly without RPC, so chain with .or
-          query = query.or(
-            `applicant_full_name.ilike.%${st}%,applicant_full_name_l1.ilike.%${st}%,applicant_first_name.ilike.%${st}%,applicant_last_name.ilike.%${st}%,epic_number.ilike.%${st}%,v_address.ilike.%${st}%,v_address_l1.ilike.%${st}%,part_no.ilike.%${st}%`
-          );
+        const buildBaseQuery = () => {
+          let query: any = supabase
+            .from('voters')
+            .select('*', { count: 'exact' });
+
+          const filters = activeSearch;
+          if (filters.term) {
+            const st = filters.term.trim();
+            if (st) {
+              query = query.or(
+                `applicant_full_name.ilike.%${st}%,applicant_full_name_l1.ilike.%${st}%,applicant_first_name.ilike.%${st}%,applicant_last_name.ilike.%${st}%,epic_number.ilike.%${st}%,v_address.ilike.%${st}%,v_address_l1.ilike.%${st}%,part_no.ilike.%${st}%`
+              );
+            }
+          }
+          if (filters.lastName) query = query.ilike('applicant_last_name', `%${filters.lastName}%`);
+          if (filters.firstName) query = query.ilike('applicant_first_name', `%${filters.firstName}%`);
+          if (filters.middleName) query = query.ilike('applicant_full_name', `%${filters.middleName}%`);
+          if (filters.cardNo) query = query.ilike('epic_number', `%${filters.cardNo}%`);
+          if (filters.boothNo) query = query.ilike('part_no', `%${filters.boothNo}%`);
+          if (filters.srNo) {
+            const srParts = filters.srNo.split(',').map((s) => s.trim()).filter(Boolean);
+            if (srParts.length > 0) {
+              query = query.in('slnoinpart', srParts);
+            }
+          }
+          if (filters.caste) query = query.ilike('caste', `%${filters.caste}%`);
+          if (filters.society) query = query.ilike('society', `%${filters.society}%`);
+          if (filters.nagar) query = query.ilike('nagar', `%${filters.nagar}%`);
+          if (filters.favour) query = query.ilike('favor_status', `%${filters.favour}%`);
+          if (filters.address) query = query.or(`v_address.ilike.%${filters.address}%,v_address_l1.ilike.%${filters.address}%`);
+
+          if (searchType === 'mobile') query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
+          if (searchType === 'dead') query = query.eq('is_dead', true);
+          if (searchType === 'birthday') query = query.filter('birthday', 'not.is', null);
+          if (searchType === 'visited') query = query.not('survey_status', 'is', null).neq('survey_status', '').neq('survey_status', 'pending');
+          if (searchType === 'society') query = query.not('society', 'is', null).neq('society', '');
+          if (searchType === 'nagar') query = query.not('nagar', 'is', null).neq('nagar', '');
+          if (searchType === 'voting-pending') query = query.or('favor_status.is.null,favor_status.neq.voted');
+          if (searchType === 'voting-complete') query = query.eq('favor_status', 'voted');
+
+          if (filters.ageFrom) query = query.gte('age', Number(filters.ageFrom));
+          if (filters.ageTo) query = query.lte('age', Number(filters.ageTo));
+          if (filters.gender && filters.gender !== 'Both') query = query.eq('gender', filters.gender);
+
+          if (selectedBooth !== 'all') query = query.eq('part_no', selectedBooth);
+
+          return query;
+        };
+
+        if (searchType === 'duplicate' || searchType === 'alphabetical' || searchType === 'name') {
+          const allVoters: any[] = [];
+          const pageSize = 2000;
+          let page = 0;
+          let hasMore = true;
+          let totalCountFromQuery = 0;
+
+          while (hasMore) {
+            const query = buildBaseQuery();
+            const { data, error, count } = await query.range(page * pageSize, (page + 1) * pageSize - 1);
+
+            if (error) throw error;
+
+            if (count) totalCountFromQuery = count;
+
+            if (data && data.length > 0) {
+              allVoters.push(...data);
+              page++;
+            } else {
+              hasMore = false;
+            }
+
+            if (data && data.length < pageSize) {
+              hasMore = false;
+            }
+          }
+
+          setFetchedVoters(allVoters);
+          setTotalCount(totalCountFromQuery || allVoters.length);
+        } else {
+          const query = buildBaseQuery();
+          const from = (pageNum - 1) * pageSizeNum;
+          const to = from + pageSizeNum - 1;
+          const { data, error, count } = await query.range(from, to);
+          if (error) throw error;
+          setFetchedVoters(data || []);
+          setTotalCount(count || 0);
         }
+      } catch (err) {
+        console.error('Error fetching voters (paginated):', err);
+        toast({ title: 'Error', description: 'Failed to load voters from database', variant: 'destructive' });
+        setFetchedVoters([]);
+        setTotalCount(0);
+      } finally {
+        setLoading(false);
       }
-      if (filters.lastName) query = query.ilike('applicant_last_name', `%${filters.lastName}%`);
-      if (filters.firstName) query = query.ilike('applicant_first_name', `%${filters.firstName}%`);
-      if (filters.middleName) query = query.ilike('applicant_full_name', `%${filters.middleName}%`);
-      if (filters.cardNo) query = query.ilike('epic_number', `%${filters.cardNo}%`);
-      if (filters.boothNo) query = query.ilike('part_no', `%${filters.boothNo}%`);
-      if (filters.srNo) {
-        const srParts = filters.srNo.split(',').map((s) => s.trim()).filter(Boolean);
-        if (srParts.length > 0) {
-          // use in for exact sr nos
-          query = query.in('slnoinpart', srParts);
-        }
-      }
-      if (filters.caste) query = query.ilike('caste', `%${filters.caste}%`);
-      if (filters.society) query = query.ilike('society', `%${filters.society}%`);
-      if (filters.nagar) query = query.ilike('nagar', `%${filters.nagar}%`);
-      if (filters.favour) query = query.ilike('favor_status', `%${filters.favour}%`);
-      if (filters.address) query = query.or(`v_address.ilike.%${filters.address}%,v_address_l1.ilike.%${filters.address}%`);
-
-      if (searchType === 'mobile') query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
-      if (searchType === 'dead') query = query.eq('is_dead', true);
-      if (searchType === 'birthday') query = query.filter('birthday', 'not.is', null);
-      if (searchType === 'visited') query = query.not('survey_status', 'is', null).neq('survey_status', '').neq('survey_status', 'pending');
-      if (searchType === 'society') query = query.not('society', 'is', null).neq('society', '');
-      if (searchType === 'nagar') query = query.not('nagar', 'is', null).neq('nagar', '');
-      if (searchType === 'voting-pending') query = query.or('favor_status.is.null,favor_status.neq.voted');
-      if (searchType === 'voting-complete') query = query.eq('favor_status', 'voted');
-
-      if (filters.ageFrom) query = query.gte('age', Number(filters.ageFrom));
-      if (filters.ageTo) query = query.lte('age', Number(filters.ageTo));
-      if (filters.gender && filters.gender !== 'Both') query = query.eq('gender', filters.gender);
-
-      // Booth filter from dropdown
-      if (selectedBooth !== 'all') query = query.eq('part_no', selectedBooth);
-
-      // For duplicate detection, fetch all voters without pagination
-      if (searchType === 'duplicate') {
-        const { data, error, count } = await query;
-        if (error) throw error;
-        setFetchedVoters(data || []);
-        setTotalCount(count || 0);
-      } else {
-        const from = (pageNum - 1) * pageSizeNum;
-        const to = from + pageSizeNum - 1;
-        const { data, error, count } = await query.range(from, to);
-        if (error) throw error;
-        setFetchedVoters(data || []);
-        setTotalCount(count || 0);
-      }
-    } catch (err) {
-      console.error('Error fetching voters (paginated):', err);
-      toast({ title: 'Error', description: 'Failed to load voters from database', variant: 'destructive' });
-      setFetchedVoters([]);
-      setTotalCount(0);
-    } finally {
-      setLoading(false);
-    }
-  };
-}, [activeSearch, searchType, selectedBooth]);
-
-// Trigger initial and subsequent paginated loads unless propVoters provided
-useEffect(() => {
-  if (propVoters) {
-    setFetchedVoters(propVoters);
-    setTotalCount(propVoters.length);
-    return;
-  }
-  fetchVotersPage(page, pageSize);
-// eslint-disable-next-line react-hooks/exhaustive-deps
-}, [page, pageSize, fetchVotersPage, propVoters]);
-
-const displayVoters = useMemo(() => {
-  return (fetchedVoters || []).map((row: any) => {
-    // Use language-specific fields based on current language
-    const isMarathi = language === 'mr';
-    
-    return {
-      id: row.id,
-      name: isMarathi 
-        ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
-        : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
-      firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
-      lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
-      srNo: row.slnoinpart || '',
-      age: row.age ?? undefined,
-      gender: row.gender ?? '',
-      mobile: row.mobile_number || '',
-      address: isMarathi 
-        ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
-        : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
-      boothNo: row.part_no || '',
-      cardNo: row.epic_number || '',
-      caste: row.caste || '',
-      profession: row.profession || '',
-      education: row.education || '',
-      is_dead: !!row.is_dead,
-      birthday: row.birthday || '',
-      is_visited: !!row.is_visited,
-      society: row.society || '',
-      nagar: row.nagar || '',
-      favor_status: row.favor_status || '',
-      survey_status: row.survey_status || '',
-      house_number: row.house_number || '',
     };
-  });
-}, [fetchedVoters, language]);
+  }, [activeSearch, searchType, selectedBooth]);
 
-const filteredVoters = useMemo(() => {
-  let filtered = displayVoters;
-  let baseVoters = displayVoters;
-  let applyAdvancedSearch = false;
+  // Fetch all unique AC numbers (part_no) from database - same approach as BoothWiseView
+  useEffect(() => {
+    const fetchAllAcNumbers = async () => {
+      try {
+        // Fetch all unique part_no values - same approach as BoothWiseView
+        const allVoters = [];
+        const pageSize = 2000; // Same page size as BoothWiseView
+        let page = 0;
+        let hasMore = true;
 
-  if (searchType === 'duplicate') {
-    const nameGroups = new Map<string, any[]>();
-    // Use all fetched voters for duplicate detection, not just displayVoters
-    const allVoters = fetchedVoters || [];
-    allVoters.forEach(voter => {
-      // Check if voter has first, middle, and last names
-      if (!voter.firstName || !voter.lastName) return;
-      
-      // Create a key based on first name, middle name, and last name
-      const firstName = voter.firstName.toLowerCase().trim();
-      const middleName = voter.middleName ? voter.middleName.toLowerCase().trim() : '';
-      const lastName = voter.lastName.toLowerCase().trim();
-      
-      // Skip if any required name component is missing
-      if (!firstName || !lastName) return;
-      
-      // Create key combining first, middle, and last names
-      const key = `${firstName}|${middleName}|${lastName}`;
+        while (hasMore) {
+          const { data, error } = await supabase
+            .from('voters')
+            .select('part_no')
+            .not('part_no', 'is', null)
+            .neq('part_no', '')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
 
-      const group = nameGroups.get(key) || [];
-      group.push(voter);
-      nameGroups.set(key, group);
-    });
+          if (error) throw error;
 
-    const duplicates: any[] = [];
-    nameGroups.forEach(group => {
-      if (group.length > 1) {
-        // Add all voters from this group as duplicates
-        duplicates.push(...group);
+          if (data && data.length > 0) {
+            allVoters.push(...data);
+            page++;
+          } else {
+            hasMore = false;
+          }
+        }
+
+        // Extract unique part_no values and sort them - same logic as BoothWiseView
+        const uniqueAcNumbers = Array.from(new Set(allVoters.map((v: any) => v.part_no).filter(Boolean)))
+          .sort((a: string, b: string) => {
+            // Sort numerically if possible, otherwise alphabetically
+            const numA = parseInt(a);
+            const numB = parseInt(b);
+            if (!isNaN(numA) && !isNaN(numB)) {
+              return numA - numB;
+            }
+            return a.localeCompare(b);
+          });
+
+        setAllAcNumbers(uniqueAcNumbers as string[]);
+      } catch (err) {
+        console.error('Error fetching AC numbers:', err);
       }
+    };
+
+    fetchAllAcNumbers();
+  }, []);
+
+  // Trigger initial and subsequent paginated loads unless propVoters provided
+  useEffect(() => {
+    if (propVoters) {
+      setFetchedVoters(propVoters);
+      setTotalCount(propVoters.length);
+    } else {
+      fetchVotersPage(page, pageSize);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, pageSize, fetchVotersPage, propVoters]);
+
+  const displayVoters = useMemo(() => {
+    return (fetchedVoters || []).map((row: any) => {
+      // Use language-specific fields based on current language
+      const isMarathi = language === 'mr';
+
+      return {
+        id: row.id,
+        name: isMarathi
+          ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
+          : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
+        firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
+        lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
+        srNo: row.slnoinpart || '',
+        age: row.age ?? undefined,
+        gender: row.gender ?? '',
+        mobile: row.mobile_number || '',
+        address: isMarathi
+          ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
+          : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
+        boothNo: row.part_no || '',
+        cardNo: row.epic_number || '',
+        caste: row.caste || '',
+        profession: row.profession || '',
+        education: row.education || '',
+        is_dead: !!row.is_dead,
+        birthday: row.birthday || '',
+        is_visited: !!row.is_visited,
+        society: row.society || '',
+        nagar: row.nagar || '',
+        favor_status: row.favor_status || '',
+        survey_status: row.survey_status || '',
+        house_number: row.house_number || '',
+      };
     });
-    baseVoters = duplicates;
-    applyAdvancedSearch = false;
-  }
-  if (searchType === 'mobile') {
-    baseVoters = displayVoters.filter(voter => voter.mobile && voter.mobile.trim() !== '');
-  }
-  if (searchType === 'dead') {
-    baseVoters = displayVoters.filter(voter => voter.is_dead);
-    applyAdvancedSearch = true;
-  }
-  if (searchType === 'birthday') {
-    baseVoters = displayVoters.filter(voter => voter.birthday && voter.birthday.trim() !== '');
-    applyAdvancedSearch = true;
-  }
-  if (searchType === 'visited') {
-    baseVoters = displayVoters.filter(voter => voter.survey_status && voter.survey_status.trim() !== '' && voter.survey_status !== 'pending');
-  }
-  if (searchType === 'society') {
-    baseVoters = displayVoters.filter(voter => voter.society && voter.society.trim() !== '');
-  }
-  if (searchType === 'nagar') {
-    baseVoters = displayVoters.filter(voter => voter.nagar && voter.nagar.trim() !== '');
-  }
-  if (searchType === 'voting-pending') {
-    baseVoters = displayVoters.filter(voter => !voter.favor_status || voter.favor_status !== 'voted');
-    applyAdvancedSearch = true;
-  }
-  if (searchType === 'voting-complete') {
-    baseVoters = displayVoters.filter(voter => voter.favor_status === 'voted');
-    applyAdvancedSearch = true;
-  }
-  filtered = baseVoters;
+  }, [fetchedVoters, language]);
 
-  const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
+  const filteredVoters = useMemo(() => {
+    if (searchType === 'duplicate') {
+      const nameGroups = new Map<string, any[]>();
+      fetchedVoters.forEach(row => {
+        const names = [
+          (row.applicant_full_name || '').toLowerCase().trim(),
+          (row.applicant_full_name_l1 || '').toLowerCase().trim()
+        ].filter(Boolean);
 
-  if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage'].includes(searchType)) {
-    if (term) {
+        const uniqueNames = [...new Set(names)];
+
+        uniqueNames.forEach(name => {
+          if (name) {
+            const group = nameGroups.get(name) || [];
+            group.push(row);
+            nameGroups.set(name, group);
+          }
+        });
+      });
+
+      const duplicateGroups = Array.from(nameGroups.values()).filter(group => group.length > 1);
+      const duplicates = [...new Set(duplicateGroups.flat())];
+
+      const isMarathi = language === 'mr';
+      const duplicateDisplayVoters = duplicates.map((row: any) => ({
+        id: row.id,
+        name: isMarathi
+          ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
+          : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
+        firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
+        lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
+        srNo: row.slnoinpart || '',
+        age: row.age ?? undefined,
+        gender: row.gender ?? '',
+        mobile: row.mobile_number || '',
+        address: isMarathi
+          ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
+          : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
+        boothNo: row.part_no || '',
+        cardNo: row.epic_number || '',
+        caste: row.caste || '',
+        profession: row.profession || '',
+        education: row.education || '',
+        is_dead: !!row.is_dead,
+        birthday: row.birthday || '',
+        is_visited: !!row.is_visited,
+        society: row.society || '',
+        nagar: row.nagar || '',
+        favor_status: row.favor_status || '',
+        survey_status: row.survey_status || '',
+        house_number: row.house_number || '',
+      }));
+
+      return duplicateDisplayVoters.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }
+
+    let filtered = displayVoters;
+    let baseVoters = displayVoters;
+    let applyAdvancedSearch = false;
+
+    if (searchType === 'mobile') {
+      baseVoters = displayVoters.filter(voter => voter.mobile && voter.mobile.trim() !== '');
+    }
+    if (searchType === 'dead') {
+      baseVoters = displayVoters.filter(voter => voter.is_dead);
+      applyAdvancedSearch = true;
+    }
+    if (searchType === 'birthday') {
+      baseVoters = displayVoters.filter(voter => voter.birthday && voter.birthday.trim() !== '');
+      applyAdvancedSearch = true;
+    }
+    if (searchType === 'visited') {
+      baseVoters = displayVoters.filter(voter => voter.survey_status && voter.survey_status.trim() !== '' && voter.survey_status !== 'pending');
+    }
+    if (searchType === 'society') {
+      baseVoters = displayVoters.filter(voter => voter.society && voter.society.trim() !== '');
+    }
+    if (searchType === 'nagar') {
+      baseVoters = displayVoters.filter(voter => voter.nagar && voter.nagar.trim() !== '');
+    }
+    if (searchType === 'voting-pending') {
+      baseVoters = displayVoters.filter(voter => !voter.favor_status || voter.favor_status !== 'voted');
+      applyAdvancedSearch = true;
+    }
+    if (searchType === 'voting-complete') {
+      baseVoters = displayVoters.filter(voter => voter.favor_status === 'voted');
+      applyAdvancedSearch = true;
+    }
+    filtered = baseVoters;
+
+    const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
+
+    if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage'].includes(searchType)) {
+      if (term) {
+        const st = term.toLowerCase();
+        filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(st));
+      }
+      if (lastName) {
+        const ln = lastName.toLowerCase();
+        filtered = filtered.filter(voter => (voter.lastName || '').toLowerCase().includes(ln));
+      }
+      if (firstName) {
+        const fn = firstName.toLowerCase();
+        filtered = filtered.filter(voter => (voter.firstName || '').toLowerCase().includes(fn));
+      }
+      if (middleName) {
+        // Middle name is not a separate field, so we search within the full name
+        const mn = middleName.toLowerCase();
+        filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(mn));
+      }
+      if (cardNo) {
+        filtered = filtered.filter(voter => (voter.cardNo || '').toLowerCase().includes(cardNo.toLowerCase()));
+      }
+      if (boothNo) {
+        filtered = filtered.filter(voter => (voter.boothNo || '').toLowerCase().includes(boothNo.toLowerCase()));
+      }
+      if (srNo) {
+        const searchSrNos = srNo.split(',').map(s => s.trim()).filter(Boolean);
+        if (searchSrNos.length > 0) {
+          const srNoSet = new Set(searchSrNos);
+          filtered = filtered.filter(voter => srNoSet.has(voter.srNo || ''));
+        }
+      }
+      if (caste) {
+        const c = caste.toLowerCase();
+        filtered = filtered.filter(voter => (voter.caste || '').toLowerCase().includes(c));
+      }
+      if (society) {
+        const s = society.toLowerCase();
+        filtered = filtered.filter(voter => (voter.society || '').toLowerCase().includes(s));
+      }
+      if (nagar) {
+        const n = nagar.toLowerCase();
+        filtered = filtered.filter(voter => (voter.nagar || '').toLowerCase().includes(n));
+      }
+      if (favour) {
+        const f = favour.toLowerCase();
+        filtered = filtered.filter(voter => (voter.favor_status || '').toLowerCase().includes(f));
+      }
+      if (address) {
+        const a = address.toLowerCase();
+        filtered = filtered.filter(voter => (voter.address || '').toLowerCase().includes(a));
+      }
+    } else if (term) {
       const st = term.toLowerCase();
-      filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(st));
+      filtered = filtered.filter(voter =>
+        (voter.name || '').toLowerCase().includes(st) ||
+        (voter.mobile || '').includes(term) ||
+        (voter.cardNo || '').toLowerCase().includes(st) ||
+        (voter.address || '').toLowerCase().includes(st) ||
+        (voter.boothNo || '').toLowerCase().includes(st)
+      );
     }
-    if (lastName) {
-      const ln = lastName.toLowerCase();
-      filtered = filtered.filter(voter => (voter.lastName || '').toLowerCase().includes(ln));
-    }
-    if (firstName) {
-      const fn = firstName.toLowerCase();
-      filtered = filtered.filter(voter => (voter.firstName || '').toLowerCase().includes(fn));
-    }
-    if (middleName) {
-      // Middle name is not a separate field, so we search within the full name
-      const mn = middleName.toLowerCase();
-      filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(mn));
-    }
-    if (cardNo) {
-      filtered = filtered.filter(voter => (voter.cardNo || '').toLowerCase().includes(cardNo.toLowerCase()));
-    }
-    if (boothNo) {
-      filtered = filtered.filter(voter => (voter.boothNo || '').toLowerCase().includes(boothNo.toLowerCase()));
-    }
-    if (srNo) {
-      const searchSrNos = srNo.split(',').map(s => s.trim()).filter(Boolean);
-      if (searchSrNos.length > 0) {
-        const srNoSet = new Set(searchSrNos);
-        filtered = filtered.filter(voter => srNoSet.has(voter.srNo || ''));
+
+    if (searchType === 'age' || searchType === 'advanced-search') {
+      const from = parseInt(ageFrom, 10);
+      const to = parseInt(ageTo, 10);
+
+      if (!isNaN(from)) {
+        filtered = filtered.filter(voter => (voter.age ?? 0) >= from);
+      }
+      if (!isNaN(to)) {
+        filtered = filtered.filter(voter => (voter.age ?? 0) <= to);
+      }
+      if (gender !== 'Both') {
+        filtered = filtered.filter(voter => voter.gender === gender);
       }
     }
-    if (caste) {
-      const c = caste.toLowerCase();
-      filtered = filtered.filter(voter => (voter.caste || '').toLowerCase().includes(c));
-    }
-    if (society) {
-      const s = society.toLowerCase();
-      filtered = filtered.filter(voter => (voter.society || '').toLowerCase().includes(s));
-    }
-    if (nagar) {
-      const n = nagar.toLowerCase();
-      filtered = filtered.filter(voter => (voter.nagar || '').toLowerCase().includes(n));
-    }
-    if (favour) {
-      const f = favour.toLowerCase();
-      filtered = filtered.filter(voter => (voter.favor_status || '').toLowerCase().includes(f));
-    }
-    if (address) {
-      const a = address.toLowerCase();
-      filtered = filtered.filter(voter => (voter.address || '').toLowerCase().includes(a));
-    }
-  } else if (term) {
-    const st = term.toLowerCase();
-    filtered = filtered.filter(voter =>
-      (voter.name || '').toLowerCase().includes(st) ||
-      (voter.mobile || '').includes(term) ||
-      (voter.cardNo || '').toLowerCase().includes(st) ||
-      (voter.address || '').toLowerCase().includes(st) ||
-      (voter.boothNo || '').toLowerCase().includes(st)
-    );
-  }
 
-  if (searchType === 'age' || searchType === 'advanced-search') {
-    const from = parseInt(ageFrom, 10);
-    const to = parseInt(ageTo, 10);
-
-    if (!isNaN(from)) {
-      filtered = filtered.filter(voter => (voter.age ?? 0) >= from);
+    if (selectedBooth !== 'all') {
+      filtered = filtered.filter(voter => (voter.boothNo || '') === selectedBooth);
     }
-    if (!isNaN(to)) {
-      filtered = filtered.filter(voter => (voter.age ?? 0) <= to);
+
+    if (selectedAge !== 'all') {
+      const [min, max] = selectedAge.split('-').map(Number);
+      filtered = filtered.filter(voter => (voter.age ?? 0) >= min && (voter.age ?? 0) <= max);
     }
-    if (gender !== 'Both') {
-      filtered = filtered.filter(voter => voter.gender === gender);
+
+    // For alphabetical and name search types, group by first letter and show complete groups
+    // This ensures all A candidates are shown before any B candidates, etc.
+    if (searchType === 'alphabetical' || searchType === 'name') {
+      // Group voters by first letter of their name
+      const groupedVoters = [...filtered].reduce((groups: { [key: string]: any[] }, voter) => {
+        const firstLetter = (voter.name || '').charAt(0).toUpperCase();
+        const letter = firstLetter.match(/[A-Z]/) ? firstLetter : '#';
+
+        if (!groups[letter]) {
+          groups[letter] = [];
+        }
+        groups[letter].push(voter);
+        return groups;
+      }, {});
+
+      // Sort each group alphabetically and return as flat array
+      // This ensures all candidates in each letter group are shown together
+      const finalResult: any[] = [];
+      Object.keys(groupedVoters)
+        .sort((a, b) => {
+          if (a === '#') return 1; // Numbers/special chars go to end
+          if (b === '#') return -1;
+          return a.localeCompare(b);
+        })
+        .forEach(letter => {
+          // Sort voters within each letter group alphabetically
+          groupedVoters[letter]
+            .sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+            .forEach(voter => finalResult.push(voter));
+        });
+
+      return finalResult;
     }
-  }
 
-  if (selectedBooth !== 'all') {
-    filtered = filtered.filter(voter => (voter.boothNo || '') === selectedBooth);
-  }
-
-  if (selectedAge !== 'all') {
-    const [min, max] = selectedAge.split('-').map(Number);
-    filtered = filtered.filter(voter => (voter.age ?? 0) >= min && (voter.age ?? 0) <= max);
-  }
-
-  return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-}, [activeSearch, selectedBooth, selectedAge, searchType, displayVoters]);
+    return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }, [activeSearch, selectedBooth, selectedAge, searchType, displayVoters]);
 
   // Debounced count for voting-pending button to prevent blinking
   const debouncedVoterCount = useDebounce(
@@ -504,7 +638,7 @@ const filteredVoters = useMemo(() => {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       // Permission granted - stop the stream immediately (we just needed permission)
       stream.getTracks().forEach(track => track.stop());
-      
+
       // Now start voice recognition
       start();
     } catch (error: any) {
@@ -512,11 +646,11 @@ const filteredVoters = useMemo(() => {
       if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
         // Check if running in Android WebView
         const isAndroidWebView = /Android/.test(navigator.userAgent) && /wv/.test(navigator.userAgent);
-        
+
         const errorMessage = isAndroidWebView
           ? 'Microphone permission is required. The Android app needs to be configured with microphone permissions. Please contact the app developer.'
           : 'Please allow microphone access to use voice search. Click the microphone icon again and select "Allow" when prompted.';
-        
+
         toast({
           title: 'Microphone Permission Required',
           description: errorMessage,
@@ -545,110 +679,110 @@ const filteredVoters = useMemo(() => {
     setVoiceTranscript('');
   };
 
-const handleSearch = () => {
-  // Kept for manual trigger; typing already triggers via debounce
-  setActiveSearch({
-    term: searchTerm,
-    lastName,
-    firstName,
-    middleName,
-    cardNo,
-    boothNo,
-    srNo,
-    ageFrom,
-    ageTo,
-    gender,
-    caste, society, nagar, favour, address
-  });
-  setPage(1);
-};
-
-const handleReset = () => {
-  setSearchTerm('');
-  setLastName('');
-  setFirstName('');
-  setMiddleName('');
-  setCardNo('');
-  setBoothNo('');
-  setSrNo('');
-  setAgeFrom('');
-  setAgeTo('');
-  setCaste('');
-  setSociety('');
-  setNagar('');
-  setFavour('');
-  setAddress('');
-  setGender('Both');
-  setActiveSearch({
-    term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '', 
-    ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
-  });
-  setPage(1);
-};
-
-const handleVoterSelectionToggle = (voterId: string) => {
-  setSelectedVoterIds(prev =>
-    prev.includes(voterId)
-      ? prev.filter(id => id !== voterId)
-      : [...prev, voterId]
-  );
-};
-
-const handleSelectAll = () => {
-  const allFilteredIds = filteredVoters.map(v => v.id);
-  setSelectedVoterIds(allFilteredIds);
-};
-
-const handleVotingDone = async () => {
-  const idsToUpdate = searchType === 'voting-pending' ? filteredVoters.map(v => v.id) : selectedVoterIds;
-
-  if (idsToUpdate.length === 0) {
-    toast({ title: 'No voters found', description: 'No voters to mark as voted.', variant: 'destructive' });
-    return;
-  }
-
-  setLoading(true);
-  try {
-    const { error } = await supabase
-      .from('voters')
-      .update({ favor_status: 'voted' })
-      .in('id', idsToUpdate);
-
-    if (error) throw error;
-
-    toast({ title: 'Success', description: `${idsToUpdate.length} voters marked as voted.` });
-
-    // Refresh the data by refetching from database
-    if (searchType === 'voting-pending') {
-      // For voting-pending, refetch the data to show updated status
-      const { data: refreshedData, error: refreshError } = await supabase
-        .from('voters')
-        .select('*')
-        .or('favor_status.is.null,favor_status.neq.voted');
-      
-      if (!refreshError && refreshedData) {
-        setFetchedVoters(refreshedData);
-        setTotalCount(refreshedData.length);
-      }
-    } else {
-      // For other search types, remove the updated voters
-      setFetchedVoters(prev => prev.filter(v => !idsToUpdate.includes(v.id)));
-    }
-    setSelectedVoterIds([]);
-
-  } catch (error: any) {
-    console.error('Error marking voters as voted:', error);
-    toast({
-      title: 'Update Failed',
-      description: error.message || 'Could not update voting status.',
-      variant: 'destructive'
+  const handleSearch = () => {
+    // Kept for manual trigger; typing already triggers via debounce
+    setActiveSearch({
+      term: searchTerm,
+      lastName,
+      firstName,
+      middleName,
+      cardNo,
+      boothNo,
+      srNo,
+      ageFrom,
+      ageTo,
+      gender,
+      caste, society, nagar, favour, address
     });
-  } finally {
-    setLoading(false);
-  }
-};
+    setPage(1);
+  };
 
-const handleSaveFavour = async () => {
+  const handleReset = () => {
+    setSearchTerm('');
+    setLastName('');
+    setFirstName('');
+    setMiddleName('');
+    setCardNo('');
+    setBoothNo('');
+    setSrNo('');
+    setAgeFrom('');
+    setAgeTo('');
+    setCaste('');
+    setSociety('');
+    setNagar('');
+    setFavour('');
+    setAddress('');
+    setGender('Both');
+    setActiveSearch({
+      term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '',
+      ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
+    });
+    setPage(1);
+  };
+
+  const handleVoterSelectionToggle = (voterId: string) => {
+    setSelectedVoterIds(prev =>
+      prev.includes(voterId)
+        ? prev.filter(id => id !== voterId)
+        : [...prev, voterId]
+    );
+  };
+
+  const handleSelectAll = () => {
+    const allFilteredIds = filteredVoters.map(v => v.id);
+    setSelectedVoterIds(allFilteredIds);
+  };
+
+  const handleVotingDone = async () => {
+    const idsToUpdate = searchType === 'voting-pending' ? filteredVoters.map(v => v.id) : selectedVoterIds;
+
+    if (idsToUpdate.length === 0) {
+      toast({ title: 'No voters found', description: 'No voters to mark as voted.', variant: 'destructive' });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('voters')
+        .update({ favor_status: 'voted' })
+        .in('id', idsToUpdate);
+
+      if (error) throw error;
+
+      toast({ title: 'Success', description: `${idsToUpdate.length} voters marked as voted.` });
+
+      // Refresh the data by refetching from database
+      if (searchType === 'voting-pending') {
+        // For voting-pending, refetch the data to show updated status
+        const { data: refreshedData, error: refreshError } = await supabase
+          .from('voters')
+          .select('*')
+          .or('favor_status.is.null,favor_status.neq.voted');
+
+        if (!refreshError && refreshedData) {
+          setFetchedVoters(refreshedData);
+          setTotalCount(refreshedData.length);
+        }
+      } else {
+        // For other search types, remove the updated voters
+        setFetchedVoters(prev => prev.filter(v => !idsToUpdate.includes(v.id)));
+      }
+      setSelectedVoterIds([]);
+
+    } catch (error: any) {
+      console.error('Error marking voters as voted:', error);
+      toast({
+        title: 'Update Failed',
+        description: error.message || 'Could not update voting status.',
+        variant: 'destructive'
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveFavour = async () => {
     if (selectedVoterIds.length === 0 || !favourInput) {
       toast({
         title: 'Cannot Save',
@@ -684,13 +818,25 @@ const handleSaveFavour = async () => {
     }
   };
 
-const handlePrintFamilySlip = () => {
-  const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
-  if (selectedVoters.length === 0) return;
+  const handleDeleteVoters = (voterIds: string[]) => {
+    const updatedVoters = fetchedVoters.filter(voter => !voterIds.includes(voter.id));
+    if (onFamilyChange) {
+      onFamilyChange(updatedVoters);
+    }
+    setSelectedVoterIds([]);
+    toast({
+      title: 'Members Deleted',
+      description: `${voterIds.length} member(s) have been removed from the family.`,
+    });
+  };
 
-  const printContent = selectedVoters.map(voter => {
-    const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
-    return `
+  const handlePrintFamilySlip = () => {
+    const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+    if (selectedVoters.length === 0) return;
+
+    const printContent = selectedVoters.map(voter => {
+      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+      return `
       <div style="font-family: Arial, sans-serif; padding: 15px; border: 1px solid #ccc; margin-bottom: 15px; page-break-inside: avoid;">
         <h3 style="text-align: center; margin: 0; font-size: 16px;">विधानसभा मतदारसंघ निवडणूक - 2025</h3>
         <hr>
@@ -701,161 +847,161 @@ const handlePrintFamilySlip = () => {
         <p style="margin: 4px 0; font-size: 14px;"><b>मतदान केंद्र :</b> ${voter?.booth_address || voter?.booth_address_l1 || ''}</p>
       </div>
     `;
-  }).join('');
+    }).join('');
 
-  const printWindow = window.open('', '_blank');
-  if (printWindow) {
-    printWindow.document.write(`
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
       <html><head><title>Family Slip</title></head><body>${printContent}</body></html>
     `);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-    printWindow.close();
-  } else {
-    toast({ title: 'Error', description: 'Could not open print window. Please disable pop-up blockers.', variant: 'destructive' });
-  }
-};
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    } else {
+      toast({ title: 'Error', description: 'Could not open print window. Please disable pop-up blockers.', variant: 'destructive' });
+    }
+  };
 
-const handleShareFamilySlip = () => {
-  const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
-  if (selectedVoters.length === 0) return;
+  const handleShareFamilySlip = () => {
+    const selectedVoters = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+    if (selectedVoters.length === 0) return;
 
-  const message = selectedVoters.map(voter => {
-    const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
-    return `विधानसभा मतदारसंघ निवडणूक - 2025
+    const message = selectedVoters.map(voter => {
+      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+      return `विधानसभा मतदारसंघ निवडणूक - 2025
 ------------------------------------
 *बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
 *अनु क्र.* : ${voter?.slnoinpart || ''}
 *नाव* : ${voterName}
 *कार्ड नं* : ${voter?.epic_number || ''}
 *मतदान केंद्र* : ${voter?.booth_address || voter?.booth_address_l1 || ''}`;
-  }).join('\n\n');
+    }).join('\n\n');
 
-  const encodedMessage = encodeURIComponent(message);
-  const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
-  
-  window.open(whatsappUrl, '_blank');
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
 
-  toast({ title: 'Opening WhatsApp', description: 'Family slip details are ready to be sent.' });
-};
+    window.open(whatsappUrl, '_blank');
 
-const handleShareMessage = async () => {
-  if (selectedVoterIds.length === 0) {
-    toast({ title: 'No voters selected', description: 'Please select at least one voter.', variant: 'destructive' });
-    return;
-  }
-  if (!message) {
-    toast({ title: 'No message', description: 'Please write a message to send.', variant: 'destructive' });
-    return;
-  }
+    toast({ title: 'Opening WhatsApp', description: 'Family slip details are ready to be sent.' });
+  };
 
-  let imageUrl = '';
-  if (image) {
-    // This creates a temporary local URL for the image.
-    // For a real app, you'd upload to a service like Supabase Storage first.
-    imageUrl = URL.createObjectURL(image);
-  }
-
-  const fullMessage = `${message}${imageUrl ? `\n\n${imageUrl}` : ''}`;
-  const encodedMessage = encodeURIComponent(fullMessage);
-
-  const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
-
-  // Note: WhatsApp URL scheme doesn't support sending to multiple numbers at once.
-  // This will open a new tab for each selected voter.
-  // For a better UX with bulk sending, WhatsApp Business API is required.
-  selectedVotersData.forEach(voter => {
-    if (voter.mobile_number) {
-      const whatsappUrl = `https://wa.me/${voter.mobile_number.replace(/\D/g, '')}?text=${encodedMessage}`;
-      window.open(whatsappUrl, '_blank');
+  const handleShareMessage = async () => {
+    if (selectedVoterIds.length === 0) {
+      toast({ title: 'No voters selected', description: 'Please select at least one voter.', variant: 'destructive' });
+      return;
     }
-  });
-
-  toast({ title: 'Opening WhatsApp', description: `Preparing message for ${selectedVoterIds.length} voters.` });
-};
-
-const handleExport = () => {
-  toast({
-    title: "Export Started",
-    description: `Exporting ${filteredVoters.length} records to Excel...`,
-  });
-};
-
-const handleImportClick = () => {
-  fileInputRef.current?.click();
-};
-
-const handleFileChange = async (e: any) => {
-  try {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setLoading(true);
-    toast({ title: "Importing...", description: "Parsing Excel file, please wait..." });
-
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(buffer, { type: 'array' });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    const rows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: null });
-
-    if (!rows.length) {
-      toast({ title: 'No data found', description: 'The uploaded Excel file is empty.', variant: 'destructive' });
+    if (!message) {
+      toast({ title: 'No message', description: 'Please write a message to send.', variant: 'destructive' });
       return;
     }
 
-    const mapped = rows.map((r) => ({
-      ac_no: r['AC_NO']?.toString() ?? null,
-      part_no: r['PART_NO']?.toString() ?? null,
-      slnoinpart: r['SLNOINPART']?.toString() ?? null,
-      section_no: r['SECTION_NO']?.toString() ?? null,
-      house_number: r['HOUSE_NUMBER']?.toString() ?? null,
-      applicant_full_name_l1: r['APPLICANT_FULL_NAME_L1'] ?? null,
-      applicant_full_name: r['APPLICANT_FULL_NAME'] ?? null,
-      applicant_first_name_l1: r['APPLICANT_FIRST_NAME_L1'] ?? null,
-      applicant_first_name: r['APPLICANT_FIRST_NAME'] ?? null,
-      applicant_last_name_l1: r['APPLICANT_LAST_NAME_L1'] ?? null,
-      applicant_last_name: r['APPLICANT_LAST_NAME'] ?? null,
-      age: r['AGE'] != null ? Number(r['AGE']) : null,
-      gender: r['GENDER'] ?? null,
-      relation_type: r['RELATION_TYPE'] ?? null,
-      relation_full_name_l1: r['RELATION_FULL_NAME_L1'] ?? null,
-      relation_full_name: r['RELATION_FULL_NAME'] ?? null,
-      relation_last_name_l1: r['RELATION_LAST_NAME_L1'] ?? null,
-      epic_number: r['EPIC_NUMBER'] ?? null,
-      v_address_l1: r['V_ADDRESS_L1'] ?? null,
-      v_address: r['V_ADDRESS'] ?? null,
-      booth_address_l1: r['BOOTH_ADDRESS_L1'] ?? null,
-      booth_address: r['BOOTH_ADDRESS'] ?? null,
-    }));
-
-    // Insert in chunks
-    const chunkSize = 500;
-    let inserted = 0;
-    for (let i = 0; i < mapped.length; i += chunkSize) {
-      const chunk = mapped.slice(i, i + chunkSize);
-      const { error } = await (supabase as any).from('voters').insert(chunk);
-      if (error) {
-        console.error('Import error:', error);
-        toast({ title: 'Import failed', description: error.message, variant: 'destructive' });
-        break;
-      }
-      inserted += chunk.length;
+    let imageUrl = '';
+    if (image) {
+      // This creates a temporary local URL for the image.
+      // For a real app, you'd upload to a service like Supabase Storage first.
+      imageUrl = URL.createObjectURL(image);
     }
 
-    // Refresh data
-    const { data } = await (supabase as any).from('voters').select('*');
-    setFetchedVoters(data || []);
+    const fullMessage = `${message}${imageUrl ? `\n\n${imageUrl}` : ''}`;
+    const encodedMessage = encodeURIComponent(fullMessage);
 
-    toast({ title: 'Import complete', description: `Inserted ${inserted} records.` });
-  } catch (err: any) {
-    console.error('File import error:', err);
-    toast({ title: 'Error', description: err?.message || 'Failed to import file', variant: 'destructive' });
-  } finally {
-    setLoading(false);
-    if (e?.target) e.target.value = '';
-  }
-};
+    const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+
+    // Note: WhatsApp URL scheme doesn't support sending to multiple numbers at once.
+    // This will open a new tab for each selected voter.
+    // For a better UX with bulk sending, WhatsApp Business API is required.
+    selectedVotersData.forEach(voter => {
+      if (voter.mobile_number) {
+        const whatsappUrl = `https://wa.me/${voter.mobile_number.replace(/\D/g, '')}?text=${encodedMessage}`;
+        window.open(whatsappUrl, '_blank');
+      }
+    });
+
+    toast({ title: 'Opening WhatsApp', description: `Preparing message for ${selectedVoterIds.length} voters.` });
+  };
+
+  const handleExport = () => {
+    toast({
+      title: "Export Started",
+      description: `Exporting ${filteredVoters.length} records to Excel...`,
+    });
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: any) => {
+    try {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setLoading(true);
+      toast({ title: "Importing...", description: "Parsing Excel file, please wait..." });
+
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rows: any[] = XLSX.utils.sheet_to_json(sheet, { defval: null });
+
+      if (!rows.length) {
+        toast({ title: 'No data found', description: 'The uploaded Excel file is empty.', variant: 'destructive' });
+        return;
+      }
+
+      const mapped = rows.map((r) => ({
+        ac_no: r['AC_NO']?.toString() ?? null,
+        part_no: r['PART_NO']?.toString() ?? null,
+        slnoinpart: r['SLNOINPART']?.toString() ?? null,
+        section_no: r['SECTION_NO']?.toString() ?? null,
+        house_number: r['HOUSE_NUMBER']?.toString() ?? null,
+        applicant_full_name_l1: r['APPLICANT_FULL_NAME_L1'] ?? null,
+        applicant_full_name: r['APPLICANT_FULL_NAME'] ?? null,
+        applicant_first_name_l1: r['APPLICANT_FIRST_NAME_L1'] ?? null,
+        applicant_first_name: r['APPLICANT_FIRST_NAME'] ?? null,
+        applicant_last_name_l1: r['APPLICANT_LAST_NAME_L1'] ?? null,
+        applicant_last_name: r['APPLICANT_LAST_NAME'] ?? null,
+        age: r['AGE'] != null ? Number(r['AGE']) : null,
+        gender: r['GENDER'] ?? null,
+        relation_type: r['RELATION_TYPE'] ?? null,
+        relation_full_name_l1: r['RELATION_FULL_NAME_L1'] ?? null,
+        relation_full_name: r['RELATION_FULL_NAME'] ?? null,
+        relation_last_name_l1: r['RELATION_LAST_NAME_L1'] ?? null,
+        epic_number: r['EPIC_NUMBER'] ?? null,
+        v_address_l1: r['V_ADDRESS_L1'] ?? null,
+        v_address: r['V_ADDRESS'] ?? null,
+        booth_address_l1: r['BOOTH_ADDRESS_L1'] ?? null,
+        booth_address: r['BOOTH_ADDRESS'] ?? null,
+      }));
+
+      // Insert in chunks
+      const chunkSize = 500;
+      let inserted = 0;
+      for (let i = 0; i < mapped.length; i += chunkSize) {
+        const chunk = mapped.slice(i, i + chunkSize);
+        const { error } = await (supabase as any).from('voters').insert(chunk);
+        if (error) {
+          console.error('Import error:', error);
+          toast({ title: 'Import failed', description: error.message, variant: 'destructive' });
+          break;
+        }
+        inserted += chunk.length;
+      }
+
+      // Refresh data
+      const { data } = await (supabase as any).from('voters').select('*');
+      setFetchedVoters(data || []);
+
+      toast({ title: 'Import complete', description: `Inserted ${inserted} records.` });
+    } catch (err: any) {
+      console.error('File import error:', err);
+      toast({ title: 'Error', description: err?.message || 'Failed to import file', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+      if (e?.target) e.target.value = '';
+    }
+  };
 
   if (searchType === 'import') {
     return (
@@ -882,10 +1028,10 @@ const handleFileChange = async (e: any) => {
               <p className="text-muted-foreground">
                 Select an Excel file (.xlsx) containing voter information
               </p>
-              <input 
-                type="file" 
-                accept=".xlsx,.xls" 
-                ref={fileInputRef} 
+              <input
+                type="file"
+                accept=".xlsx,.xls"
+                ref={fileInputRef}
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -949,7 +1095,7 @@ const handleFileChange = async (e: any) => {
             <h2 className="text-xl font-semibold mb-4">Voter Management System</h2>
             <div className="space-y-4 text-muted-foreground">
               <p>A comprehensive electoral data management application designed for efficient voter information handling.</p>
-              
+
               <div>
                 <h3 className="font-semibold text-foreground mb-2">Features:</h3>
                 <ul className="list-disc list-inside space-y-1 text-sm">
@@ -973,9 +1119,9 @@ const handleFileChange = async (e: any) => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="bg-primary text-primary-foreground p-4">
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header - Sticky */}
+      <div className="bg-primary text-primary-foreground p-4 sticky top-0 z-50 shadow-lg">
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"
@@ -1009,9 +1155,9 @@ const handleFileChange = async (e: any) => {
 
         {searchType === 'sendMessage' && (
           <div className="space-y-2 mb-4">
-            <Textarea 
-              placeholder="Write your message here..." 
-              value={message} 
+            <Textarea
+              placeholder="Write your message here..."
+              value={message}
               onChange={e => setMessage(e.target.value)}
               className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
             />
@@ -1042,6 +1188,23 @@ const handleFileChange = async (e: any) => {
               disabled={selectedVoterIds.length === 0 || !favourInput}
             >
               Save Favour ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
+        {searchType === 'add-family-member' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              onClick={() => {
+                if (onVoterSelect && selectedVoterIds.length > 0) {
+                  const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+                  if (selectedVotersData.length > 0) onVoterSelect(selectedVotersData, true);
+                }
+              }}
+              disabled={selectedVoterIds.length === 0}
+              className="w-full"
+            >
+              Add Selected Members ({selectedVoterIds.length})
             </Button>
           </div>
         )}
@@ -1078,7 +1241,7 @@ const handleFileChange = async (e: any) => {
         {/* Search Controls */}
         <div className="space-y-3">
           {/* Main Search Bar */}
-          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag'].includes(searchType)) && (
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag', 'add-family-member'].includes(searchType)) && (
             <div className="space-y-2">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
@@ -1092,9 +1255,8 @@ const handleFileChange = async (e: any) => {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${
-                      isListening ? 'animate-pulse text-red-400' : ''
-                    }`}
+                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''
+                      }`}
                     onClick={handleVoiceStart}
                   >
                     <Mic className="w-4 h-4" />
@@ -1119,9 +1281,8 @@ const handleFileChange = async (e: any) => {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${
-                      isListening ? 'animate-pulse text-red-400' : ''
-                    }`}
+                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''
+                      }`}
                     onClick={handleVoiceStart}
                   >
                     <Mic className="w-4 h-4" />
@@ -1199,16 +1360,16 @@ const handleFileChange = async (e: any) => {
             <Button variant="secondary" size="sm" className="flex-1" onClick={handleReset}>Reset</Button>
             <Button variant="secondary" size="sm" className="flex-1" onClick={handleSearch}>Search</Button>
           </div>
-          
-          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'caste', 'caste-voters', 'favour', 'favour-voters', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'dead', 'birthday', 'castallocation-voters', 'voting-pending', 'voting-complete', 'advanced-search', 'sendMessage', 'family-voters'].includes(searchType)) && (
+
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'caste', 'caste-voters', 'favour', 'favour-voters', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'dead', 'birthday', 'castallocation-voters', 'voting-pending', 'voting-complete', 'advanced-search', 'sendMessage', 'family-voters', 'add-family-member'].includes(searchType)) && (
             <div className="flex gap-2">
               <Select value={selectedBooth} onValueChange={setSelectedBooth}>
                 <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
                   <SelectValue placeholder={t('search.allACNumbers')} />
                 </SelectTrigger>
-                  <SelectContent>
+                <SelectContent>
                   <SelectItem value="all">{t('search.allACNumbers')}</SelectItem>
-                  {Array.from(new Set(displayVoters.map(v => v.boothNo).filter(Boolean))).sort().map(acNo => (
+                  {allAcNumbers.map(acNo => (
                     <SelectItem key={acNo} value={acNo}>AC {acNo}</SelectItem>
                   ))}
                 </SelectContent>
@@ -1231,24 +1392,56 @@ const handleFileChange = async (e: any) => {
         </div>
       </div>
 
-      {/* Results */}
-      <div className="p-4">
+      {/* Results - Scrollable */}
+      <div className="p-4 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="bg-primary/10 text-primary">
-              {(propVoters ? filteredVoters.length : totalCount)} {t('search.results')}
+              {(propVoters || searchType === 'duplicate' ? filteredVoters.length : totalCount)} {t('search.results')}
             </Badge>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExport}
-            className="btn-secondary"
-          >
-            <Download className="w-4 h-4 mr-2" />
-            {t('search.export')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {searchType === 'family-voters' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditMode(!isEditMode)}
+                className="btn-secondary"
+              >
+                {isEditMode ? 'Cancel' : 'Edit'}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExport}
+              className="btn-secondary"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              {t('search.export')}
+            </Button>
+          </div>
         </div>
+
+        {isEditMode && searchType === 'family-voters' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={selectedVoterIds.length === 0}
+              onClick={() => handleDeleteVoters(selectedVoterIds)}
+            >
+              Delete Selected ({selectedVoterIds.length})
+            </Button>
+            <Button
+              variant="default"
+              size="sm"
+              onClick={onAddMember}
+            >
+              Add Family Member
+            </Button>
+          </div>
+        )}
 
         <div className="space-y-4">
           {searchType === 'booth' ? (
@@ -1283,7 +1476,9 @@ const handleFileChange = async (e: any) => {
               const isSelected = selectedVoterIds.includes(voter.id);
 
               const handleCardClick = async (e: React.MouseEvent) => {
-                if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'voting-pending'].includes(searchType)) {
+                if (isEditMode && searchType === 'family-voters') {
+                  handleVoterSelectionToggle(voter.id);
+                } else if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'voting-pending', 'add-family-member'].includes(searchType)) {
                   handleVoterSelectionToggle(voter.id);
                 } else if (onVoterSelect && voterData) {
                   // Fetch latest details on demand to avoid loading everything upfront
@@ -1325,7 +1520,11 @@ const handleFileChange = async (e: any) => {
                               {voter.gender || ''} / {voterData?.age || ''}
                             </div>
                           </div>
-                          {['familyslip', 'favour', 'name-wise-selection', 'sendMessage'].includes(searchType) ? (
+                          {isEditMode && searchType === 'family-voters' ? (
+                            <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${isSelected ? 'bg-primary border-primary' : 'border-gray-300'}`}>
+                              {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
+                            </div>
+                          ) : ['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'add-family-member'].includes(searchType) ? (
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${isSelected ? 'bg-primary border-primary' : 'border-gray-300'}`}>
                               {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
                             </div>
@@ -1370,7 +1569,7 @@ const handleFileChange = async (e: any) => {
           )}
         </div>
 
-        {!propVoters && (
+        {!propVoters && (searchType !== 'alphabetical' && searchType !== 'name' && searchType !== 'duplicate') && (
           <div className="mt-4 flex items-center justify-between">
             <div className="text-sm text-muted-foreground">
               {totalCount > 0 && (
@@ -1397,6 +1596,15 @@ const handleFileChange = async (e: any) => {
           </div>
         )}
 
+        {/* Show message for alphabetical and name search types (all data shown) */}
+        {!propVoters && (searchType === 'alphabetical' || searchType === 'name') && (
+          <div className="mt-4 text-center">
+            <div className="text-sm text-muted-foreground">
+              Showing all {filteredVoters.length} candidates organized alphabetically
+            </div>
+          </div>
+        )}
+
         {filteredVoters.length === 0 && (
           <div className="text-center py-12">
             <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -1413,13 +1621,15 @@ const handleFileChange = async (e: any) => {
         toast({ title: 'QR Scanned', description: `Card number set to: ${text}` });
       }} onClose={() => setShowScanner(false)} />}
 
-      {/* Voice Search Popup */}
-      <VoiceSearchPopup
-        isOpen={showVoicePopup}
-        transcript={voiceTranscript}
-        isListening={isListening}
-        onClose={handleVoiceStop}
-      />
+      {showVoicePopup && (
+        <VoiceSearchPopup
+          isOpen={showVoicePopup}
+          transcript={voiceTranscript}
+          isListening={isListening}
+          onClose={handleVoiceStop}
+          onRetry={start}
+        />
+      )}
     </div>
   );
 };

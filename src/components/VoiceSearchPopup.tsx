@@ -10,21 +10,22 @@ interface VoiceSearchPopupProps {
   onClose: () => void;
 }
 
-export const VoiceSearchPopup: React.FC<VoiceSearchPopupProps> = ({ 
-  isOpen, 
-  transcript, 
+export const VoiceSearchPopup: React.FC<VoiceSearchPopupProps & { onRetry?: () => void }> = ({
+  isOpen,
+  transcript,
   isListening,
-  onClose 
+  onClose,
+  onRetry
 }) => {
   if (!isOpen) return null;
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]" 
+    <div
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[100]"
       onClick={onClose}
     >
-      <Card 
-        className="w-full max-w-lg m-4 bg-white dark:bg-gray-900 shadow-2xl" 
+      <Card
+        className="w-full max-w-lg m-4 bg-white dark:bg-gray-900 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -42,7 +43,10 @@ export const VoiceSearchPopup: React.FC<VoiceSearchPopupProps> = ({
         {/* Main Content */}
         <div className="flex flex-col items-center justify-center px-6 pb-8 pt-2">
           {/* Microphone Icon */}
-          <div className="relative mb-8">
+          <div
+            className={`relative mb-8 ${!isListening ? 'cursor-pointer hover:scale-105 transition-transform' : ''}`}
+            onClick={() => !isListening && onRetry?.()}
+          >
             {/* Outer pulsing ring */}
             {isListening && (
               <>
@@ -51,17 +55,19 @@ export const VoiceSearchPopup: React.FC<VoiceSearchPopupProps> = ({
               </>
             )}
             {/* Mic circle */}
-            <div className={`relative w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300 ${
-              isListening 
-                ? 'bg-blue-600 shadow-lg shadow-blue-500/50' 
-                : 'bg-gray-400'
-            }`}>
+            <div className={`relative w-24 h-24 rounded-full flex items-center justify-center transition-all duration-300 ${isListening
+                ? 'bg-blue-600 shadow-lg shadow-blue-500/50'
+                : 'bg-gray-400 hover:bg-gray-500'
+              }`}>
               <Mic className={`w-12 h-12 text-white ${isListening ? 'animate-pulse' : ''}`} />
             </div>
           </div>
 
           {/* Status Text */}
-          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6">
+          <h2
+            className={`text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6 ${!isListening ? 'cursor-pointer underline decoration-dotted underline-offset-4' : ''}`}
+            onClick={() => !isListening && onRetry?.()}
+          >
             {isListening ? 'Listening...' : 'Click to start'}
           </h2>
 
@@ -83,9 +89,9 @@ export const VoiceSearchPopup: React.FC<VoiceSearchPopupProps> = ({
           {/* Helper Text */}
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              {isListening 
-                ? 'Speak clearly into your microphone' 
-                : 'Tap anywhere to close'
+              {isListening
+                ? 'Speak clearly into your microphone'
+                : 'Tap the microphone to try again'
               }
             </p>
           </div>
