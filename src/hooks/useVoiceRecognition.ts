@@ -72,6 +72,18 @@ export const useVoiceRecognition = ({
   const isManualStopRef = useRef(false);
   const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Refs for callbacks to avoid re-initializing effect on render
+  const onTranscriptRef = useRef(onTranscript);
+  const onStartRef = useRef(onStart);
+  const onStopRef = useRef(onStop);
+
+  // Update refs on every render
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+    onStartRef.current = onStart;
+    onStopRef.current = onStop;
+  });
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -93,7 +105,7 @@ export const useVoiceRecognition = ({
     recognition.onstart = () => {
       setIsListening(true);
       isManualStopRef.current = false;
-      onStart?.();
+      onStartRef.current?.();
     };
 
     recognition.onend = () => {
@@ -122,7 +134,7 @@ export const useVoiceRecognition = ({
         }, 300); // Reduced delay for faster restart
       } else {
         // genuinely stopped
-        onStop?.();
+        onStopRef.current?.();
       }
     };
 
@@ -190,8 +202,8 @@ export const useVoiceRecognition = ({
       }
 
       const fullTranscript = transcriptRef.current;
-      if (fullTranscript && onTranscript) {
-        onTranscript(fullTranscript);
+      if (fullTranscript && onTranscriptRef.current) {
+        onTranscriptRef.current(fullTranscript);
       }
     };
 
@@ -211,7 +223,7 @@ export const useVoiceRecognition = ({
         }
       }
     };
-  }, [lang, onTranscript, onStart, onStop, continuous]);
+  }, [lang, continuous]);
 
   const start = () => {
     if (!recognitionRef.current) {
