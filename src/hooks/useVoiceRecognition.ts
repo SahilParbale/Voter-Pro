@@ -63,7 +63,7 @@ export const useVoiceRecognition = ({
   onStart,
   onStop,
   lang = 'en-US',
-  continuous = true // Default to true for continuous listening
+  continuous = false // Changed to false - no auto-restart, user must click to start again
 }: UseVoiceRecognitionOptions & { continuous?: boolean }) => {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
