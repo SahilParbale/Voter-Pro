@@ -62,12 +62,13 @@ export const useVoiceRecognition = ({
   onTranscript,
   onStart,
   onStop,
-  lang = 'en-IN'
+  lang = 'en-US'
 }: UseVoiceRecognitionOptions) => {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const transcriptRef = useRef('');
+  const isManualStopRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -81,19 +82,35 @@ export const useVoiceRecognition = ({
     setIsSupported(true);
     const recognition = new SpeechRecognition();
     
-    // Configuration for better accuracy and continuous listening
-    recognition.continuous = true; // Keep listening until manually stopped
-    recognition.interimResults = true; // Show results as user speaks
-    recognition.lang = lang || 'en-IN'; // Indian English for better name recognition
-    recognition.maxAlternatives = 5; // Get multiple alternatives for better accuracy
+    // Configuration for mobile compatibility and better reliability
+    recognition.continuous = false; // Changed to false for mobile compatibility
+    recognition.interimResults = false; // Changed to false for mobile stability
+    recognition.lang = lang || 'en-US'; // Changed to en-US for broader mobile support
+    recognition.maxAlternatives = 1; // Reduced for better performance
 
     recognition.onstart = () => {
       setIsListening(true);
+      isManualStopRef.current = false;
       onStart?.();
     };
 
     recognition.onend = () => {
       setIsListening(false);
+      
+      // Auto-restart for continuous listening experience on mobile
+      // Only restart if not manually stopped
+      if (!isManualStopRef.current) {
+        setTimeout(() => {
+          if (recognitionRef.current && !isListening) {
+            try {
+              recognitionRef.current.start();
+            } catch (error) {
+              console.error('Failed to restart recognition:', error);
+            }
+          }
+        }, 100);
+      }
+      
       onStop?.();
     };
 
@@ -139,10 +156,9 @@ export const useVoiceRecognition = ({
         }
       }
 
-      // With continuous mode, we get a stream of final results.
-      // We update the ref with the latest final transcript.
+      // Update the ref with the latest transcript
       if (finalTranscript.trim()) {
-        transcriptRef.current = finalTranscript.trim();
+        transcriptRef.current = (transcriptRef.current + ' ' + finalTranscript).trim();
       }
 
       const fullTranscript = transcriptRef.current;
@@ -178,6 +194,7 @@ export const useVoiceRecognition = ({
     if (isListening) return;
 
     transcriptRef.current = '';
+    isManualStopRef.current = false;
     
     try {
       recognitionRef.current.start();
@@ -216,6 +233,9 @@ export const useVoiceRecognition = ({
 
   const stop = () => {
     if (!recognitionRef.current) return;
+    
+    // Mark as manual stop to prevent auto-restart
+    isManualStopRef.current = true;
     
     try {
       recognitionRef.current.stop();
