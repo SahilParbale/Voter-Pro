@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 interface QueryViewProps {
@@ -20,10 +20,10 @@ interface QueryViewProps {
 
 const QueryView = ({ onBack }: QueryViewProps) => {
   const { t } = useLanguage();
-  const { user } = useUser();
+  const { user } = useAuth();
   const [activeView, setActiveView] = useState<'submit' | 'list'>('submit');
   const [loading, setLoading] = useState(false);
-  
+
   // Query form state
   const [queryData, setQueryData] = useState({
     title: '',
@@ -44,7 +44,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
   const fetchUserQueries = async () => {
     if (!user) return;
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('queries')
       .select('*')
       .eq('user_id', user.id)
@@ -70,7 +70,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
     if (!user) return;
 
     setLoading(true);
-    const { error } = await supabase.from('queries').insert([{ ...queryData, user_id: user.id, user_name: user.fullName }]);
+    const { error } = await (supabase as any).from('queries').insert([{ ...queryData, user_id: user.id, user_name: user.name }]);
     setLoading(false);
 
     if (error) {
@@ -82,7 +82,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
       title: "Query Submitted",
       description: "Your query has been submitted successfully. We'll get back to you soon.",
     });
-    
+
     setQueryData({
       title: '',
       category: '',
@@ -131,7 +131,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"
@@ -180,7 +180,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                 </label>
                 <Input
                   value={queryData.title}
-                  onChange={(e) => setQueryData({...queryData, title: e.target.value})}
+                  onChange={(e) => setQueryData({ ...queryData, title: e.target.value })}
                   placeholder="Brief description of your issue or request"
                 />
               </div>
@@ -190,9 +190,9 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                   <label className="text-sm font-medium text-foreground mb-2 block">
                     Category *
                   </label>
-                  <Select 
-                    value={queryData.category} 
-                    onValueChange={(value) => setQueryData({...queryData, category: value})}
+                  <Select
+                    value={queryData.category}
+                    onValueChange={(value) => setQueryData({ ...queryData, category: value })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select category" />
@@ -230,9 +230,9 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                   <label className="text-sm font-medium text-foreground mb-2 block">
                     Priority
                   </label>
-                  <Select 
-                    value={queryData.priority} 
-                    onValueChange={(value) => setQueryData({...queryData, priority: value})}
+                  <Select
+                    value={queryData.priority}
+                    onValueChange={(value) => setQueryData({ ...queryData, priority: value })}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select priority" />
@@ -253,7 +253,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                 </label>
                 <Textarea
                   value={queryData.description}
-                  onChange={(e) => setQueryData({...queryData, description: e.target.value})}
+                  onChange={(e) => setQueryData({ ...queryData, description: e.target.value })}
                   placeholder="Please provide detailed information about your issue or request..."
                   rows={6}
                 />
@@ -286,7 +286,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground mb-3">{query.description}</p>
-                      
+
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <User className="w-3 h-3" />

@@ -68,7 +68,7 @@ const PartyWorkerView = ({ onBack }: PartyWorkerViewProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className=" bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />

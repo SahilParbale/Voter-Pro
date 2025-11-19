@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
-import { useUser } from '@clerk/clerk-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
@@ -26,7 +26,7 @@ interface PrabhagProblemsViewProps {
 
 const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
   const { t } = useLanguage();
-  const { user } = useUser();
+  const { user } = useAuth();
   const [problems, setProblems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [newProblem, setNewProblem] = useState({ prabhag: '', description: '' });
@@ -35,7 +35,7 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
 
   const fetchProblems = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('prabhag_problems')
       .select('*')
       .order('created_at', { ascending: false });
@@ -58,7 +58,7 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
       return;
     }
 
-    const { error } = await supabase.from('prabhag_problems').insert([newProblem]);
+    const { error } = await (supabase as any).from('prabhag_problems').insert([newProblem]);
 
     if (error) {
       toast({ title: 'Error adding problem', description: error.message, variant: 'destructive' });
@@ -74,14 +74,13 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
 
     let updates: any = { status };
     if (status === 'Solved') {
-      updates.solved_by = solvedByName || user?.fullName || 'Admin';
+      updates.solved_by = solvedByName || user?.name || 'Admin';
       updates.solved_at = new Date().toISOString();
     } else {
       updates.solved_by = null;
       updates.solved_at = null;
     }
-
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from('prabhag_problems')
       .update(updates)
       .eq('id', editingProblem.id);
@@ -98,7 +97,7 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />

@@ -1,143 +1,127 @@
 import { useState } from 'react';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { useAuth } from '@/contexts/AuthContext';
+import { Loader2, Lock, Phone, UserPlus } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Vote, Shield, Users, CheckCircle } from 'lucide-react';
 
-interface LoginProps {
-  onLogin: (userData: { name: string; mobile: string; email?: string }) => void;
-}
+const Login = () => {
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [activationKey, setActivationKey] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
 
-const Login = ({ onLogin }: LoginProps) => {
-  const [formData, setFormData] = useState({
-    activationKey: '',
-    name: '',
-    mobile: '',
-    email: ''
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Simple activation key validation (demo)
-    if (formData.activationKey !== 'VOTE2024' && formData.activationKey !== 'ADMIN123') {
-      toast({
-        title: "Invalid Activation Key",
-        description: "Please enter a valid activation key to access the system.",
-        variant: "destructive"
-      });
-      return;
+    if (!name || !mobile || !activationKey) return;
+
+    setIsLoading(true);
+    try {
+      await login(name, mobile, email, activationKey);
+    } catch (error) {
+      // Error is handled in AuthContext
+    } finally {
+      setIsLoading(false);
     }
-
-    if (!formData.name || !formData.mobile) {
-      toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Store user data and login
-    onLogin({
-      name: formData.name,
-      mobile: formData.mobile,
-      email: formData.email
-    });
-
-    toast({
-      title: "Login Successful",
-      description: `Welcome, ${formData.name}!`,
-      variant: "default"
-    });
   };
 
+
+
   return (
-    <div className="min-h-screen bg-secondary flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Header - Government Style */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary mb-4">
-            <Vote className="w-8 h-8 text-white" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/30 to-background p-4">
+      <Card className="w-full max-w-md card-elevated border-white/20 bg-white/10 backdrop-blur-xl shadow-2xl">
+        <CardHeader className="space-y-1 text-center">
+          <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground mb-1">Voter Management System</h1>
-          <p className="text-sm text-muted-foreground">Electoral Data Access Portal</p>
-        </div>
-
-        {/* Login Card - Flat Government Style */}
-        <Card className="border bg-white">
-          <div className="border-l-4 border-l-primary p-6">
-            <h2 className="text-lg font-semibold mb-4 text-foreground">System Login</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="activationKey" className="text-sm font-medium">
-                  Activation Key *
-                </Label>
-                <Input
-                  id="activationKey"
-                  type="password"
-                  placeholder="Enter activation key"
-                  value={formData.activationKey}
-                  onChange={(e) => setFormData({ ...formData, activationKey: e.target.value })}
-                  required
-                />
-                <p className="text-xs text-muted-foreground">Demo: VOTE2024 or ADMIN123</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-sm font-medium">
-                  Full Name *
-                </Label>
+          <CardTitle className="text-2xl font-bold tracking-tight">Welcome Back</CardTitle>
+          <CardDescription>
+            Enter your credentials to access the dashboard
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <div className="relative">
+                <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="name"
-                  type="text"
                   placeholder="Enter your full name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="pl-10 bg-white/5 border-white/10"
                   required
                 />
               </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="mobile" className="text-sm font-medium">Mobile Number *</Label>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mobile">Mobile Number</Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="mobile"
+                  placeholder="Enter your mobile number"
                   type="tel"
-                  placeholder="Enter mobile number"
-                  value={formData.mobile}
-                  onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  className="pl-10 bg-white/5 border-white/10"
                   required
                 />
               </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-sm font-medium">Email (Optional)</Label>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email (Optional)</Label>
+              <div className="relative">
+                <UserPlus className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="email"
+                  placeholder="Enter your email (optional)"
                   type="email"
-                  placeholder="Enter email address"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 bg-white/5 border-white/10"
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="key">Activation Key</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="key"
+                  placeholder="Enter your activation key"
+                  type="password"
+                  value={activationKey}
+                  onChange={(e) => setActivationKey(e.target.value)}
+                  className="pl-10 bg-white/5 border-white/10"
+                  required
+                />
+              </div>
+            </div>
+            <Button
+              type="submit"
+              className="w-full btn-dashboard"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Logging in...
+                </>
+              ) : (
+                'Login'
+              )}
 
-              <Button 
-                type="submit" 
-                className="w-full h-11 text-sm font-medium mt-6"
-              >
-                Login to System
-              </Button>
-            </form>
-          </div>
-        </Card>
-
-        {/* Footer - Government Style */}
-        <div className="text-center mt-4 text-xs text-muted-foreground">
-          <p>Government of India | Electoral Commission</p>
-        </div>
-      </div>
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 };

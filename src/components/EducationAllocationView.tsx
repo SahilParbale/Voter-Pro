@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { VoiceInput } from '@/components/VoiceInput';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search, GraduationCap, Save, Loader2 } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
@@ -18,8 +19,8 @@ interface EducationAllocationViewProps {
 const EducationAllocationView = ({ onBack }: EducationAllocationViewProps) => {
   const { t } = useLanguage();
   const educationOptions = [
-    'Illiterate', 'Primary (1-5)', 'Middle (6-8)', 'Secondary (9-10)', 
-    'Higher Secondary (11-12)', 'Diploma', 'Graduate', 'Post Graduate', 
+    'Illiterate', 'Primary (1-5)', 'Middle (6-8)', 'Secondary (9-10)',
+    'Higher Secondary (11-12)', 'Diploma', 'Graduate', 'Post Graduate',
     'Professional Degree', 'Doctorate', 'Other'
   ];
 
@@ -38,7 +39,7 @@ const EducationAllocationView = ({ onBack }: EducationAllocationViewProps) => {
           .select('*')
           .or('education.is.null,education.eq.')
           .order('applicant_full_name', { ascending: true });
-        
+
         if (error) throw error;
         setVoters(data || []);
       } catch (err) {
@@ -99,7 +100,7 @@ const EducationAllocationView = ({ onBack }: EducationAllocationViewProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-white hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
@@ -132,8 +133,8 @@ const EducationAllocationView = ({ onBack }: EducationAllocationViewProps) => {
           <CardHeader>
             <CardTitle>Voters with Missing Education</CardTitle>
             <div className="relative pt-2">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search voter name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+              <VoiceInput placeholder="Search voter name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
             </div>
           </CardHeader>
           <CardContent className="max-h-96 overflow-y-auto space-y-2">

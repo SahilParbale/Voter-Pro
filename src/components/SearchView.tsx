@@ -14,8 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { useDebounce } from '@/hooks/useDebounce';
-import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
-import { VoiceSearchPopup } from '@/components/VoiceSearchPopup';
+import { VoiceInput } from '@/components/VoiceInput';
 
 // Mock voter data
 const mockVoters = [
@@ -130,8 +129,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
   const [selectedVoterIds, setSelectedVoterIds] = useState<string[]>([]);
   const [showScanner, setShowScanner] = useState(false);
-  const [showVoicePopup, setShowVoicePopup] = useState(false);
-  const [voiceTranscript, setVoiceTranscript] = useState('');
+
   // State to hold active search criteria, updated on button click
   const [activeSearch, setActiveSearch] = useState({
     term: '', lastName: '', firstName: '', middleName: '', cardNo: '', boothNo: '', srNo: '',
@@ -274,6 +272,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           }
 
           setFetchedVoters(allVoters);
+          console.log('Duplicate Search: Fetched total voters:', allVoters.length);
           setTotalCount(totalCountFromQuery || allVoters.length);
         } else {
           const query = buildBaseQuery();
@@ -294,6 +293,111 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       }
     };
   }, [activeSearch, searchType, selectedBooth]);
+
+  // Special handling for duplicate search - use database query
+  useEffect(() => {
+    if (searchType === 'duplicate' && !propVoters) {
+      const fetchDuplicates = async () => {
+        setLoading(true);
+        try {
+          // Fetch ALL voters from database (not just 1000)
+          // First get the total count
+          const { count } = await supabase
+            .from('voters')
+            .select('*', { count: 'exact', head: true });
+
+          console.log('Total voters in database:', count);
+
+          // Fetch all voters in batches if needed
+          const allVoters: any[] = [];
+          const batchSize = 1000;
+          let offset = 0;
+
+          while (offset < (count || 0)) {
+            const { data, error } = await supabase
+              .from('voters')
+              .select('id, applicant_full_name, applicant_full_name_l1, applicant_first_name, applicant_last_name, applicant_first_name_l1, applicant_last_name_l1, *')
+              .range(offset, offset + batchSize - 1);
+
+            if (error) throw error;
+            if (data) allVoters.push(...data);
+
+            offset += batchSize;
+            console.log(`Fetched ${allVoters.length} of ${count} voters...`);
+          }
+
+          console.log('Fetched all voters for duplicate check:', allVoters.length);
+
+          // Group by normalized full name
+          const nameGroups = new Map<string, any[]>();
+
+          allVoters.forEach(row => {
+            const normalizeName = (name: string) => {
+              return name.toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+            };
+
+            // Get the primary full name (prefer English, fallback to Marathi)
+            let primaryName = '';
+            if (row.applicant_full_name) {
+              primaryName = normalizeName(row.applicant_full_name);
+            } else if (row.applicant_full_name_l1) {
+              primaryName = normalizeName(row.applicant_full_name_l1);
+            } else {
+              // Combine first + last if no full name
+              const combined = [
+                row.applicant_first_name || row.applicant_first_name_l1 || '',
+                row.applicant_last_name || row.applicant_last_name_l1 || ''
+              ].filter(Boolean).join(' ');
+              primaryName = normalizeName(combined);
+            }
+
+            if (primaryName && primaryName.length > 3) {
+              const group = nameGroups.get(primaryName) || [];
+              group.push(row);
+              nameGroups.set(primaryName, group);
+            }
+          });
+
+          console.log('Total unique names:', nameGroups.size);
+
+          // Find duplicates (groups with more than 1 voter)
+          const duplicateGroups = Array.from(nameGroups.entries())
+            .filter(([_, group]) => group.length > 1)
+            .sort((a, b) => b[1].length - a[1].length);
+
+          console.log('Found duplicate groups:', duplicateGroups.length);
+
+          if (duplicateGroups.length > 0) {
+            console.log('Top 10 duplicates:', duplicateGroups.slice(0, 10).map(([name, group]) => ({
+              name,
+              count: group.length
+            })));
+          } else {
+            console.log('No duplicates found. All voters have unique names.');
+          }
+
+          // Flatten to get all duplicate voters
+          const duplicateVoters = duplicateGroups.flatMap(([_, group]) => group);
+
+          setFetchedVoters(duplicateVoters);
+          setTotalCount(duplicateVoters.length);
+        } catch (err) {
+          console.error('Error fetching duplicates:', err);
+          toast({ title: 'Error', description: 'Failed to find duplicate voters', variant: 'destructive' });
+          setFetchedVoters([]);
+          setTotalCount(0);
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      fetchDuplicates();
+      return; // Don't run the normal fetch
+    }
+  }, [searchType, propVoters]);
+
 
   // Fetch all unique AC numbers (part_no) from database - same approach as BoothWiseView
   useEffect(() => {
@@ -346,6 +450,11 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
   // Trigger initial and subsequent paginated loads unless propVoters provided
   useEffect(() => {
+    // Skip normal fetch for duplicate search - it has its own fetch logic
+    if (searchType === 'duplicate') {
+      return;
+    }
+
     if (propVoters) {
       setFetchedVoters(propVoters);
       setTotalCount(propVoters.length);
@@ -353,7 +462,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       fetchVotersPage(page, pageSize);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, pageSize, fetchVotersPage, propVoters]);
+  }, [page, pageSize, fetchVotersPage, propVoters, searchType]);
 
   const displayVoters = useMemo(() => {
     return (fetchedVoters || []).map((row: any) => {
@@ -392,60 +501,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   }, [fetchedVoters, language]);
 
   const filteredVoters = useMemo(() => {
+    // For duplicate search, the data is already filtered by the database query
+    // Just return the display voters as-is
     if (searchType === 'duplicate') {
-      const nameGroups = new Map<string, any[]>();
-      fetchedVoters.forEach(row => {
-        const names = [
-          (row.applicant_full_name || '').toLowerCase().trim(),
-          (row.applicant_full_name_l1 || '').toLowerCase().trim()
-        ].filter(Boolean);
-
-        const uniqueNames = [...new Set(names)];
-
-        uniqueNames.forEach(name => {
-          if (name) {
-            const group = nameGroups.get(name) || [];
-            group.push(row);
-            nameGroups.set(name, group);
-          }
-        });
-      });
-
-      const duplicateGroups = Array.from(nameGroups.values()).filter(group => group.length > 1);
-      const duplicates = [...new Set(duplicateGroups.flat())];
-
-      const isMarathi = language === 'mr';
-      const duplicateDisplayVoters = duplicates.map((row: any) => ({
-        id: row.id,
-        name: isMarathi
-          ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
-          : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
-        firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
-        lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
-        srNo: row.slnoinpart || '',
-        age: row.age ?? undefined,
-        gender: row.gender ?? '',
-        mobile: row.mobile_number || '',
-        address: isMarathi
-          ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
-          : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
-        boothNo: row.part_no || '',
-        cardNo: row.epic_number || '',
-        caste: row.caste || '',
-        profession: row.profession || '',
-        education: row.education || '',
-        is_dead: !!row.is_dead,
-        birthday: row.birthday || '',
-        is_visited: !!row.is_visited,
-        society: row.society || '',
-        nagar: row.nagar || '',
-        favor_status: row.favor_status || '',
-        survey_status: row.survey_status || '',
-        house_number: row.house_number || '',
-      }));
-
-      return duplicateDisplayVoters.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      return displayVoters;
     }
+
 
     let filtered = displayVoters;
     let baseVoters = displayVoters;
@@ -612,72 +673,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
     300
   );
 
-  // Voice recognition for main search
-  const { isListening, isSupported, start, stop } = useVoiceRecognition({
-    onTranscript: (transcript) => {
-      setVoiceTranscript(transcript);
-      setSearchTerm(transcript);
-    },
-    onStart: () => {
-      setShowVoicePopup(true);
-      setVoiceTranscript('');
-    },
-    onStop: () => {
-      // Auto-close popup after a short delay when user stops speaking
-      setTimeout(() => {
-        setShowVoicePopup(false);
-      }, 1500);
-    },
-    lang: 'en-IN', // Use Indian English for better accuracy with Indian names
-  });
 
-  const handleVoiceStart = async () => {
-    // First, request microphone permission using getUserMedia
-    // This will trigger the browser's permission dialog (especially important for Safari)
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Permission granted - stop the stream immediately (we just needed permission)
-      stream.getTracks().forEach(track => track.stop());
-
-      // Now start voice recognition
-      start();
-    } catch (error: any) {
-      // Permission denied or other error
-      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
-        // Check if running in Android WebView
-        const isAndroidWebView = /Android/.test(navigator.userAgent) && /wv/.test(navigator.userAgent);
-
-        const errorMessage = isAndroidWebView
-          ? 'Microphone permission is required. The Android app needs to be configured with microphone permissions. Please contact the app developer.'
-          : 'Please allow microphone access to use voice search. Click the microphone icon again and select "Allow" when prompted.';
-
-        toast({
-          title: 'Microphone Permission Required',
-          description: errorMessage,
-          variant: 'destructive',
-        });
-      } else if (error.name === 'NotFoundError') {
-        toast({
-          title: 'No Microphone Found',
-          description: 'No microphone detected. Please connect a microphone and try again.',
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: 'Microphone Access Error',
-          description: 'Could not access microphone. Please check your browser settings and try again.',
-          variant: 'destructive',
-        });
-      }
-      console.error('Microphone permission error:', error);
-    }
-  };
-
-  const handleVoiceStop = () => {
-    stop();
-    setShowVoicePopup(false);
-    setVoiceTranscript('');
-  };
 
   const handleSearch = () => {
     // Kept for manual trigger; typing already triggers via debounce
@@ -1243,25 +1239,14 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           {/* Main Search Bar */}
           {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag', 'add-family-member'].includes(searchType)) && (
             <div className="space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
-                <Input
-                  placeholder={t('search.searchPlaceholder')}
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+                <VoiceInput
+                  placeholder={t('searchPlaceholder') || "Search by name, card no, mobile..."}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+                  className="pl-10 h-12 text-lg bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500 transition-all"
                 />
-                {isSupported && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''
-                      }`}
-                    onClick={handleVoiceStart}
-                  >
-                    <Mic className="w-4 h-4" />
-                  </Button>
-                )}
               </div>
             </div>
           )}
@@ -1269,25 +1254,14 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           {/* Age-wise Specific Search Bar - Moved to Top */}
           {(searchType === 'age' || searchType === 'advanced-search') && (
             <div className="space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
-                <Input
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+                <VoiceInput
                   placeholder="Type Voter Name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+                  className="pl-10 h-12 text-lg bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500 transition-all"
                 />
-                {isSupported && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''
-                      }`}
-                    onClick={handleVoiceStart}
-                  >
-                    <Mic className="w-4 h-4" />
-                  </Button>
-                )}
               </div>
             </div>
           )}
@@ -1295,30 +1269,30 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
             <>
               <div className="grid grid-cols-3 gap-2">
                 <div className="relative">
-                  <Input placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  <VoiceInput placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
                 </div>
                 <div className="relative">
-                  <Input placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  <VoiceInput placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
                 </div>
                 <div className="relative">
-                  <Input placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  <VoiceInput placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div className="relative">
-                  <Input placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  <Button size="sm" variant="ghost" className="absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground" onClick={() => setShowScanner(true)}>
+                  <VoiceInput placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                  <Button size="sm" variant="ghost" className="absolute right-8 top-1/2 transform -translate-y-1/2 text-primary-foreground" onClick={() => setShowScanner(true)}>
                     <QrCode className="w-4 h-4" />
                   </Button>
                 </div>
-                <Input placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                <Input placeholder="Sr.No" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <VoiceInput placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+                <VoiceInput placeholder="Sr.No" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
               </div>
             </>
           )}
           {searchType === 'voting-pending' && (
             <div className="grid grid-cols-1 gap-2">
-              <Input placeholder="Search by Sr.No (e.g. 531,1,2,3)" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder="Search by Sr.No (e.g. 531,1,2,3)" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
             </div>
           )}
           {(searchType === 'age' || searchType === 'advanced-search') && (
@@ -1347,12 +1321,42 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           )}
 
           {searchType === 'advanced-search' && (
-            <div className="grid grid-cols-2 gap-2">
-              <Input placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <Input placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <Input placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <Input placeholder="Favour" value={favour} onChange={(e) => setFavour(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <Input placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="col-span-2 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-4 duration-200">
+              <VoiceInput placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+              <VoiceInput placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <VoiceInput placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} />
+              <VoiceInput placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} />
+              <VoiceInput placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} />
+              <VoiceInput placeholder="Sr No (comma separated)" value={srNo} onChange={(e) => setSrNo(e.target.value)} />
+              <div className="flex gap-2">
+                <Input placeholder="Age From" type="number" value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)} />
+                <Input placeholder="Age To" type="number" value={ageTo} onChange={(e) => setAgeTo(e.target.value)} />
+              </div>
+              <Select value={gender} onValueChange={setGender}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Both">All Genders</SelectItem>
+                  <SelectItem value="Male">Male</SelectItem>
+                  <SelectItem value="Female">Female</SelectItem>
+                </SelectContent>
+              </Select>
+              <VoiceInput placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} />
+              <VoiceInput placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} />
+              <VoiceInput placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} />
+              <Select value={favour} onValueChange={setFavour}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Favour Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  {favourOptions.map(opt => (
+                    <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <VoiceInput placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="md:col-span-2" />
             </div>
           )}
 
@@ -1621,15 +1625,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
         toast({ title: 'QR Scanned', description: `Card number set to: ${text}` });
       }} onClose={() => setShowScanner(false)} />}
 
-      {showVoicePopup && (
-        <VoiceSearchPopup
-          isOpen={showVoicePopup}
-          transcript={voiceTranscript}
-          isListening={isListening}
-          onClose={handleVoiceStop}
-          onRetry={start}
-        />
-      )}
+
     </div>
   );
 };

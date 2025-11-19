@@ -7,7 +7,7 @@ import { ArrowLeft, Search, Users, Mic, CheckCircle, Clock } from 'lucide-react'
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
-import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
+import { VoiceInput } from '@/components/VoiceInput';
 
 interface FamilyVotingListViewProps {
   onBack: () => void;
@@ -44,13 +44,13 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
     const fetchVoters = async () => {
       try {
         setLoading(true);
-        
+
         const voters = [];
         const pageSize = 1000;
         let page = 0;
         let hasMore = true;
 
-        while(hasMore) {
+        while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
             .select('*')
@@ -83,7 +83,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
             const serialDiff = Math.abs((currentVoter.slnoinpart || 0) - (prevVoter.slnoinpart || 0));
             const samePart = prevVoter.part_no === currentVoter.part_no;
             const sameLastName = (prevVoter.applicant_last_name || prevVoter.applicant_last_name_l1) === (currentVoter.applicant_last_name || currentVoter.applicant_last_name_l1);
-            
+
             // Normalize house numbers by extracting only digits to handle inconsistencies.
             const getNormalizedHouseNo = (voter: any) => {
               let houseNo = voter.house_number || '';
@@ -172,7 +172,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
     families.filter(family => {
       const nameMatch = getVoterName(family.head).toLowerCase().includes(searchTerm.toLowerCase()) ||
         family.members.some((member: any) => getVoterName(member).toLowerCase().includes(searchTerm.toLowerCase()));
-      
+
       const acNoMatch = selectedAcNo === 'all' || family.head.part_no === selectedAcNo;
 
       return nameMatch && acNoMatch;
@@ -195,15 +195,12 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
     [filteredFamilies]
   );
 
-  const { isListening, startListening, isSupported } = useVoiceRecognition({
-    onResult: (transcript) => setSearchTerm(transcript),
-    lang: t('language.code') || 'en-US',
-  });
+
 
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
@@ -211,14 +208,14 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           <h1 className="text-lg font-semibold">Family Member Voting List</h1>
         </div>
         <div className="space-y-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-primary-foreground/60" />
-            <Input placeholder="Search by member name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-            {isSupported && (
-              <Button size="sm" variant="ghost" className={`absolute right-1 top-1/2 transform -translate-y-1/2 text-primary-foreground ${isListening ? 'animate-pulse text-red-400' : ''}`} onClick={startListening}>
-                <Mic className="w-4 h-4" />
-              </Button>
-            )}
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+            <VoiceInput
+              placeholder="Search by member name..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+            />
           </div>
           <Select value={selectedAcNo} onValueChange={setSelectedAcNo}>
             <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">

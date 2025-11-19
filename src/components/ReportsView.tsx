@@ -1,7 +1,7 @@
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { 
-  ArrowLeft, User, Users, MapPin, Calendar, 
+import {
+  ArrowLeft, User, Users, MapPin, Calendar,
   Phone, Hash, FileText, Users2, MapPinIcon, SlidersHorizontal,
   Building2, Cake, UserCheck, UserX, ClipboardList,
   Eye, Briefcase, GraduationCap, MessageSquare,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Input } from '@/components/ui/input';
+import { VoiceInput } from '@/components/VoiceInput';
 import { useState } from 'react';
 
 interface ReportsViewProps {
@@ -21,32 +22,33 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const reportOptions = [
-    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal },
-    { id: 'name', icon: User },
-    { id: 'alphabetical', icon: Hash },
-    { id: 'booth', icon: Building2 },
-    { id: 'age', icon: Calendar },
-    { id: 'duplicate', icon: Users2 },
-    { id: 'mobile', icon: Phone },
-    { id: 'address', icon: MapPin },
-    { id: 'housenumber', label: 'House Number Wise', icon: Building },
-    { id: 'lastname', icon: FileText },
-    { id: 'caste', icon: Users }, 
-    { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp },
-    { id: 'nagar', icon: MapPinIcon },
-    { id: 'society', icon: Home },
-    { id: 'dead', icon: UserX },
-    { id: 'birthday', icon: Cake },
-    { id: 'role', icon: UserCheck },
-    { id: 'nonvoters', icon: UserX },
-    { id: 'survey', icon: ClipboardList },
-    { id: 'visited', icon: Eye },
-    { id: 'partyworker', icon: Users },
-    { id: 'education', icon: GraduationCap },
-    { id: 'profession', icon: Briefcase },
-    { id: 'prabhag', icon: MessageSquare },
-    { id: 'familyslip', icon: ClipboardList },
-    { id: 'family', label: 'Family Members', icon: Users }
+    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal, color: 'bg-purple-100 text-purple-600' },
+    { id: 'name', icon: User, color: 'bg-blue-100 text-blue-600' },
+    { id: 'alphabetical', icon: Hash, color: 'bg-green-100 text-green-600' },
+    { id: 'booth', icon: Building2, color: 'bg-orange-100 text-orange-600' },
+    { id: 'age', icon: Calendar, color: 'bg-pink-100 text-pink-600' },
+    { id: 'duplicate', icon: Users2, color: 'bg-red-100 text-red-600' },
+    { id: 'mobile', icon: Phone, color: 'bg-indigo-100 text-indigo-600' },
+    { id: 'address', icon: MapPin, color: 'bg-yellow-100 text-yellow-600' },
+    { id: 'housenumber', label: 'House Number Wise', icon: Building, color: 'bg-teal-100 text-teal-600' },
+    { id: 'lastname', icon: FileText, color: 'bg-gray-100 text-gray-600' },
+    { id: 'caste', icon: Users, color: 'bg-cyan-100 text-cyan-600' },
+    { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
+    { id: 'nagar', icon: MapPinIcon, color: 'bg-lime-100 text-lime-600' },
+    { id: 'society', icon: Home, color: 'bg-emerald-100 text-emerald-600' },
+    { id: 'dead', icon: UserX, color: 'bg-rose-100 text-rose-600' },
+    { id: 'birthday', icon: Cake, color: 'bg-violet-100 text-violet-600' },
+    { id: 'role', icon: UserCheck, color: 'bg-sky-100 text-sky-600' },
+    { id: 'nonvoters', icon: UserX, color: 'bg-slate-100 text-slate-600' },
+    { id: 'survey', icon: ClipboardList, color: 'bg-zinc-100 text-zinc-600' },
+    { id: 'visited', icon: Eye, color: 'bg-fuchsia-100 text-fuchsia-600' },
+    { id: 'partyworker', icon: Users, color: 'bg-stone-100 text-stone-600' },
+    { id: 'education', icon: GraduationCap, color: 'bg-blue-100 text-blue-600' },
+    { id: 'profession', icon: Briefcase, color: 'bg-green-100 text-green-600' },
+    { id: 'prabhag', icon: MessageSquare, color: 'bg-orange-100 text-orange-600' },
+    { id: 'familyslip', icon: ClipboardList, color: 'bg-pink-100 text-pink-600' },
+    { id: 'family', label: 'Family Members', icon: Users, color: 'bg-red-100 text-red-600' },
+    { id: 'familymemberslip', label: 'Family Member Slip', icon: Users, color: 'bg-indigo-100 text-indigo-600' }
   ];
 
   const filteredOptions = reportOptions.filter(option => {
@@ -68,20 +70,19 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-2xl font-bold text-white">{t('reports.allReports')}</h1>
-              <p className="text-white/80 text-sm">Browse all available reports</p>
+              <h1 className="text-2xl font-black text-white">{t('reports.allReports')}</h1>
+              <p className="text-white/80 text-base font-semibold">Browse all available reports</p>
             </div>
           </div>
 
           {/* Search Bar */}
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/60" />
-            <Input
-              type="text"
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/60 z-10" />
+            <VoiceInput
               placeholder="Search reports..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 h-12 bg-white/10 border-white/20 text-white placeholder:text-white/60 backdrop-blur-md focus:bg-white/20 rounded-xl"
+              className="pl-12 h-12 bg-white/10 border-white/20 text-white placeholder:text-white/60 backdrop-blur-md focus:bg-white/20 rounded-xl"
             />
           </div>
         </div>
@@ -91,7 +92,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
       <div className="p-5 pb-24 custom-scrollbar">
         {filteredOptions.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-muted-foreground">No reports found</p>
+            <p className="text-base font-bold text-muted-foreground">No reports found</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -100,14 +101,14 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
               return (
                 <Card
                   key={option.id}
-                  className="card-interactive group bg-white border-2 border-primary/20 hover:border-primary hover:shadow-lg transition-all duration-200"
+                  className="card-interactive group bg-white border-2 border-gray-200 hover:border-gray-300 hover:shadow-lg transition-all duration-200"
                   onClick={() => onSearchSelect(option.id)}
                 >
                   <div className="p-4 flex items-center gap-3">
-                    <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <IconComponent className="w-5 h-5 text-primary flex-shrink-0" />
+                    <div className={`w-8 h-8 ${option.color} rounded-lg flex items-center justify-center`}>
+                      <IconComponent className="w-5 h-5 flex-shrink-0" />
                     </div>
-                    <h3 className="font-semibold text-sm text-primary leading-tight">
+                    <h3 className="font-bold text-base text-gray-800 leading-tight">
                       {option.label || t(`reports.${option.id}`)}
                     </h3>
                   </div>

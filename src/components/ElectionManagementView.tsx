@@ -15,13 +15,13 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
   const { t } = useLanguage();
 
   const options = [
-    { id: 'castallocation', icon: Users },
-    { id: 'educationallocation', label: 'Education Allocation', icon: GraduationCap },
-    { id: 'professionallocation', label: 'Profession Allocation', icon: Briefcase },
-    { id: 'favour', label: 'Favour wise Allocation', icon: ThumbsUp },
-    { id: 'sendMessage', label: 'Send Message to Voters', icon: MessageSquare },
-    { id: 'createPoster', label: 'Create Poster', icon: Image },
-    { id: 'prabhagProblems', label: 'Prabhag Problems', icon: AlertTriangle }
+    { id: 'castallocation', icon: Users, color: 'bg-blue-100 text-blue-600' },
+    { id: 'educationallocation', label: 'Education Allocation', icon: GraduationCap, color: 'bg-purple-100 text-purple-600' },
+    { id: 'professionallocation', label: 'Profession Allocation', icon: Briefcase, color: 'bg-green-100 text-green-600' },
+    { id: 'favour', label: 'Favour wise Allocation', icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
+    { id: 'sendMessage', label: 'Send Message to Voters', icon: MessageSquare, color: 'bg-indigo-100 text-indigo-600' },
+    { id: 'createPoster', label: 'Create Poster', icon: Image, color: 'bg-pink-100 text-pink-600' },
+    { id: 'prabhagProblems', label: 'Prabhag Problems', icon: AlertTriangle, color: 'bg-red-100 text-red-600' }
   ];
 
   const handleOptionClick = (id: string) => {
@@ -64,10 +64,10 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
                 onClick={() => handleOptionClick(option.id)}
               >
                 <div className="p-4 flex items-center gap-3">
-                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <IconComponent className="w-5 h-5 text-primary flex-shrink-0" />
+                  <div className={`w-8 h-8 ${option.color} rounded-lg flex items-center justify-center`}>
+                    <IconComponent className="w-5 h-5 flex-shrink-0" />
                   </div>
-                  <h3 className="font-semibold text-sm text-primary leading-tight">
+                  <h3 className="font-bold text-base text-gray-800 leading-tight">
                     {option.label || t(`reports.${option.id}`)}
                   </h3>
                 </div>

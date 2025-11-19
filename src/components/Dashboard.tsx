@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserButton } from "@clerk/clerk-react";
+
 import {
   Users, Search, MapPin, Calendar, Hash, Phone,
   Building, Heart, Home, Skull, Gift, UserX,
@@ -37,35 +37,26 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
   const bannerImages = [
     {
       id: 1,
-      title: 'Election Commission of India',
-      description: 'Voter Registration Drive 2024',
-      color: 'bg-primary'
+      image: '/banner 1.jpeg'
     },
     {
       id: 2,
-      title: 'Digital Voter Services',
-      description: 'Register and Update Your Details Online',
-      color: 'bg-success'
+      image: '/banner 2.jpeg'
     },
     {
       id: 3,
-      title: 'Know Your Candidate',
-      description: 'Access Candidate Information Portal',
-      color: 'bg-accent'
+      image: '/banner 3.jpeg'
     },
     {
       id: 4,
-      title: 'Government Portal',
-      description: 'Official Voter Management System',
-      color: 'bg-primary',
-      image: 'https://lh3.googleusercontent.com/gg-dl/AJfQ9KR5sk0XjpMbx6HpQBDPlnan8MmcdlSIkaXBuNLqHmYvpcJIk_CpOpefANiN7K-XjNWeaj1Q6vCpCJsPOFv1iMzHzRtw2xouhutH3CwbljMvs_Ey3dL_F4BmdeAB1S4FAdYG3gsYhguAg4YoZe8HojBe5Y3P8TV81gqLQSiHOMS4FR2DMA=s1024-rj'
+      image: '/Banner 4.jpeg'
     }
   ];
 
   // Auto-scroll banner every 4 seconds
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentBannerIndex((prevIndex) => 
+      setCurrentBannerIndex((prevIndex) =>
         prevIndex === bannerImages.length - 1 ? 0 : prevIndex + 1
       );
     }, 4000);
@@ -74,13 +65,13 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
   }, [bannerImages.length]);
 
   const nextBanner = () => {
-    setCurrentBannerIndex((prevIndex) => 
+    setCurrentBannerIndex((prevIndex) =>
       prevIndex === bannerImages.length - 1 ? 0 : prevIndex + 1
     );
   };
 
   const prevBanner = () => {
-    setCurrentBannerIndex((prevIndex) => 
+    setCurrentBannerIndex((prevIndex) =>
       prevIndex === 0 ? bannerImages.length - 1 : prevIndex - 1
     );
   };
@@ -134,8 +125,10 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
             </div>
             <div className="flex items-center gap-2">
               <Select value={language} onValueChange={(value: 'en' | 'mr') => setLanguage(value)}>
-                <SelectTrigger className="w-20 h-9 bg-white/10 border-white/20 text-white backdrop-blur-md hover:bg-white/20">
-                  <Languages className="w-4 h-4" />
+                <SelectTrigger className="w-auto h-9 bg-white/10 border-white/20 text-white backdrop-blur-md hover:bg-white/20">
+                  <SelectValue>
+                    {language === 'en' ? t('language.english') : t('language.marathi')}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">{t('language.english')}</SelectItem>
@@ -149,15 +142,13 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
               >
                 <Settings className="w-4 h-4" />
               </Button>
-              <UserButton 
-                afterSignOutUrl="/" 
-                appearance={{
-                  elements: {
-                    avatarBox: "w-9 h-9",
-                    userButtonTrigger: "focus:shadow-none"
-                  }
-                }}
-              />
+              <Button
+                variant="glass"
+                size="icon-sm"
+                onClick={onLogout}
+              >
+                <LogOut className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </div>
@@ -213,7 +204,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
           {/* Banner Container */}
           <div className="relative overflow-hidden rounded-lg">
             {/* Banner Slides */}
-            <div 
+            <div
               className="flex transition-transform duration-500 ease-out"
               style={{ transform: `translateX(-${currentBannerIndex * 100}%)` }}
             >
@@ -222,20 +213,13 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                   key={banner.id}
                   className="min-w-full"
                 >
-                  <div className={`${banner.color} h-32 md:h-40 flex items-center justify-center text-white rounded-lg relative overflow-hidden`}>
-                    {banner.image ? (
-                      <div className="absolute inset-0">
-                        <img 
-                          src={banner.image} 
-                          alt={banner.title}
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-black/40"></div>
-                      </div>
-                    ) : null}
-                    <div className="text-center px-4 relative z-10">
-                      <h3 className="text-lg md:text-xl font-bold mb-1">{banner.title}</h3>
-                      <p className="text-sm md:text-base text-white/90">{banner.description}</p>
+                  <div className={`bg-background h-32 md:h-40 flex items-center justify-center text-white rounded-lg relative overflow-hidden`}>
+                    <div className="absolute inset-0">
+                      <img
+                        src={banner.image}
+                        alt={`Banner ${banner.id}`}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                   </div>
                 </div>
@@ -264,11 +248,10 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                 <button
                   key={index}
                   onClick={() => goToBanner(index)}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    index === currentBannerIndex 
-                      ? 'bg-white w-6' 
-                      : 'bg-white/50 hover:bg-white/75'
-                  }`}
+                  className={`w-2 h-2 rounded-full transition-all ${index === currentBannerIndex
+                    ? 'bg-white w-6'
+                    : 'bg-white/50 hover:bg-white/75'
+                    }`}
                   aria-label={`Go to banner ${index + 1}`}
                 />
               ))}
@@ -282,8 +265,8 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
         {!showReportOptions ? (
           <>
             <div className="mb-4 animate-fade-in">
-              <h2 className="text-xl font-bold text-foreground mb-1">{t('dashboard.mainDashboard')}</h2>
-              <p className="text-sm text-muted-foreground">{t('dashboard.selectOption')}</p>
+              <h2 className="text-2xl font-black text-foreground mb-2">{t('dashboard.mainDashboard')}</h2>
+              <p className="text-base font-semibold text-muted-foreground">{t('dashboard.selectOption')}</p>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -303,9 +286,29 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                   >
                     <div className="p-5 flex flex-col items-center justify-center gap-3">
                       <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                        <Icon className="w-7 h-7 text-primary" />
+                        {option.id === 'report' ? (
+                          <img src="/report.png" alt="Report" className="shadow-lg" />
+                        ) : option.id === 'userMgt' ? (
+                          <img src="/user%20mgt%20logo.png" alt="User Management" className="shadow-lg" />
+                        ) : option.id === 'statistics' ? (
+                          <img src="/Statistic logo.png" alt="Statistics" className="shadow-lg" />
+                        ) : option.id === 'electionMgt' ? (
+                          <img src="/Election mgt logo.png" alt="Election Management" className="shadow-lg" />
+                        ) : option.id === 'settings' ? (
+                          <img src="/Setting logo.jpeg" alt="Settings" className="shadow-lg" />
+                        ) : option.id === 'about' ? (
+                          <img src="/about us logo .png" alt="About Us" className="shadow-lg" />
+                        ) : option.id === 'boothMgt' ? (
+                          <img src="/booth mgt.jpeg" alt="Booth Management" className="shadow-lg" />
+                        ) : option.id === 'survey' ? (
+                          <img src="/survey logo .png" alt="Survey" className="shadow-lg" />
+                        ) : option.id === 'query' ? (
+                          <img src="/query logo.jpeg" alt="Query" className="shadow-lg" />
+                        ) : (
+                          <Icon className="w-7 h-7 text-primary" />
+                        )}
                       </div>
-                      <h3 className="font-semibold text-sm text-foreground text-center leading-tight">{option.label}</h3>
+                      <h3 className="font-bold text-base text-foreground text-center leading-tight">{option.label}</h3>
                     </div>
                   </Card>
                 );
@@ -318,12 +321,12 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
               <Button
                 variant="outline"
                 onClick={() => setShowReportOptions(false)}
-                className="mb-3"
+                className="mb-3 font-bold text-base"
               >
                 {t('dashboard.backToMain')}
               </Button>
-              <h2 className="text-xl font-bold text-foreground mb-1">{t('dashboard.reportsSearch')}</h2>
-              <p className="text-sm text-muted-foreground">{t('dashboard.selectCategory')}</p>
+              <h2 className="text-2xl font-black text-foreground mb-2">{t('dashboard.reportsSearch')}</h2>
+              <p className="text-base font-semibold text-muted-foreground">{t('dashboard.selectCategory')}</p>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -340,7 +343,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                       <div className={`inline-flex items-center justify-center w-12 h-12 rounded-xl ${option.color} text-white mb-3 shadow-md group-hover:scale-110 transition-transform duration-300`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <h3 className="font-medium text-sm text-foreground group-hover:text-primary transition-colors">{option.label}</h3>
+                      <h3 className="font-bold text-base text-foreground group-hover:text-primary transition-colors">{option.label}</h3>
                     </div>
                   </Card>
                 );

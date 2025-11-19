@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
+import { VoiceInput } from '@/components/VoiceInput';
 
 interface BoothWiseViewProps {
   onBack: () => void;
@@ -26,7 +27,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
         let page = 0;
         let hasMore = true;
 
-        while(hasMore) {
+        while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
             .select('ac_no, part_no, booth_address, booth_address_l1')
@@ -83,7 +84,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
       let page = 0;
       let hasMore = true;
 
-      while(hasMore) {
+      while (hasMore) {
         const { data, error } = await supabase
           .from('voters')
           .select('*')
@@ -111,7 +112,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"
@@ -125,13 +126,13 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
         </div>
 
         <div className="space-y-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+            <VoiceInput
               placeholder="Search booth..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
+              className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
             />
           </div>
         </div>

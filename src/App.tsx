@@ -1,12 +1,15 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster";
+import { toast } from "@/hooks/use-toast";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { ClerkProvider, SignIn, SignedIn, SignedOut, useUser, useClerk } from "@clerk/clerk-react";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import Login from "@/components/Login";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import SplashScreen from "@/components/SplashScreen";
 
 // Eager load critical components
 import Dashboard from "@/components/Dashboard";
@@ -35,7 +38,9 @@ const NagarWiseView = lazy(() => import("@/components/NagarWiseView"));
 const EducationWiseView = lazy(() => import("@/components/EducationWiseView"));
 const ProfessionWiseView = lazy(() => import("@/components/ProfessionWiseView"));
 const FamilyWiseView = lazy(() => import("@/components/FamilyWiseView"));
+const FamilySlipView = lazy(() => import("@/components/FamilySlipView"));
 const FamilyVotingListView = lazy(() => import("@/components/FamilyVotingListView"));
+const FamilyMemberSlipView = lazy(() => import("@/components/FamilyMemberSlipView"));
 const BoothManagementView = lazy(() => import("@/components/BoothManagementView"));
 const CasteAllocationView = lazy(() => import('./components/CasteAllocationView 4'));
 const EducationAllocationView = lazy(() => import('./components/EducationAllocationView'));
@@ -43,6 +48,7 @@ const ProfessionAllocationView = lazy(() => import('./components/ProfessionAlloc
 const ElectionManagementView = lazy(() => import('./components/ElectionManagementView'));
 const SendMessageView = lazy(() => import('./components/SendMessageView'));
 const PrabhagProblemsView = lazy(() => import('./components/PrabhagProblemsView'));
+const AddFamilyMemberModal = lazy(() => import('./components/AddFamilyMemberModal').then(module => ({ default: module.AddFamilyMemberModal })));
 
 // Loading component
 const LoadingFallback = () => (
@@ -55,11 +61,8 @@ const LoadingFallback = () => (
 );
 const queryClient = new QueryClient();
 
-const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
-if (!PUBLISHABLE_KEY) {
-  throw new Error("Missing Clerk Publishable Key");
-}
+
 
 interface User {
   name: string;
@@ -67,97 +70,109 @@ interface User {
   email?: string;
 }
 
-type ViewType = 'login' | 'dashboard' | 'reports' | 'search' | 'userDetail' | 'userMgt' | 'statistics' | 'survey' | 'settings' | 'query' | 'about' | 'electionMgt' | 'boothMgt' | 'surveyForm' | 'boothwise' | 'addresswise' | 'lastnamewise' | 'partyworker' | 'castallocation' | 'educationallocation' | 'professionallocation' | 'castewise' | 'favourwise' | 'societywise' | 'nagarwise' | 'housenumberwise' | 'educationwise' | 'professionwise' | 'sendMessage' | 'prabhagProblems' | 'familywise' | 'familyVotingList';
+type ViewType = 'login' | 'dashboard' | 'reports' | 'search' | 'userDetail' | 'userMgt' | 'statistics' | 'survey' | 'settings' | 'query' | 'about' | 'electionMgt' | 'boothMgt' | 'surveyForm' | 'boothwise' | 'addresswise' | 'lastnamewise' | 'partyworker' | 'castallocation' | 'educationallocation' | 'professionallocation' | 'castewise' | 'favourwise' | 'societywise' | 'nagarwise' | 'housenumberwise' | 'educationwise' | 'professionwise' | 'sendMessage' | 'prabhagProblems' | 'familywise' | 'familyVotingList' | 'familySlip' | 'familymemberslip';
 
 const AppContent = () => {
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { user, logout, isLoading } = useAuth();
   const [isActivated, setIsActivated] = useState(sessionStorage.getItem('isActivated') === 'true');
   const [currentView, setCurrentView] = useState<ViewType>('dashboard');
+  const [previousView, setPreviousView] = useState<ViewType>('dashboard');
   const [selectedSearch, setSelectedSearch] = useState<string>('');
   const [selectedVotersForSurvey, setSelectedVotersForSurvey] = useState<any[]>([]);
   const [contextualVoters, setContextualVoters] = useState<any[] | null>(null);
+  const [isAddMemberMode, setIsAddMemberMode] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
-  const handleActivate = async () => {
-    if (!user) return;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 3000);
 
-    try {
-      const { error } = await supabase
-        .from('admins')
-        .upsert({
-          name: user.fullName || 'Admin',
-          mobile_number: user.primaryPhoneNumber?.phoneNumber || '',
-          email: user.primaryEmailAddress?.emailAddress || null,
-          last_login: new Date().toISOString()
-        }, {
-          onConflict: 'mobile_number'
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleAddMembersToFamily = (newVoters: any[]) => {
+    setContextualVoters(prev => {
+      if (!prev) return newVoters;
+      const existingIds = new Set(prev.map(v => v.id));
+      const votersToAdd = newVoters.filter(v => !existingIds.has(v.id));
+      if (votersToAdd.length > 0) {
+        toast({
+          title: 'Members Added',
+          description: `${votersToAdd.length} member(s) have been added to the family.`,
         });
-
-      if (error) throw error;
-
-      sessionStorage.setItem('isActivated', 'true');
-      setIsActivated(true);
-    } catch (err) {
-      console.error('Failed to store admin login:', err);
-    }
+      }
+      return [...prev, ...votersToAdd];
+    });
+    setIsAddMemberMode(false);
   };
+
+
 
   const handleLogout = () => {
     sessionStorage.removeItem('isActivated');
-    signOut();
+    logout();
   };
 
- const handleSearchSelect = (searchType: string) => {
-  if (searchType === 'lastname') {
-   setCurrentView('lastnamewise');
-   return;
-  }
-  if (searchType === 'address') {
-   setCurrentView('addresswise');
-   return;
-  }
-  if (searchType === 'housenumber') {
-   setCurrentView('housenumberwise');
-   return;
-  }
-  if (searchType === 'booth') {
-   setCurrentView('boothwise');
-   return;
-  }
-  if (searchType === 'caste') {
-    setCurrentView('castewise');
-    return;
-  }
-  if (searchType === 'nagar') {
-    setCurrentView('nagarwise');
-    return;
-  }
-  if (searchType === 'favourwise') {
-   setCurrentView('favourwise');
-   return;
-  }
-  if (searchType === 'society') {
-   setCurrentView('societywise');
-   return;
-  }
-  if (searchType === 'education') {
-    setCurrentView('educationwise');
-    return;
-  }
-  if (searchType === 'profession') {
-    setCurrentView('professionwise');
-    return;
-  }
-  if (searchType === 'family') {
-    setCurrentView('familywise');
-    return;
-  }
-  if (searchType === 'family-voting-list') {
-    setCurrentView('familyVotingList');
-    return;
-  }
-  if (searchType === 'partyworker') {
-   setCurrentView('partyworker');
+  const handleSearchSelect = (searchType: string) => {
+    if (searchType === 'lastname') {
+      setCurrentView('lastnamewise');
+      return;
+    }
+    if (searchType === 'address') {
+      setCurrentView('addresswise');
+      return;
+    }
+    if (searchType === 'housenumber') {
+      setCurrentView('housenumberwise');
+      return;
+    }
+    if (searchType === 'booth') {
+      setCurrentView('boothwise');
+      return;
+    }
+    if (searchType === 'caste') {
+      setCurrentView('castewise');
+      return;
+    }
+    if (searchType === 'nagar') {
+      setCurrentView('nagarwise');
+      return;
+    }
+    if (searchType === 'favourwise') {
+      setCurrentView('favourwise');
+      return;
+    }
+    if (searchType === 'society') {
+      setCurrentView('societywise');
+      return;
+    }
+    if (searchType === 'education') {
+      setCurrentView('educationwise');
+      return;
+    }
+    if (searchType === 'profession') {
+      setCurrentView('professionwise');
+      return;
+    }
+    if (searchType === 'family') {
+      setCurrentView('familywise');
+      return;
+    }
+    if (searchType === 'family-slip') {
+      setCurrentView('familySlip');
+      return;
+    }
+    if (searchType === 'family-voting-list') {
+      setCurrentView('familyVotingList');
+      return;
+    }
+    if (searchType === 'familymemberslip') {
+      setCurrentView('familymemberslip');
+      return;
+    }
+    if (searchType === 'partyworker') {
+      setCurrentView('partyworker');
       return;
     }
     if (searchType === 'userMgt') {
@@ -223,362 +238,392 @@ const AppContent = () => {
     setContextualVoters(null);
   };
 
- // if (!isActivated) {
- //   return <ActivationView onActivate={handleActivate} />;
- // }
+  // if (!isActivated) {
+  //   return <ActivationView onActivate={handleActivate} />;
+  // }
 
   return (
-    <Suspense fallback={<LoadingFallback />}>
-          {currentView === 'dashboard' && user && (
-            <Dashboard 
-              user={{ name: user.fullName || 'Admin', mobile: user.primaryPhoneNumber?.phoneNumber || '' }} 
-              onSearchSelect={handleSearchSelect}
-              onViewSelect={handleViewSelect}
-              onLogout={handleLogout}
-            />
-          )}
-          
-          {currentView === 'reports' && (
-            <ReportsView 
-              onBack={handleBackToDashboard}
-              onSearchSelect={handleSearchSelect}
-            />
-          )}
+    <>
+      {showSplash && <SplashScreen />}
+      <Suspense fallback={<LoadingFallback />}>
+        {currentView === 'dashboard' && user && (
+          <Dashboard
+            user={{ name: user.name || 'Admin', mobile: user.mobile_number || '' }}
+            onSearchSelect={handleSearchSelect}
+            onViewSelect={handleViewSelect}
+            onLogout={handleLogout}
+          />
+        )}
 
-          {currentView === 'search' && (
-            <SearchView 
-              voters={contextualVoters}
-              searchType={selectedSearch}
-              onBack={() => {
-                if (selectedSearch === 'booth-voters') {
-                  setCurrentView('boothwise');
-                } else if (selectedSearch === 'address-voters') {
-                  setCurrentView('addresswise');
-                } else if (selectedSearch === 'housenumber-voters') {
-                  setCurrentView('housenumberwise');
-                } else if (selectedSearch === 'lastname-voters') {
-                  setCurrentView('lastnamewise');
-                } else if (selectedSearch === 'caste-voters') {
-                  setCurrentView('castewise');
-                } else if (selectedSearch === 'nagar-voters') {
-                  setCurrentView('nagarwise');
-                } else if (selectedSearch === 'family-voters') {
-                  setCurrentView('familywise');
-                } else if (selectedSearch === 'castallocation-voters') {
-                  setCurrentView('castallocation');
-                } else if (selectedSearch === 'favour-voters') {
-                  setCurrentView('favourwise');
-                } else if (selectedSearch === 'society-voters') {
-                  setCurrentView('societywise');
-                } else if (selectedSearch === 'education-voters') {
-                  setCurrentView('educationwise');
-                } else if (selectedSearch === 'profession-voters') {
-                  setCurrentView('professionwise');
-                } else if (selectedSearch === 'favour') {
-                  setCurrentView('electionMgt');
-                } else if (selectedSearch === 'sendMessage') {
-                  setCurrentView('electionMgt');
-                } else if (selectedSearch === 'name-wise-selection') {
-                  setCurrentView('survey');
-                } else if (selectedSearch === 'voting-complete') {
-                  setCurrentView('boothMgt');
-                } else if (selectedSearch === 'voting-pending') {
-                  setCurrentView('boothMgt');
-                } else if (selectedSearch === 'advanced-search') {
-                  setCurrentView('reports');
+        {currentView === 'reports' && (
+          <ReportsView
+            onBack={handleBackToDashboard}
+            onSearchSelect={handleSearchSelect}
+          />
+        )}
+
+        {currentView === 'search' && (
+          <SearchView
+            voters={contextualVoters}
+            searchType={selectedSearch}
+            onBack={() => {
+              if (selectedSearch === 'booth-voters') {
+                setCurrentView('boothwise');
+              } else if (selectedSearch === 'address-voters') {
+                setCurrentView('addresswise');
+              } else if (selectedSearch === 'housenumber-voters') {
+                setCurrentView('housenumberwise');
+              } else if (selectedSearch === 'lastname-voters') {
+                setCurrentView('lastnamewise');
+              } else if (selectedSearch === 'caste-voters') {
+                setCurrentView('castewise');
+              } else if (selectedSearch === 'nagar-voters') {
+                setCurrentView('nagarwise');
+              } else if (selectedSearch === 'family-voters') {
+                setCurrentView('familywise');
+              } else if (selectedSearch === 'castallocation-voters') {
+                setCurrentView('castallocation');
+              } else if (selectedSearch === 'favour-voters') {
+                setCurrentView('favourwise');
+              } else if (selectedSearch === 'society-voters') {
+                setCurrentView('societywise');
+              } else if (selectedSearch === 'education-voters') {
+                setCurrentView('educationwise');
+              } else if (selectedSearch === 'profession-voters') {
+                setCurrentView('professionwise');
+              } else if (selectedSearch === 'favour') {
+                setCurrentView('electionMgt');
+              } else if (selectedSearch === 'sendMessage') {
+                setCurrentView('electionMgt');
+              } else if (selectedSearch === 'name-wise-selection') {
+                setCurrentView('survey');
+              } else if (selectedSearch === 'voting-complete') {
+                setCurrentView('boothMgt');
+              } else if (selectedSearch === 'voting-pending') {
+                setCurrentView('boothMgt');
+              } else if (selectedSearch === 'advanced-search') {
+                setCurrentView('reports');
+              } else {
+                setCurrentView('reports');
+              }
+              setContextualVoters(null);
+            }}
+            onVoterSelect={(voters, isMultiSelect) => {
+              if (selectedSearch === 'name-wise-selection') { // This is the survey flow
+                const newVoters = Array.isArray(voters) ? voters : [voters];
+
+                // If we are coming from the "Add Member" button, selectedVotersForSurvey will have items.
+                if (selectedVotersForSurvey.length > 0) {
+                  // Add new members, avoiding duplicates.
+                  setSelectedVotersForSurvey(prev => [...prev, ...newVoters.filter(v => !prev.some(pv => pv.id === v.id))]);
                 } else {
-                  setCurrentView('reports');
+                  // This is a new survey, so just set the selected voters.
+                  setSelectedVotersForSurvey(newVoters);
                 }
-                setContextualVoters(null);
-              }}
-              onVoterSelect={(voters, isMultiSelect) => {
-                if (selectedSearch === 'name-wise-selection') { // This is the survey flow
-                  const newVoters = Array.isArray(voters) ? voters : [voters];
+                setCurrentView('surveyForm');
+              } else {
+                // For other searches, onVoterSelect gives a single voter object
+                handleViewSelect('userDetail', voters);
+              }
+            }}
+            onAddMember={() => setIsAddMemberMode(true)}
+            onFamilyChange={(updatedVoters) => setContextualVoters(updatedVoters)}
+          />
+        )}
 
-                  // If we are coming from the "Add Member" button, selectedVotersForSurvey will have items.
-                  if (selectedVotersForSurvey.length > 0) {
-                    // Add new members, avoiding duplicates.
-                    setSelectedVotersForSurvey(prev => [...prev, ...newVoters.filter(v => !prev.some(pv => pv.id === v.id))]);
-                  } else {
-                    // This is a new survey, so just set the selected voters.
-                    setSelectedVotersForSurvey(newVoters);
-                  }
-                  setCurrentView('surveyForm');
-                } else {
-                  // For other searches, onVoterSelect gives a single voter object
-                  handleViewSelect('userDetail', voters);
-                }
-              }}
-            />
-          )}
+        {currentView === 'boothwise' && (
+          <BoothWiseView
+            onBack={handleBackToReports}
+            onBoothSelect={(_boothId, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('booth-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
 
-          {currentView === 'boothwise' && (
-            <BoothWiseView 
-              onBack={handleBackToReports}
-              onBoothSelect={(_boothId, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('booth-voters');
+        {currentView === 'addresswise' && (
+          <AddressWiseView
+            onBack={handleBackToReports}
+            onAddressSelect={(_addressId, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('address-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'housenumberwise' && (
+          <HouseNumberWiseView
+            onBack={handleBackToReports}
+            onHouseNumberSelect={(_houseNumber, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('housenumber-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'lastnamewise' && (
+          <LastNameWiseView
+            onBack={handleBackToReports}
+            onLastNameSelect={(_lastName, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('lastname-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'castewise' && (
+          <CasteWiseView
+            onBack={handleBackToReports}
+            onCasteSelect={(_caste, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('caste-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'favourwise' && (
+          <FavourWiseView
+            onBack={handleBackToReports}
+            onFavourSelect={(_favour, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('favour-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'societywise' && (
+          <SocietyWiseView
+            onBack={handleBackToReports}
+            onSocietySelect={(_society, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('society-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'familywise' && (
+          <FamilyWiseView
+            onBack={handleBackToReports}
+            onFamilySelect={(_houseNumber, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('family-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+
+        {currentView === 'familySlip' && (
+          <FamilySlipView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'familyVotingList' && (
+          <FamilyVotingListView
+            onBack={() => setCurrentView('boothMgt')}
+            onFamilySelect={(_familyId, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('family-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'familymemberslip' && (
+          <FamilyMemberSlipView
+            onBack={handleBackToReports}
+          />
+        )}
+
+        {currentView === 'nagarwise' && (
+          <NagarWiseView
+            onBack={handleBackToReports}
+            onNagarSelect={(_nagar, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('nagar-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'educationwise' && (
+          <EducationWiseView
+            onBack={handleBackToReports}
+            onEducationSelect={(_education, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('education-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+        {currentView === 'professionwise' && (
+          <ProfessionWiseView
+            onBack={handleBackToReports}
+            onProfessionSelect={(_profession, voters) => {
+              setContextualVoters(voters);
+              setSelectedSearch('profession-voters');
+              setCurrentView('search');
+            }}
+          />
+        )}
+
+
+        {currentView === 'castallocation' && (
+          <CasteAllocationView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'educationallocation' && (
+          <EducationAllocationView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'professionallocation' && (
+          <ProfessionAllocationView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'boothMgt' && (
+          <BoothManagementView
+            onBack={handleBackToDashboard}
+            onSelect={handleSearchSelect}
+          />
+        )}
+
+        {currentView === 'electionMgt' && (
+          <ElectionManagementView
+            onBack={handleBackToDashboard}
+            onSelect={handleSearchSelect}
+          />
+        )}
+
+        {currentView === 'prabhagProblems' && (
+          <PrabhagProblemsView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'partyworker' && (
+          <PartyWorkerView
+            onBack={handleBackToReports}
+          />
+        )}
+
+        {currentView === 'userDetail' && selectedVotersForSurvey.length > 0 && (
+          <UserDetailView
+            voter={selectedVotersForSurvey[0]}
+            onBack={() => setCurrentView((selectedSearch.includes('-voters') ? selectedSearch.replace('-voters', '') : 'search') as ViewType)}
+          />
+        )}
+
+        {currentView === 'userMgt' && (
+          <UserManagementView
+            onBack={handleBackToDashboard}
+            user={user}
+          />
+        )}
+
+        {currentView === 'statistics' && (
+          <StatisticsView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'survey' && (
+          <SurveyView
+            onBack={handleBackToDashboard}
+            onSurveySelect={(surveyType) => {
+              if (surveyType === 'name-wise-selection') {
+                setSelectedSearch(surveyType);
                 setCurrentView('search');
-              }}
-            />
-          )}
+              } else {
+                setSelectedSearch(surveyType);
+                setCurrentView('surveyForm');
+              }
+            }}
+          />
+        )}
 
-          {currentView === 'addresswise' && (
-            <AddressWiseView 
-              onBack={handleBackToReports}
-              onAddressSelect={(_addressId, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('address-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
+        {currentView === 'surveyForm' && (
+          <SurveyFormView
+            onBack={() => setCurrentView('survey')}
+            voters={selectedVotersForSurvey}
+            onAddMember={() => {
+              setSelectedSearch('name-wise-selection');
+              setCurrentView('search');
+            }}
+          />
+        )}
 
-          {currentView === 'housenumberwise' && (
-            <HouseNumberWiseView 
-              onBack={handleBackToReports}
-              onHouseNumberSelect={(_houseNumber, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('housenumber-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
+        {currentView === 'settings' && (
+          <SettingsView
+            onBack={handleBackToDashboard}
+          />
+        )}
 
-          {currentView === 'lastnamewise' && (
-            <LastNameWiseView
-              onBack={handleBackToReports}
-              onLastNameSelect={(_lastName, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('lastname-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
+        {currentView === 'query' && (
+          <QueryView
+            onBack={handleBackToDashboard}
+          />
+        )}
 
-          {currentView === 'castewise' && (
-            <CasteWiseView
-              onBack={handleBackToReports}
-              onCasteSelect={(_caste, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('caste-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'favourwise' && (
-            <FavourWiseView
-              onBack={handleBackToReports}
-              onFavourSelect={(_favour, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('favour-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'societywise' && (
-            <SocietyWiseView
-              onBack={handleBackToReports}
-              onSocietySelect={(_society, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('society-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'familywise' && (
-            <FamilyWiseView
-              onBack={handleBackToReports}
-              onFamilySelect={(_houseNumber, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('family-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'familyVotingList' && (
-            <FamilyVotingListView
-              onBack={() => setCurrentView('boothMgt')}
-              onFamilySelect={(_familyId, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('family-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'nagarwise' && (
-            <NagarWiseView
-              onBack={handleBackToReports}
-              onNagarSelect={(_nagar, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('nagar-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'educationwise' && (
-            <EducationWiseView
-              onBack={handleBackToReports}
-              onEducationSelect={(_education, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('education-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'professionwise' && (
-            <ProfessionWiseView
-              onBack={handleBackToReports}
-              onProfessionSelect={(_profession, voters) => {
-                setContextualVoters(voters);
-                setSelectedSearch('profession-voters');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-
-          {currentView === 'castallocation' && (
-            <CasteAllocationView
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'educationallocation' && (
-            <EducationAllocationView
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'professionallocation' && (
-            <ProfessionAllocationView
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'boothMgt' && (
-            <BoothManagementView
-              onBack={handleBackToDashboard}
-              onSelect={handleSearchSelect}
-            />
-          )}
-
-          {currentView === 'electionMgt' && (
-            <ElectionManagementView
-              onBack={handleBackToDashboard}
-              onSelect={handleSearchSelect}
-            />
-          )}
-
-          {currentView === 'prabhagProblems' && (
-            <PrabhagProblemsView
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'partyworker' && (
-            <PartyWorkerView
-              onBack={handleBackToReports}
-            />
-          )}
-
-          {currentView === 'userDetail' && selectedVotersForSurvey.length > 0 && (
-            <UserDetailView 
-              voter={selectedVotersForSurvey[0]}
-              onBack={() => setCurrentView(selectedSearch.includes('-voters') ? selectedSearch.replace('-voters', '') : 'search')}
-            />
-          )}
-
-          {currentView === 'userMgt' && (
-            <UserManagementView
-              onBack={handleBackToDashboard}
-              user={user}
-            />
-          )}
-
-          {currentView === 'statistics' && (
-            <StatisticsView 
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'survey' && (
-            <SurveyView 
-              onBack={handleBackToDashboard}
-              onSurveySelect={(surveyType) => {
-                if (surveyType === 'name-wise-selection') {
-                  setSelectedSearch(surveyType);
-                  setCurrentView('search');
-                } else {
-                  setSelectedSearch(surveyType);
-                  setCurrentView('surveyForm');
-                }
-              }}
-            />
-          )}
-
-          {currentView === 'surveyForm' && (
-            <SurveyFormView 
-              onBack={() => setCurrentView('survey')}
-              voters={selectedVotersForSurvey}
-              onAddMember={() => {
-                setSelectedSearch('name-wise-selection');
-                setCurrentView('search');
-              }}
-            />
-          )}
-
-          {currentView === 'settings' && (
-            <SettingsView 
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'query' && (
-            <QueryView 
-              onBack={handleBackToDashboard}
-            />
-          )}
-
-          {currentView === 'about' && (
-            <AboutView 
-              onBack={handleBackToDashboard}
-            />
-          )}
-    </Suspense>
+        {currentView === 'about' && (
+          <AboutView
+            onBack={handleBackToDashboard}
+          />
+        )}
+        <AddFamilyMemberModal
+          isOpen={isAddMemberMode}
+          onClose={() => setIsAddMemberMode(false)}
+          onAddMembers={handleAddMembersToFamily}
+        />
+      </Suspense>
+    </>
   );
 }
 
 const App = () => {
   return (
-    <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+    <AuthProvider>
       <QueryClientProvider client={queryClient}>
         <LanguageProvider>
-          <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
+          <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <SignedIn>
-                <AppContent />
-              </SignedIn>
-              <SignedOut>
-                <div className="flex items-center justify-center min-h-screen bg-background">
-                  <SignIn />
-                </div>
-              </SignedOut>
+              <AuthWrapper />
             </TooltipProvider>
           </ThemeProvider>
         </LanguageProvider>
       </QueryClientProvider>
-    </ClerkProvider>
+    </AuthProvider>
   );
+};
+
+const AuthWrapper = () => {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <LoadingFallback />;
+  }
+
+  if (!user) {
+    return <Login />;
+  }
+
+  return <AppContent />;
 };
 
 export default App;

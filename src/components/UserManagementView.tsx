@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { 
+import {
   ArrowLeft, Users, Search, Shield, Activity, FileText,
   CheckCircle, Clock, AlertTriangle, Settings
 } from 'lucide-react';
@@ -12,7 +12,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 interface UserManagementViewProps {
   onBack: () => void;
-  user: any; // We receive the current user but don't use it here.
+  user: any; // Using any for now to match the prop passed from App.tsx, ideally should be the User type from AuthContext
 }
 
 const UserManagementView = ({ onBack }: UserManagementViewProps) => {
@@ -55,7 +55,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"

@@ -20,9 +20,9 @@ const translations = {
     'dashboard.selectCategory': 'Select a category to search voter data',
     'dashboard.backToMain': '← Back to Main',
     'dashboard.report': 'Report',
-    'dashboard.userMgt': 'User Mgt',
+    'dashboard.userMgt': 'User Management',
     'dashboard.statistics': 'Statistic',
-    'dashboard.boothMgt': 'Booth Mgt',
+    'dashboard.boothMgt': 'Booth Management',
     'dashboard.survey': 'Survey',
     'dashboard.settings': 'Setting',
     'dashboard.sync': 'Sync',
@@ -30,7 +30,7 @@ const translations = {
     'dashboard.electionMgt': 'Election Management',
     'dashboard.query': 'Query',
     'dashboard.logout': 'Logout',
-    
+
     // Reports
     'reports.allReports': 'All Reports',
     'reports.name': 'Name wise',
@@ -57,7 +57,7 @@ const translations = {
     'reports.prabhag': 'Prabhag',
     'reports.familyslip': 'Family Slip',
     'reports.castallocation': 'Caste Allocation',
-    
+
     // Main Options
     'main.report': 'Report',
     'main.userMgt': 'User Mgt',
@@ -69,7 +69,7 @@ const translations = {
     'main.query': 'Query',
     'main.sync': 'Sync',
     'main.aboutUs': 'About Us',
-    
+
     // Search Options
     'search.nameWise': 'Name wise',
     'search.alphabetical': 'Alphabetical',
@@ -90,7 +90,7 @@ const translations = {
     'search.partyWorker': 'Party Worker',
     'search.education': 'Education',
     'search.profession': 'Profession',
-    
+
     // Search Interface
     'search.searchPlaceholder': 'Search by name, mobile, card no, AC no, address...',
     'search.allACNumbers': 'All AC Numbers',
@@ -102,7 +102,7 @@ const translations = {
     'search.results': 'results found',
     'search.noResults': 'No Results Found',
     'search.adjustCriteria': 'Try adjusting your search criteria',
-    
+
     // Voter Details
     'voter.cardNo': 'Card No',
     'voter.mobile': 'Mobile',
@@ -112,20 +112,20 @@ const translations = {
     'voter.notAvailable': 'Not available',
     'voter.active': 'Active',
     'voter.years': 'years',
-    
+
     // Stats
     'stats.totalVoters': 'Total Voters',
     'stats.active': 'Active',
     'stats.booths': 'Booths',
     'stats.areas': 'Areas',
-    
+
     // Actions
     'action.importData': 'Import Data',
     'action.exportData': 'Export Data',
     'action.about': 'About',
     'action.logout': 'Logout',
     'action.back': 'Back',
-    
+
     // Language
     'language.english': 'English',
     'language.marathi': 'मराठी',
@@ -140,7 +140,7 @@ const translations = {
     'dashboard.reportsSearch': 'अहवाल आणि शोध',
     'dashboard.selectCategory': 'मतदार डेटा शोधण्यासाठी एक श्रेणी निवडा',
     'dashboard.backToMain': '← मुख्य वर परत',
-    'dashboard.report': 'अहवाल',
+    'dashboard.report': 'यादी',
     'dashboard.userMgt': 'वापरकर्ता व्यवस्थापन',
     'dashboard.statistics': 'आकडेवारी',
     'dashboard.boothMgt': 'बूथ व्यवस्थापन',
@@ -151,7 +151,7 @@ const translations = {
     'dashboard.electionMgt': 'निवडणूक व्यवस्थापन',
     'dashboard.query': 'क्वेरी ',
     'dashboard.logout': 'लॉग आउट',
-    
+
     // Reports
     'reports.allReports': 'सर्व अहवाल',
     'reports.name': 'नावानुसार',
@@ -178,7 +178,7 @@ const translations = {
     'reports.prabhag': 'प्रभाग',
     'reports.familyslip': 'कौटुंबिक स्लिप',
     'reports.castallocation': 'जात वाटप',
-    
+
     // Main Options
     'main.report': 'अहवाल',
     'main.userMgt': 'कार्यकर्ता नियोजन',
@@ -190,7 +190,7 @@ const translations = {
     'main.query': 'क्वेरी',
     'main.sync': 'सिंक',
     'main.aboutUs': 'आमच्याबद्दल',
-    
+
     // Search Options
     'search.nameWise': 'नावानुसार',
     'search.alphabetical': 'वर्णमालेनुसार',
@@ -211,7 +211,7 @@ const translations = {
     'search.partyWorker': 'पक्षीय कार्यकर्ता',
     'search.education': 'शिक्षण',
     'search.profession': 'व्यवसाय',
-    
+
     // Search Interface
     'search.searchPlaceholder': 'नाव, मोबाइल, कार्ड नं, AC नं, पत्त्याने शोधा...',
     'search.allACNumbers': 'सर्व AC नंबर',
@@ -223,7 +223,7 @@ const translations = {
     'search.results': 'परिणाम सापडले',
     'search.noResults': 'कोणते परिणाम सापडले नाहीत',
     'search.adjustCriteria': 'तुमचे शोध निकष समायोजित करून पहा',
-    
+
     // Voter Details
     'voter.cardNo': 'कार्ड नं',
     'voter.mobile': 'मोबाइल',
@@ -233,20 +233,20 @@ const translations = {
     'voter.notAvailable': 'उपलब्ध नाही',
     'voter.active': 'सक्रिय',
     'voter.years': 'वर्षे',
-    
+
     // Stats
     'stats.totalVoters': 'एकूण मतदार',
     'stats.active': 'सक्रिय',
     'stats.booths': 'बूथ',
     'stats.areas': 'क्षेत्रे',
-    
+
     // Actions
     'action.importData': 'डेटा आयात',
     'action.exportData': 'डेटा निर्यात',
     'action.about': 'आमच्याबद्दल',
     'action.logout': 'लॉग आउट',
     'action.back': 'मागे',
-    
+
     // Language
     'language.english': 'English',
     'language.marathi': 'मराठी',

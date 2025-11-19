@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { VoiceInput } from '@/components/VoiceInput';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Search, Save, Loader2 } from 'lucide-react';
 import { supabase } from "@/integrations/supabase/client";
@@ -28,7 +29,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
   const [lastNames, setLastNames] = useState<{ lastName: string; count: number }[]>([]);
   const [firstNames, setFirstNames] = useState<{ firstName: string; count: number }[]>([]);
   const [loading, setLoading] = useState(false);
-  
+
   const [selectedLastNames, setSelectedLastNames] = useState<string[]>([]);
   const [selectedFirstNames, setSelectedFirstNames] = useState<string[]>([]);
   const [selectedCaste, setSelectedCaste] = useState<string>('');
@@ -37,13 +38,13 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
     const fetchLastNames = async () => {
       try {
         setLoading(true);
-        
+
         const voters = [];
         const pageSize = 1000;
         let page = 0;
         let hasMore = true;
 
-        while(hasMore) {
+        while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
             .select('applicant_last_name, applicant_last_name_l1, applicant_first_name, applicant_first_name_l1')
@@ -94,7 +95,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
     fetchLastNames();
   }, []);
 
-  const filteredLastNames = useMemo(() => 
+  const filteredLastNames = useMemo(() =>
     lastNames.filter(ln =>
       ln.lastName.toLowerCase().includes(searchTerm.toLowerCase())
     ), [lastNames, searchTerm]
@@ -107,7 +108,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
   );
 
   const handleLastNameSelect = (lastName: string, isSelected: boolean) => {
-    setSelectedLastNames(prev => 
+    setSelectedLastNames(prev =>
       isSelected ? [...prev, lastName] : prev.filter(ln => ln !== lastName)
     );
     if (!isSelected) {
@@ -157,7 +158,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
 
     try {
       const results = await Promise.all(updates);
-      const errors = results.filter(res => res && res.error);
+      const errors = results.filter((res: any) => res && res.error);
       if (errors.length > 0) {
         throw new Error(errors.map(e => e.error?.message).join('\n'));
       }
@@ -175,7 +176,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="bg-gradient-to-r from-primary to-primary-glow text-primary-foreground p-4">
+      <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
@@ -189,12 +190,12 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
           <CardHeader>
             <CardTitle>Select Surnames (Last Names)</CardTitle>
             <div className="relative pt-2">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search last name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+              <VoiceInput placeholder="Search last name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
             </div>
           </CardHeader>
           <CardContent className="max-h-60 overflow-y-auto space-y-2">
-            {loading && lastNames.length === 0 ? <p>Loading...</p> : 
+            {loading && lastNames.length === 0 ? <p>Loading...</p> :
               filteredLastNames.map(({ lastName, count }) => (
                 <div key={lastName} className="flex items-center space-x-2">
                   <Checkbox
@@ -215,8 +216,8 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
           <CardHeader>
             <CardTitle>Select First Names</CardTitle>
             <div className="relative pt-2">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Search first name..." value={firstNameSearchTerm} onChange={(e) => setFirstNameSearchTerm(e.target.value)} className="pl-10" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+              <VoiceInput placeholder="Search first name..." value={firstNameSearchTerm} onChange={(e) => setFirstNameSearchTerm(e.target.value)} className="pl-10" />
             </div>
           </CardHeader>
           <CardContent className="max-h-60 overflow-y-auto space-y-2">

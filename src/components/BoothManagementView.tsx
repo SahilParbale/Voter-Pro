@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { 
+import {
   ArrowLeft, ListChecks, ListTodo, Users
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -14,9 +14,9 @@ const BoothManagementView = ({ onBack, onSelect }: BoothManagementViewProps) => 
   const { t } = useLanguage();
 
   const options = [
-    { id: 'voting-complete', label: 'Voting Complete List', icon: ListChecks },
-    { id: 'voting-pending', label: 'Pending Voting List', icon: ListTodo },
-    { id: 'family-voting-list', label: 'Family Member Voting List', icon: Users }
+    { id: 'voting-complete', label: 'Voting Complete List', icon: ListChecks, color: 'bg-green-100 text-green-600' },
+    { id: 'voting-pending', label: 'Pending Voting List', icon: ListTodo, color: 'bg-orange-100 text-orange-600' },
+    { id: 'family-voting-list', label: 'Family Member Voting List', icon: Users, color: 'bg-blue-100 text-blue-600' }
   ];
 
   return (
@@ -30,7 +30,7 @@ const BoothManagementView = ({ onBack, onSelect }: BoothManagementViewProps) => 
             onClick={onBack}
             className="text-white hover:bg-white/10"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-blue-500" />
           </Button>
           <h1 className="text-lg font-semibold">{t('dashboard.boothMgt')}</h1>
         </div>
@@ -48,10 +48,10 @@ const BoothManagementView = ({ onBack, onSelect }: BoothManagementViewProps) => 
                 onClick={() => onSelect(option.id)}
               >
                 <div className="p-4 flex items-center gap-3">
-                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <IconComponent className="w-5 h-5 text-primary flex-shrink-0" />
+                  <div className={`w-8 h-8 ${option.color} rounded-lg flex items-center justify-center`}>
+                    <IconComponent className="w-5 h-5 flex-shrink-0" />
                   </div>
-                  <h3 className="font-semibold text-sm text-primary leading-tight">
+                  <h3 className="font-bold text-base text-gray-800 leading-tight">
                     {option.label}
                   </h3>
                 </div>

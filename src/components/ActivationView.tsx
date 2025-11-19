@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useClerk } from '@clerk/clerk-react';
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ interface ActivationViewProps {
 const ActivationView = ({ onActivate }: ActivationViewProps) => {
   const [activationKey, setActivationKey] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signOut } = useClerk();
+
 
   const validKeys = ['VOTE2024', 'ADMIN123'];
 
@@ -71,9 +71,9 @@ const ActivationView = ({ onActivate }: ActivationViewProps) => {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Verifying...' : 'Activate System'}
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => signOut()}>
+            <Button variant="outline" className="w-full" onClick={() => window.location.reload()}>
               <LogOut className="w-4 h-4 mr-2" />
-              Logout
+              Reset
             </Button>
           </CardFooter>
         </form>
