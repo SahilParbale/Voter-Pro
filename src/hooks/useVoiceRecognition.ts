@@ -58,14 +58,16 @@ interface UseVoiceRecognitionOptions {
   lang?: string;
 }
 
-export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) => {
-  const { onTranscript, onStart, onStop, lang = 'en-IN' } = options;
+export const useVoiceRecognition = ({
+  onTranscript,
+  onStart,
+  onStop,
+  lang = 'en-IN'
+}: UseVoiceRecognitionOptions) => {
   const [isListening, setIsListening] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const transcriptRef = useRef('');
-  const isManualStopRef = useRef(false);
-  const restartTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -87,22 +89,12 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
 
     recognition.onstart = () => {
       setIsListening(true);
-      isManualStopRef.current = false;
       onStart?.();
     };
 
     recognition.onend = () => {
       setIsListening(false);
-
-      // If the stop was not manual (e.g., network error, 'no-speech' timeout), restart it.
-      if (!isManualStopRef.current) {
-        // Use a small timeout to prevent rapid-fire restarts
-        restartTimeoutRef.current = setTimeout(() => {
-          start();
-        }, 100);
-      } else {
-        onStop?.();
-      }
+      onStop?.();
     };
 
     recognition.onerror = (event: any) => {
@@ -110,25 +102,27 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
       const error = event.error;
       
       if (error === 'not-allowed' || error === 'service-not-allowed') {
-        // Permission denied - don't auto-restart
-        isManualStopRef.current = true;
+        // Permission denied
         toast({
           title: 'Microphone Permission Denied',
-          description: 'Please allow microphone access in your browser settings to use voice search.',
+          description: 'Please allow microphone access to use voice search.',
           variant: 'destructive',
         });
         onStop?.();
       } else if (error === 'no-speech') {
-        // No speech detected. With continuous=true, this can sometimes cause onend to fire.
-        // We don't need to do anything special here; the onend handler will restart it.
+        // No speech detected
+        onStop?.();
       } else if (error === 'aborted') {
-        // Aborted (e.g., by calling stop()) - don't auto-restart
-        isManualStopRef.current = true;
+        // Aborted (e.g., by calling stop())
         onStop?.();
       } else {
-        // Other errors - don't auto-restart
-        isManualStopRef.current = true;
+        // Other errors
         console.error('Speech recognition error:', error);
+        toast({
+          title: 'Voice Recognition Error',
+          description: 'An error occurred during voice recognition.',
+          variant: 'destructive',
+        });
         onStop?.();
       }
     };
@@ -160,13 +154,8 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
     recognitionRef.current = recognition;
 
     return () => {
-      // Clear timeout on cleanup
-      if (restartTimeoutRef.current) {
-        clearTimeout(restartTimeoutRef.current);
-      }
       if (recognitionRef.current) {
         try {
-          isManualStopRef.current = true;
           recognitionRef.current.stop();
         } catch (e) {
           // Ignore errors during cleanup
@@ -188,14 +177,7 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
     // If already listening, don't start again
     if (isListening) return;
 
-    // Clear any pending restart
-    if (restartTimeoutRef.current) {
-      clearTimeout(restartTimeoutRef.current);
-      restartTimeoutRef.current = null;
-    }
-
     transcriptRef.current = '';
-    isManualStopRef.current = false;
     
     try {
       recognitionRef.current.start();
@@ -234,15 +216,6 @@ export const useVoiceRecognition = (options: UseVoiceRecognitionOptions = {}) =>
 
   const stop = () => {
     if (!recognitionRef.current) return;
-    
-    // Mark as manual stop to prevent auto-restart
-    isManualStopRef.current = true;
-    
-    // Clear any pending restart
-    if (restartTimeoutRef.current) {
-      clearTimeout(restartTimeoutRef.current);
-      restartTimeoutRef.current = null;
-    }
     
     try {
       recognitionRef.current.stop();
