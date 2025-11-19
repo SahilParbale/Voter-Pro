@@ -1281,9 +1281,6 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               <div className="grid grid-cols-3 gap-2">
                 <div className="relative">
                   <VoiceInput placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} className="pr-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-                  <Button size="sm" variant="ghost" className="absolute right-8 top-1/2 transform -translate-y-1/2 text-primary-foreground" onClick={() => setShowScanner(true)}>
-                    <QrCode className="w-4 h-4" />
-                  </Button>
                 </div>
                 <VoiceInput placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
                 <VoiceInput placeholder="Sr.No" value={srNo} onChange={(e) => setSrNo(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
