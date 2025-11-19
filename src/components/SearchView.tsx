@@ -1240,12 +1240,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag', 'add-family-member'].includes(searchType)) && (
             <div className="space-y-2">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-primary-foreground/60 z-10" />
                 <VoiceInput
-                  placeholder={t('searchPlaceholder') || "Search by name, card no, mobile..."}
+                  placeholder="Search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-12 text-lg bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500 transition-all"
+                  className="pl-10 h-12 text-lg bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60 focus:ring-2 focus:ring-white/30 transition-all"
                 />
               </div>
             </div>
@@ -1255,12 +1255,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           {(searchType === 'age' || searchType === 'advanced-search') && (
             <div className="space-y-2">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-primary-foreground/60 z-10" />
                 <VoiceInput
-                  placeholder="Type Voter Name"
+                  placeholder="Last Name First Name"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-12 text-lg bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500 transition-all"
+                  className="pl-10 h-12 text-lg bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60 focus:ring-2 focus:ring-white/30 transition-all"
                 />
               </div>
             </div>
