@@ -109,7 +109,13 @@ export const useVoiceRecognition = ({
     };
 
     recognition.onend = () => {
-      setIsListening(false);
+      // If we are going to auto-restart, we want to keep the UI in "listening" state
+      // so it doesn't flash "Click to start" and then back to "Listening..."
+      const shouldAutoRestart = continuous && !isManualStopRef.current;
+
+      if (!shouldAutoRestart) {
+        setIsListening(false);
+      }
 
       // Clear any existing restart timeout
       if (restartTimeoutRef.current) {
@@ -117,18 +123,19 @@ export const useVoiceRecognition = ({
       }
 
       // Auto-restart logic
-      if (continuous && !isManualStopRef.current) {
+      if (shouldAutoRestart) {
         // We are restarting, so DO NOT call onStop() here.
         // Just schedule the restart.
         restartTimeoutRef.current = setTimeout(() => {
-          if (recognitionRef.current && !isListening) {
+          if (recognitionRef.current) {
+            // Note: isListening is likely still true here because we didn't set it to false above
+            // This is intentional to keep the UI stable.
             try {
               recognitionRef.current.start();
             } catch (error) {
               console.error('Failed to restart recognition:', error);
-              // If restart fails, THEN we might want to consider it stopped,
-              // but usually it's better to just let the user try again manually
-              // or try again later. For now, we won't call onStop to avoid flickering.
+              // If restart fails, THEN we must set isListening to false to reflect reality
+              setIsListening(false);
             }
           }
         }, 300); // Reduced delay for faster restart
@@ -148,6 +155,7 @@ export const useVoiceRecognition = ({
       if (error === 'not-allowed' || error === 'service-not-allowed') {
         // Permission denied - this is a hard stop
         isManualStopRef.current = true;
+        // We will let onend handle the state update to false
         toast({
           title: 'Microphone Permission Denied',
           description: 'Please allow microphone access to use voice search.',
@@ -235,11 +243,13 @@ export const useVoiceRecognition = ({
       return;
     }
 
+    // If already listening, don't start again
     if (isListening) return;
 
     transcriptRef.current = '';
     isManualStopRef.current = false;
 
+    // Clear any pending restart timeout
     if (restartTimeoutRef.current) {
       clearTimeout(restartTimeoutRef.current);
       restartTimeoutRef.current = null;
@@ -249,24 +259,28 @@ export const useVoiceRecognition = ({
       recognitionRef.current.start();
     } catch (error: any) {
       if (error.name === 'InvalidStateError') {
-        // Already running, try to stop and restart
+        // Already running or in invalid state - try to stop and restart
         try {
           recognitionRef.current.stop();
           setTimeout(() => {
             if (recognitionRef.current && !isListening) {
               try {
                 recognitionRef.current.start();
-              } catch (e) {
-                console.error('Retry start failed', e);
+              } catch (e: any) {
+                console.error('Failed to restart recognition:', e);
+                toast({
+                  title: 'Voice Error',
+                  description: 'Could not start voice recognition. Please try again.',
+                  variant: 'destructive',
+                });
               }
             }
           }, 200);
-        } catch (e) {
-          console.error('Stop failed', e);
+        } catch (stopError) {
+          console.error('Error stopping recognition:', stopError);
         }
         return;
       }
-
       console.error('Failed to start voice recognition:', error);
       toast({
         title: 'Voice Error',
@@ -279,8 +293,14 @@ export const useVoiceRecognition = ({
   const stop = () => {
     if (!recognitionRef.current) return;
 
+    // Mark as manual stop to prevent auto-restart
     isManualStopRef.current = true;
 
+    // Explicitly set listening to false immediately because onend might have already fired
+    // (if we were in the "fake listening" state between restarts)
+    setIsListening(false);
+
+    // Clear any pending restart timeout
     if (restartTimeoutRef.current) {
       clearTimeout(restartTimeoutRef.current);
       restartTimeoutRef.current = null;
