@@ -31,12 +31,10 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
   };
 
   const getVotingStatus = (voter: any) => {
-    if (voter.favor_status === 'voted') {
+    if (voter.has_voted) {
       return { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-600' };
-    } else if (voter.favor_status && voter.favor_status !== 'voted') {
-      return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };
     } else {
-      return { status: 'unknown', label: 'Unknown', icon: Clock, color: 'text-gray-600' };
+      return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };
     }
   };
 
