@@ -97,9 +97,10 @@ interface SearchViewProps {
   voters?: any[] | null;
   onAddMember?: () => void;
   onFamilyChange?: (updatedVoters: any[]) => void;
+  onDeleteMembers?: (voterIds: string[]) => void;
 }
 
-const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange }: SearchViewProps) => {
+const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange, onDeleteMembers }: SearchViewProps) => {
   const { t, language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooth, setSelectedBooth] = useState('all');
@@ -815,6 +816,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   };
 
   const handleDeleteVoters = (voterIds: string[]) => {
+    if (onDeleteMembers) {
+      onDeleteMembers(voterIds);
+      setSelectedVoterIds([]);
+      return;
+    }
+
     const updatedVoters = fetchedVoters.filter(voter => !voterIds.includes(voter.id));
     if (onFamilyChange) {
       onFamilyChange(updatedVoters);
@@ -1117,7 +1124,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header - Sticky */}
-      <div className="bg-primary text-primary-foreground p-4 sticky top-0 z-50 shadow-lg">
+      <div className={`bg-primary text-primary-foreground p-4 ${searchType === 'advanced-search' ? '' : 'sticky top-0 z-50 shadow-lg max-h-screen overflow-y-auto'}`}>
         <div className="flex items-center gap-3 mb-4">
           <Button
             variant="ghost"
@@ -1135,7 +1142,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
             <Button
               onClick={handlePrintFamilySlip}
               disabled={selectedVoterIds.length === 0}
-              className="flex-1 bg-white text-black hover:bg-gray-200"
+              className="flex-1 bg-white text-white hover:bg-gray-200"
             >
               Print Selected ({selectedVoterIds.length})
             </Button>
@@ -1299,38 +1306,29 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                 <Input placeholder="From" type="number" value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)} className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
                 <span className="text-primary-foreground text-sm">To</span>
                 <Input placeholder="To" type="number" value={ageTo} onChange={(e) => setAgeTo(e.target.value)} className="w-20 bg-white/10 border-white/20 text-primary-foreground" />
-                <div className="flex gap-2 ml-4">
-                  <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="M" checked={gender === 'M'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
-                    M
-                  </label>
-                  <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="F" checked={gender === 'F'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
-                    F
-                  </label>
-                  <label className="flex items-center gap-1 text-primary-foreground text-sm">
-                    <input type="radio" name="gender" value="Both" checked={gender === 'Both'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
-                    Both
-                  </label>
-                </div>
+              </div>
+              <div className="flex gap-4">
+                <label className="flex items-center gap-1 text-primary-foreground text-sm">
+                  <input type="radio" name="gender" value="M" checked={gender === 'M'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
+                  M
+                </label>
+                <label className="flex items-center gap-1 text-primary-foreground text-sm">
+                  <input type="radio" name="gender" value="F" checked={gender === 'F'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
+                  F
+                </label>
+                <label className="flex items-center gap-1 text-primary-foreground text-sm">
+                  <input type="radio" name="gender" value="Both" checked={gender === 'Both'} onChange={(e) => setGender(e.target.value)} className="accent-primary" />
+                  Both
+                </label>
               </div>
             </div>
           )}
 
           {searchType === 'advanced-search' && (
-            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-4 duration-200">
-              <VoiceInput placeholder="Last Name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-              <VoiceInput placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-              <VoiceInput placeholder="Middle Name" value={middleName} onChange={(e) => setMiddleName(e.target.value)} />
-              <VoiceInput placeholder="Card No" value={cardNo} onChange={(e) => setCardNo(e.target.value)} />
-              <VoiceInput placeholder="Booth No" value={boothNo} onChange={(e) => setBoothNo(e.target.value)} />
-              <VoiceInput placeholder="Sr No (comma separated)" value={srNo} onChange={(e) => setSrNo(e.target.value)} />
-              <div className="flex gap-2">
-                <Input placeholder="Age From" type="number" value={ageFrom} onChange={(e) => setAgeFrom(e.target.value)} />
-                <Input placeholder="Age To" type="number" value={ageTo} onChange={(e) => setAgeTo(e.target.value)} />
-              </div>
+            <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-4 duration-200">
+
               <Select value={gender} onValueChange={setGender}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
                   <SelectValue placeholder="Gender" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1339,11 +1337,11 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                   <SelectItem value="Female">Female</SelectItem>
                 </SelectContent>
               </Select>
-              <VoiceInput placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} />
-              <VoiceInput placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} />
-              <VoiceInput placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} />
+              <VoiceInput placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
               <Select value={favour} onValueChange={setFavour}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
                   <SelectValue placeholder="Favour Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1353,7 +1351,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                   ))}
                 </SelectContent>
               </Select>
-              <VoiceInput placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="md:col-span-2" />
+              <VoiceInput placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="col-span-2 md:col-span-2 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
             </div>
           )}
 

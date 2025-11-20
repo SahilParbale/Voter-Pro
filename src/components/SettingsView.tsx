@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
+import {
   ArrowLeft, Settings, User, Bell, Shield, Database,
   Smartphone, Globe, Save, RefreshCw
 } from 'lucide-react';
@@ -21,26 +21,26 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
   const { t, language, setLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState('general');
-  
+
   // Settings state
   const [settings, setSettings] = useState({
     // General Settings
     appName: 'Voter Management System',
     organization: 'Political Party Organization',
     defaultLanguage: language,
-    
+
     // Notification Settings
     pushNotifications: true,
     emailNotifications: false,
     smsNotifications: true,
     surveyReminders: true,
-    
+
     // Security Settings
     autoLogout: true,
     logoutTime: '30',
     twoFactorAuth: false,
     biometricAuth: false,
-    
+
     // Data Settings
     autoBackup: true,
     backupFrequency: 'daily',
@@ -57,7 +57,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
   const handleLanguageChange = (newLanguage: 'en' | 'mr') => {
     setLanguage(newLanguage);
-    setSettings({...settings, defaultLanguage: newLanguage});
+    setSettings({ ...settings, defaultLanguage: newLanguage });
   };
 
   return (
@@ -94,11 +94,11 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
       <div className="p-5 pb-24 custom-scrollbar">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 p-1 bg-secondary rounded-2xl">
-            <TabsTrigger value="general" className="rounded-xl">General</TabsTrigger>
-            <TabsTrigger value="notifications" className="rounded-xl">Notifications</TabsTrigger>
-            <TabsTrigger value="security" className="rounded-xl">Security</TabsTrigger>
-            <TabsTrigger value="data" className="rounded-xl">Data & Sync</TabsTrigger>
+          <TabsList className="flex w-full overflow-x-auto p-1 bg-secondary rounded-2xl no-scrollbar justify-start">
+            <TabsTrigger value="general" className="rounded-xl flex-shrink-0 px-4">General</TabsTrigger>
+            <TabsTrigger value="notifications" className="rounded-xl flex-shrink-0 px-4">Notifications</TabsTrigger>
+            <TabsTrigger value="security" className="rounded-xl flex-shrink-0 px-4">Security</TabsTrigger>
+            <TabsTrigger value="data" className="rounded-xl flex-shrink-0 px-4">Data & Sync</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="space-y-4 animate-fade-in">
@@ -115,7 +115,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </label>
                   <Input
                     value={settings.appName}
-                    onChange={(e) => setSettings({...settings, appName: e.target.value})}
+                    onChange={(e) => setSettings({ ...settings, appName: e.target.value })}
                   />
                 </div>
 
@@ -125,7 +125,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </label>
                   <Input
                     value={settings.organization}
-                    onChange={(e) => setSettings({...settings, organization: e.target.value})}
+                    onChange={(e) => setSettings({ ...settings, organization: e.target.value })}
                   />
                 </div>
 
@@ -180,8 +180,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.pushNotifications}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, pushNotifications: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, pushNotifications: checked })
                     }
                   />
                 </div>
@@ -195,8 +195,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.emailNotifications}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, emailNotifications: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, emailNotifications: checked })
                     }
                   />
                 </div>
@@ -210,8 +210,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.smsNotifications}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, smsNotifications: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, smsNotifications: checked })
                     }
                   />
                 </div>
@@ -225,8 +225,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.surveyReminders}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, surveyReminders: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, surveyReminders: checked })
                     }
                   />
                 </div>
@@ -251,8 +251,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.autoLogout}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, autoLogout: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, autoLogout: checked })
                     }
                   />
                 </div>
@@ -262,9 +262,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                     <label className="text-sm font-medium text-foreground mb-2 block">
                       Auto Logout Time (minutes)
                     </label>
-                    <Select 
+                    <Select
                       value={settings.logoutTime}
-                      onValueChange={(value) => setSettings({...settings, logoutTime: value})}
+                      onValueChange={(value) => setSettings({ ...settings, logoutTime: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -288,8 +288,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.twoFactorAuth}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, twoFactorAuth: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, twoFactorAuth: checked })
                     }
                   />
                 </div>
@@ -303,8 +303,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.biometricAuth}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, biometricAuth: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, biometricAuth: checked })
                     }
                   />
                 </div>
@@ -329,8 +329,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   </div>
                   <Switch
                     checked={settings.autoBackup}
-                    onCheckedChange={(checked) => 
-                      setSettings({...settings, autoBackup: checked})
+                    onCheckedChange={(checked) =>
+                      setSettings({ ...settings, autoBackup: checked })
                     }
                   />
                 </div>
@@ -340,9 +340,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                     <label className="text-sm font-medium text-foreground mb-2 block">
                       Backup Frequency
                     </label>
-                    <Select 
+                    <Select
                       value={settings.backupFrequency}
-                      onValueChange={(value) => setSettings({...settings, backupFrequency: value})}
+                      onValueChange={(value) => setSettings({ ...settings, backupFrequency: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -364,7 +364,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   <Input
                     type="number"
                     value={settings.dataRetention}
-                    onChange={(e) => setSettings({...settings, dataRetention: e.target.value})}
+                    onChange={(e) => setSettings({ ...settings, dataRetention: e.target.value })}
                     placeholder="365"
                   />
                 </div>
@@ -373,9 +373,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                   <label className="text-sm font-medium text-foreground mb-2 block">
                     Export Format
                   </label>
-                  <Select 
+                  <Select
                     value={settings.exportFormat}
-                    onValueChange={(value) => setSettings({...settings, exportFormat: value})}
+                    onValueChange={(value) => setSettings({ ...settings, exportFormat: value })}
                   >
                     <SelectTrigger>
                       <SelectValue />

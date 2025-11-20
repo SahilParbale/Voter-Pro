@@ -70,55 +70,47 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           return (a.slnoinpart || 0) - (b.slnoinpart || 0);
         });
 
-        const finalFamilyGroups: any[] = [];
-        if (voters.length > 0) {
-          let currentFamily = [voters[0]];
+        // Helper to normalize house numbers
+        const getNormalizedHouseNo = (voter: any) => {
+          let houseNo = voter.house_number || '';
+          const devanagariDigits: { [key: string]: string } = {
+            '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+            '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
+          };
+          const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
+          return standardDigits.replace(/\D/g, ''); // Keep as string for key
+        };
 
-          for (let i = 1; i < voters.length; i++) {
-            const prevVoter = voters[i - 1];
-            const currentVoter = voters[i];
+        // Group by unique key: part_no + house_number + last_name
+        const familyMap = new Map<string, any[]>();
 
-            const serialDiff = Math.abs((currentVoter.slnoinpart || 0) - (prevVoter.slnoinpart || 0));
-            const samePart = prevVoter.part_no === currentVoter.part_no;
-            const sameLastName = (prevVoter.applicant_last_name || prevVoter.applicant_last_name_l1) === (currentVoter.applicant_last_name || currentVoter.applicant_last_name_l1);
+        voters.forEach(voter => {
+          const partNo = voter.part_no || '0';
+          const houseNo = getNormalizedHouseNo(voter);
+          const lastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim().toLowerCase();
 
-            // Normalize house numbers by extracting only digits to handle inconsistencies.
-            const getNormalizedHouseNo = (voter: any) => {
-              let houseNo = voter.house_number || '';
-              const devanagariDigits: { [key: string]: string } = {
-                '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
-                '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
-              };
-              // Replace Devanagari digits with Latin digits, then strip non-numeric characters.
-              const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
-              return parseInt(standardDigits.replace(/\D/g, ''), 10);
-            };
-            const prevHouseNo = getNormalizedHouseNo(prevVoter);
-            const currentHouseNo = getNormalizedHouseNo(currentVoter);
-            const sameHouseNo = !isNaN(prevHouseNo) && !isNaN(currentHouseNo) && prevHouseNo === currentHouseNo;
+          // Create a composite key
+          const key = `${partNo}-${houseNo}-${lastName}`;
 
-            // Group together if serial number is close, in the same part, share a last name, and have the same house number.
-            if (samePart && sameLastName && sameHouseNo && serialDiff <= 5) {
-              currentFamily.push(currentVoter);
-            } else {
-              finalFamilyGroups.push(currentFamily);
-              currentFamily = [currentVoter];
-            }
+          if (!familyMap.has(key)) {
+            familyMap.set(key, []);
           }
-          finalFamilyGroups.push(currentFamily); // Add the last family
-        }
+          familyMap.get(key)?.push(voter);
+        });
 
         const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
         setAcNumbers(uniqueAcNumbers);
 
-        const processedFamilies = finalFamilyGroups.map((members, index) => {
+        const processedFamilies = Array.from(familyMap.values()).map((members, index) => {
           if (members.length === 0) return null;
+
+          // Sort members by serial number within the family
+          members.sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
 
           let head = null;
           let otherMembers = [...members];
 
           // Try to find a central male figure (father/husband) to act as the head of the family.
-          // This is a common pattern in Indian voter lists.
           const potentialHeads = members.filter(m =>
             members.some(other =>
               (other.relation_type === 'F' || other.relation_type === 'H') &&
@@ -127,12 +119,10 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           );
 
           if (potentialHeads.length > 0) {
-            // If we found potential heads, pick the eldest among them.
             head = potentialHeads.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest
             );
           } else {
-            // Fallback to the eldest person if no clear central figure is found.
             head = members.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest, members[0]
             );
@@ -143,7 +133,6 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
               .filter(m => m.id !== head.id)
               .sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
           } else {
-            // If for some reason head is null (e.g., empty members array), handle gracefully.
             head = members[0] || null;
             otherMembers = members.slice(1);
           }
@@ -228,8 +217,8 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           </Select>
         </div>
       </div>
-      <div className="p-4 space-y-3">
-        <div className="grid grid-cols-2 gap-4 mb-4">
+      <div className="p-3 md:p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <Card className="p-4 text-center card-elevated">
             <div className="text-2xl font-bold text-primary">{multiMemberFamilyCount}</div>
             <div className="text-sm text-muted-foreground">Voters in Families (&gt;1 Member)</div>
@@ -243,9 +232,9 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
         {loading ? <p>Loading families...</p> : filteredFamilies.map((family) => (
           <Card key={family.key} className="card-elevated border-border transition-shadow">
             <div className="p-4 cursor-pointer hover:bg-secondary/20" onClick={() => toggleFamilyExpansion(family.key)}>
-              <div className="flex items-center justify-between">
-                <div className="font-semibold">{getVoterName(family.head)} ({family.head.age})</div>
-                <div className="text-right flex items-center gap-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="font-semibold break-words w-full pr-2">{getVoterName(family.head)} ({family.head.age})</div>
+                <div className="text-right flex items-center gap-2 shrink-0">
                   <Users className="w-5 h-5 text-primary" />
                   <span className="font-bold text-lg">{family.count}</span>
                 </div>
