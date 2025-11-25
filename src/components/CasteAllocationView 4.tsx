@@ -47,7 +47,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
         while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
-            .select('applicant_last_name, applicant_last_name_l1, applicant_first_name, applicant_first_name_l1')
+            .select('applicant_full_name, applicant_full_name_l1')
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
           if (error) throw error;
@@ -72,7 +72,8 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
             lastNameGroups[key].count++;
           }
 
-          const firstName = (voter.applicant_first_name || voter.applicant_first_name_l1 || '').trim();
+          const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
+          const firstName = fullName.split(' ')[0] || '';
           if (firstName) {
             const key = firstName.toLowerCase();
             if (!firstNameGroups[key]) {
@@ -151,7 +152,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
         return supabase
           .from('voters')
           .update({ caste: selectedCaste })
-          .or(`applicant_first_name.eq.${name},applicant_first_name_l1.eq.${name}`);
+          .or(`applicant_full_name.ilike.%${name}%,applicant_full_name_l1.ilike.%${name}%`);
       }
       return Promise.resolve();
     });

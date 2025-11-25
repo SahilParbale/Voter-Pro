@@ -92,20 +92,86 @@ const AppContent = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  const handleAddMembersToFamily = (newVoters: any[]) => {
-    setContextualVoters(prev => {
-      if (!prev) return newVoters;
-      const existingIds = new Set(prev.map(v => v.id));
-      const votersToAdd = newVoters.filter(v => !existingIds.has(v.id));
-      if (votersToAdd.length > 0) {
-        toast({
-          title: 'Members Added',
-          description: `${votersToAdd.length} member(s) have been added to the family.`,
-        });
-      }
-      return [...prev, ...votersToAdd];
-    });
+  const handleAddMembersToFamily = async (newVoters: any[]) => {
+    if (!contextualVoters || contextualVoters.length === 0) return;
+
+    const referenceVoter = contextualVoters[0];
+    const updates = {
+      house_number: referenceVoter.house_number,
+      part_no: referenceVoter.part_no,
+      section_no: referenceVoter.section_no,
+      v_address: referenceVoter.v_address,
+      booth_address: referenceVoter.booth_address,
+      nagar: referenceVoter.nagar,
+      society: referenceVoter.society,
+      // We might want to update other fields to ensure they show up in the same group
+      // but these are the main ones used for grouping in FamilyWiseView
+    };
+
+    try {
+      const { error } = await supabase
+        .from('voters')
+        .update(updates)
+        .in('id', newVoters.map(v => v.id));
+
+      if (error) throw error;
+
+      setContextualVoters(prev => {
+        if (!prev) return newVoters;
+        const existingIds = new Set(prev.map(v => v.id));
+        const votersToAdd = newVoters.filter(v => !existingIds.has(v.id));
+
+        // Update the local objects with the new values so they display correctly immediately
+        const updatedVotersToAdd = votersToAdd.map(v => ({ ...v, ...updates }));
+
+        if (updatedVotersToAdd.length > 0) {
+          toast({
+            title: 'Members Added',
+            description: `${updatedVotersToAdd.length} member(s) have been added to the family.`,
+          });
+        }
+        return [...prev, ...updatedVotersToAdd];
+      });
+    } catch (err) {
+      console.error('Failed to add members:', err);
+      toast({
+        title: 'Error',
+        description: 'Failed to add members to the family.',
+        variant: 'destructive',
+      });
+    }
     setIsAddMemberMode(false);
+  };
+
+  const handleDeleteMembersFromFamily = async (voterIds: string[]) => {
+    try {
+      // To "remove" from family, we clear the house number (or set to a generic/null value)
+      // We'll set it to null for now, assuming the DB allows it, or empty string if not.
+      // Based on types.ts, house_number is string | null.
+      const { error } = await supabase
+        .from('voters')
+        .update({ house_number: null })
+        .in('id', voterIds);
+
+      if (error) throw error;
+
+      setContextualVoters(prev => {
+        if (!prev) return null;
+        return prev.filter(v => !voterIds.includes(v.id));
+      });
+
+      toast({
+        title: 'Members Removed',
+        description: 'Selected members have been removed from the family.',
+      });
+    } catch (err) {
+      console.error('Failed to remove members:', err);
+      toast({
+        title: 'Error',
+        description: 'Failed to remove members from the family.',
+        variant: 'destructive',
+      });
+    }
   };
 
 
@@ -291,6 +357,7 @@ const AppContent = () => {
             }}
             onAddMember={() => setIsAddMemberMode(true)}
             onFamilyChange={(updatedVoters) => setContextualVoters(updatedVoters)}
+            onDeleteMembers={handleDeleteMembersFromFamily}
           />
         )}
 

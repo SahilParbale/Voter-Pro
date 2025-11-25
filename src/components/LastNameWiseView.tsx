@@ -83,7 +83,8 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
 
         const lastNameGroups: { [key: string]: { id: string; lastName: string; count: number } } = {};
         voters.forEach((voter: any) => {
-          const lastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim();
+          const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
+          const lastName = fullName.split(' ').pop() || '';
           if (lastName) {
             const key = lastName.toLowerCase();
             if (!lastNameGroups[key]) {
@@ -118,7 +119,8 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
       if (selectedAcNo === 'all') return true;
 
       return allVoters.some(voter => {
-        const vLastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim().toLowerCase();
+        const vFullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
+        const vLastName = (vFullName.split(' ').pop() || '').toLowerCase();
         return vLastName === ln.lastName.toLowerCase() && voter.part_no?.toString().trim() === selectedAcNo;
       });
     });
@@ -128,7 +130,8 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
 
   const handleLastNameClick = (lastNameData: any) => {
     const votersForLastName = allVoters.filter(voter => {
-      const vLastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim();
+      const vFullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
+      const vLastName = vFullName.split(' ').pop() || '';
       return vLastName.toLowerCase() === lastNameData.lastName.toLowerCase();
     });
     onLastNameSelect(lastNameData.id, votersForLastName);

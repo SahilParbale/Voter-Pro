@@ -30,7 +30,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
         while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
-            .select('ac_no, part_no, booth_address, booth_address_l1')
+            .select('ac_no, part_no')
             .not('ac_no', 'is', null).not('part_no', 'is', null)
             .range(page * pageSize, (page + 1) * pageSize - 1);
 
@@ -122,7 +122,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">{t('reports.boothwise')}</h1>
+          <h1 className="text-lg font-semibold">{t('reports.booth')}</h1>
         </div>
 
         <div className="space-y-3">

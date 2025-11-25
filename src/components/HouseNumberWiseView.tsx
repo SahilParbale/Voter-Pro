@@ -177,7 +177,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           <div className="flex items-center gap-2">
             <Building className="w-6 h-6" />
             <div>
-              <h1 className="text-xl font-bold">House Number Wise</h1>
+              <h1 className="text-xl font-bold">{t('reports.housenumber')}</h1>
               <p className="text-white/80 text-sm">View voters by house number</p>
             </div>
           </div>

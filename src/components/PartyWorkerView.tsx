@@ -73,7 +73,7 @@ const PartyWorkerView = ({ onBack }: PartyWorkerViewProps) => {
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">{t('reports.partyworker')} Management</h1>
+          <h1 className="text-lg font-semibold">{t('reports.partyworkermanagement')}</h1>
         </div>
       </div>
 

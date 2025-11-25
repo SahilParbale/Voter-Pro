@@ -206,13 +206,13 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
             const st = filters.term.trim();
             if (st) {
               query = query.or(
-                `applicant_full_name.ilike.%${st}%,applicant_full_name_l1.ilike.%${st}%,applicant_first_name.ilike.%${st}%,applicant_last_name.ilike.%${st}%,epic_number.ilike.%${st}%,v_address.ilike.%${st}%,v_address_l1.ilike.%${st}%,part_no.ilike.%${st}%`
+                `applicant_full_name.ilike.%${st}%,applicant_full_name_l1.ilike.%${st}%,epic_number.ilike.%${st}%,v_address.ilike.%${st}%,part_no.ilike.%${st}%`
               );
             }
           }
-          if (filters.lastName) query = query.ilike('applicant_last_name', `%${filters.lastName}%`);
-          if (filters.firstName) query = query.ilike('applicant_first_name', `%${filters.firstName}%`);
-          if (filters.middleName) query = query.ilike('applicant_full_name', `%${filters.middleName}%`);
+          if (filters.lastName) query = query.or(`applicant_full_name.ilike.%${filters.lastName}%,applicant_full_name_l1.ilike.%${filters.lastName}%`);
+          if (filters.firstName) query = query.or(`applicant_full_name.ilike.%${filters.firstName}%,applicant_full_name_l1.ilike.%${filters.firstName}%`);
+          if (filters.middleName) query = query.or(`applicant_full_name.ilike.%${filters.middleName}%,applicant_full_name_l1.ilike.%${filters.middleName}%`);
           if (filters.cardNo) query = query.ilike('epic_number', `%${filters.cardNo}%`);
           if (filters.boothNo) query = query.ilike('part_no', `%${filters.boothNo}%`);
           if (filters.srNo) {
@@ -225,7 +225,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           if (filters.society) query = query.ilike('society', `%${filters.society}%`);
           if (filters.nagar) query = query.ilike('nagar', `%${filters.nagar}%`);
           if (filters.favour) query = query.ilike('favor_status', `%${filters.favour}%`);
-          if (filters.address) query = query.or(`v_address.ilike.%${filters.address}%,v_address_l1.ilike.%${filters.address}%`);
+          if (filters.address) query = query.ilike('v_address', `%${filters.address}%`);
 
           if (searchType === 'mobile') query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
           if (searchType === 'dead') query = query.eq('is_dead', true);
@@ -317,7 +317,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           while (offset < (count || 0)) {
             const { data, error } = await supabase
               .from('voters')
-              .select('id, applicant_full_name, applicant_full_name_l1, applicant_first_name, applicant_last_name, applicant_first_name_l1, applicant_last_name_l1, *')
+              .select('id, applicant_full_name, applicant_full_name_l1, *')
               .range(offset, offset + batchSize - 1);
 
             if (error) throw error;
@@ -346,12 +346,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
             } else if (row.applicant_full_name_l1) {
               primaryName = normalizeName(row.applicant_full_name_l1);
             } else {
-              // Combine first + last if no full name
-              const combined = [
-                row.applicant_first_name || row.applicant_first_name_l1 || '',
-                row.applicant_last_name || row.applicant_last_name_l1 || ''
-              ].filter(Boolean).join(' ');
-              primaryName = normalizeName(combined);
+              primaryName = 'Unknown';
             }
 
             if (primaryName && primaryName.length > 3) {
@@ -473,10 +468,10 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       return {
         id: row.id,
         name: isMarathi
-          ? (row.applicant_full_name_l1 || row.applicant_full_name || [row.applicant_first_name_l1, row.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
-          : (row.applicant_full_name || row.applicant_full_name_l1 || [row.applicant_first_name, row.applicant_last_name].filter(Boolean).join(' ') || 'Unknown'),
-        firstName: isMarathi ? (row.applicant_first_name_l1 || row.applicant_first_name || '') : (row.applicant_first_name || row.applicant_first_name_l1 || ''),
-        lastName: isMarathi ? (row.applicant_last_name_l1 || row.applicant_last_name || '') : (row.applicant_last_name || row.applicant_last_name_l1 || ''),
+          ? (row.applicant_full_name || row.applicant_full_name_l1 || 'Unknown')
+          : (row.applicant_full_name_l1 || row.applicant_full_name || 'Unknown'),
+        firstName: isMarathi ? (row.applicant_full_name || '').split(' ')[0] : (row.applicant_full_name_l1 || '').split(' ')[0],
+        lastName: isMarathi ? (row.applicant_full_name || '').split(' ').pop() : (row.applicant_full_name_l1 || '').split(' ').pop(),
         srNo: row.slnoinpart || '',
         age: row.age ?? undefined,
         gender: row.gender ?? '',
@@ -548,7 +543,13 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
     if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage'].includes(searchType)) {
       if (term) {
         const st = term.toLowerCase();
-        filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(st));
+        filtered = filtered.filter(voter =>
+          (voter.name || '').toLowerCase().includes(st) ||
+          (voter.cardNo || '').toLowerCase().includes(st) ||
+          (voter.address || '').toLowerCase().includes(st) ||
+          (voter.boothNo || '').toLowerCase().includes(st) ||
+          (voter.mobile || '').includes(term)
+        );
       }
       if (lastName) {
         const ln = lastName.toLowerCase();
@@ -633,7 +634,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
     // For alphabetical and name search types, group by first letter and show complete groups
     // This ensures all A candidates are shown before any B candidates, etc.
-    if (searchType === 'alphabetical' || searchType === 'name') {
+    if (searchType === 'alphabetical') {
       // Group voters by first letter of their name
       const groupedVoters = [...filtered].reduce((groups: { [key: string]: any[] }, voter) => {
         const firstLetter = (voter.name || '').charAt(0).toUpperCase();
@@ -665,7 +666,11 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       return finalResult;
     }
 
-    return [...filtered].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    return [...filtered].sort((a, b) => {
+      const numA = parseInt(a.srNo || '0', 10);
+      const numB = parseInt(b.srNo || '0', 10);
+      return numA - numB;
+    });
   }, [activeSearch, selectedBooth, selectedAge, searchType, displayVoters]);
 
   // Debounced count for voting-pending button to prevent blinking
@@ -838,7 +843,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
     if (selectedVoters.length === 0) return;
 
     const printContent = selectedVoters.map(voter => {
-      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || 'Unknown';
       return `
       <div style="font-family: Arial, sans-serif; padding: 15px; border: 1px solid #ccc; margin-bottom: 15px; page-break-inside: avoid;">
         <h3 style="text-align: center; margin: 0; font-size: 16px;">विधानसभा मतदारसंघ निवडणूक - 2025</h3>
@@ -871,7 +876,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
     if (selectedVoters.length === 0) return;
 
     const message = selectedVoters.map(voter => {
-      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+      const voterName = voter.applicant_full_name || voter.applicant_full_name_l1 || 'Unknown';
       return `विधानसभा मतदारसंघ निवडणूक - 2025
 ------------------------------------
 *बूथ नं* : ${voter?.ac_no || ''}-${voter?.part_no || ''}
@@ -1513,10 +1518,10 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                           <div>
                             <h3 className="font-semibold text-foreground">{voter.name}</h3>
                             <div className="text-sm text-muted-foreground">
-                              {voterData?.part_no || ''} / {voterData?.slnoinpart || ''}
+                              {voterData?.ac_no || ''} / {voterData?.part_no || ''} / {voterData?.new_sr_no || ''}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              {voter.gender || ''} / {voterData?.age || ''}
+                              {voter.gender || ''} / {voterData?.slnoinpart || ''}
                             </div>
                           </div>
                           {isEditMode && searchType === 'family-voters' ? (

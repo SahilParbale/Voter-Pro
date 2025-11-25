@@ -22,7 +22,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const reportOptions = [
-    { id: 'advanced-search', label: 'Advanced Search', icon: SlidersHorizontal, color: 'bg-purple-100 text-purple-600' },
+    { id: 'advanced-search', icon: SlidersHorizontal, color: 'bg-purple-100 text-purple-600' },
     { id: 'name', icon: User, color: 'bg-blue-100 text-blue-600' },
     { id: 'alphabetical', icon: Hash, color: 'bg-green-100 text-green-600' },
     { id: 'booth', icon: Building2, color: 'bg-orange-100 text-orange-600' },
@@ -30,10 +30,10 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
     { id: 'duplicate', icon: Users2, color: 'bg-red-100 text-red-600' },
     { id: 'mobile', icon: Phone, color: 'bg-indigo-100 text-indigo-600' },
     { id: 'address', icon: MapPin, color: 'bg-yellow-100 text-yellow-600' },
-    { id: 'housenumber', label: 'House Number Wise', icon: Building, color: 'bg-teal-100 text-teal-600' },
+    { id: 'housenumber', icon: Building, color: 'bg-teal-100 text-teal-600' },
     { id: 'lastname', icon: FileText, color: 'bg-gray-100 text-gray-600' },
     { id: 'caste', icon: Users, color: 'bg-cyan-100 text-cyan-600' },
-    { id: 'favourwise', label: 'Favour Wise', icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
+    { id: 'favourwise', icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
     { id: 'nagar', icon: MapPinIcon, color: 'bg-lime-100 text-lime-600' },
     { id: 'society', icon: Home, color: 'bg-emerald-100 text-emerald-600' },
     { id: 'dead', icon: UserX, color: 'bg-rose-100 text-rose-600' },
@@ -47,12 +47,12 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
     { id: 'profession', icon: Briefcase, color: 'bg-green-100 text-green-600' },
     { id: 'prabhag', icon: MessageSquare, color: 'bg-orange-100 text-orange-600' },
     { id: 'familyslip', icon: ClipboardList, color: 'bg-pink-100 text-pink-600' },
-    { id: 'family', label: 'Family Members', icon: Users, color: 'bg-red-100 text-red-600' },
-    { id: 'familymemberslip', label: 'Family Member Slip', icon: Users, color: 'bg-indigo-100 text-indigo-600' }
+    { id: 'family', icon: Users, color: 'bg-red-100 text-red-600' },
+    { id: 'familymemberslip', icon: Users, color: 'bg-indigo-100 text-indigo-600' }
   ];
 
   const filteredOptions = reportOptions.filter(option => {
-    const label = option.label || t(`reports.${option.id}`);
+    const label = t(`reports.${option.id}`);
     return label.toLowerCase().includes(searchQuery.toLowerCase());
   });
 
@@ -109,7 +109,7 @@ const ReportsView = ({ onBack, onSearchSelect }: ReportsViewProps) => {
                       <IconComponent className="w-5 h-5 flex-shrink-0" />
                     </div>
                     <h3 className="font-bold text-base text-gray-800 leading-tight">
-                      {option.label || t(`reports.${option.id}`)}
+                      {t(`reports.${option.id}`)}
                     </h3>
                   </div>
                 </Card>

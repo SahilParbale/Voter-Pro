@@ -24,7 +24,7 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
   const [acNumbers, setAcNumbers] = useState<string[]>([]);
 
   const getVoterName = (voter: any) => {
-    return voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+    return voter.applicant_full_name || voter.applicant_full_name_l1 || 'Unknown';
   };
   const getRelationName = (voter: any) => {
     return voter.relation_full_name || voter.relation_full_name_l1 || 'Unknown';
@@ -61,69 +61,59 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
           return (a.slnoinpart || 0) - (b.slnoinpart || 0);
         });
 
-        const finalFamilyGroups: any[] = [];
-        if (voters.length > 0) {
-          let currentFamily = [voters[0]];
+        // Helper to normalize house numbers
+        const getNormalizedHouseNo = (voter: any) => {
+          let houseNo = voter.house_number || '';
+          const devanagariDigits: { [key: string]: string } = {
+            '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
+            '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
+          };
+          const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
+          return standardDigits.replace(/\D/g, ''); // Keep as string for key
+        };
 
-          for (let i = 1; i < voters.length; i++) {
-            const prevVoter = voters[i - 1];
-            const currentVoter = voters[i];
+        // Group by unique key: part_no + house_number + last_name
+        const familyMap = new Map<string, any[]>();
 
-            const serialDiff = Math.abs((currentVoter.slnoinpart || 0) - (prevVoter.slnoinpart || 0));
-            const samePart = prevVoter.part_no === currentVoter.part_no;
-            const sameLastName = (prevVoter.applicant_last_name || prevVoter.applicant_last_name_l1) === (currentVoter.applicant_last_name || currentVoter.applicant_last_name_l1);
+        voters.forEach(voter => {
+          const partNo = voter.part_no || '0';
+          const houseNo = getNormalizedHouseNo(voter);
+          const lastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim().toLowerCase();
 
-            // Normalize house numbers by extracting only digits to handle inconsistencies.
-            const getNormalizedHouseNo = (voter: any) => {
-              let houseNo = voter.house_number || '';
-              const devanagariDigits: { [key: string]: string } = {
-                '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
-                '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
-              };
-              // Replace Devanagari digits with Latin digits, then strip non-numeric characters.
-              const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
-              return parseInt(standardDigits.replace(/\D/g, ''), 10);
-            };
-            const prevHouseNo = getNormalizedHouseNo(prevVoter);
-            const currentHouseNo = getNormalizedHouseNo(currentVoter);
-            const sameHouseNo = !isNaN(prevHouseNo) && !isNaN(currentHouseNo) && prevHouseNo === currentHouseNo;
+          // Create a composite key
+          const key = `${partNo}-${houseNo}-${lastName}`;
 
-            // Group together if serial number is close, in the same part, share a last name, and have the same house number.
-            if (samePart && sameLastName && sameHouseNo && serialDiff <= 5) {
-              currentFamily.push(currentVoter);
-            } else {
-              finalFamilyGroups.push(currentFamily);
-              currentFamily = [currentVoter];
-            }
+          if (!familyMap.has(key)) {
+            familyMap.set(key, []);
           }
-          finalFamilyGroups.push(currentFamily); // Add the last family
-        }
+          familyMap.get(key)?.push(voter);
+        });
 
         const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
         setAcNumbers(uniqueAcNumbers);
 
-        const processedFamilies = finalFamilyGroups.map((members, index) => {
+        const processedFamilies = Array.from(familyMap.values()).map((members, index) => {
           if (members.length === 0) return null;
+
+          // Sort members by serial number within the family
+          members.sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
 
           let head = null;
           let otherMembers = [...members];
 
           // Try to find a central male figure (father/husband) to act as the head of the family.
-          // This is a common pattern in Indian voter lists.
           const potentialHeads = members.filter(m =>
             members.some(other =>
               (other.relation_type === 'F' || other.relation_type === 'H') &&
-              (getRelationName(other) || '').toLowerCase().includes((m.applicant_first_name || '').toLowerCase())
+              (getRelationName(other) || '').toLowerCase().includes(((m.applicant_full_name || '').split(' ')[0] || '').toLowerCase())
             )
           );
 
           if (potentialHeads.length > 0) {
-            // If we found potential heads, pick the eldest among them.
             head = potentialHeads.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest
             );
           } else {
-            // Fallback to the eldest person if no clear central figure is found.
             head = members.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest, members[0]
             );
@@ -134,7 +124,6 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
               .filter(m => m.id !== head.id)
               .sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
           } else {
-            // If for some reason head is null (e.g., empty members array), handle gracefully.
             head = members[0] || null;
             otherMembers = members.slice(1);
           }
@@ -195,7 +184,7 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">Family Wise List</h1>
+          <h1 className="text-lg font-semibold">{t('reports.family')}</h1>
         </div>
         <div className="space-y-3">
           <div className="flex-1 relative">

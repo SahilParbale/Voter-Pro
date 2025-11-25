@@ -24,7 +24,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
   const [acNumbers, setAcNumbers] = useState<string[]>([]);
 
   const getVoterName = (voter: any) => {
-    return voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown';
+    return voter.applicant_full_name || voter.applicant_full_name_l1 || 'Unknown';
   };
   const getRelationName = (voter: any) => {
     return voter.relation_full_name || voter.relation_full_name_l1 || 'Unknown';
@@ -114,7 +114,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           const potentialHeads = members.filter(m =>
             members.some(other =>
               (other.relation_type === 'F' || other.relation_type === 'H') &&
-              (getRelationName(other) || '').toLowerCase().includes((m.applicant_first_name || '').toLowerCase())
+              (getRelationName(other) || '').toLowerCase().includes(((m.applicant_full_name || '').split(' ')[0] || '').toLowerCase())
             )
           );
 

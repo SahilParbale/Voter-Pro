@@ -55,7 +55,7 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
       while (hasMore) {
         const { data, error } = await supabase
           .from('voters')
-          .select('id, part_no, v_address, v_address_l1')
+          .select('id, part_no, v_address')
           .range(page * pageSize, (page + 1) * pageSize - 1);
 
         if (error) throw error;
@@ -230,7 +230,7 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">{t('reports.addresswise')}</h1>
+          <h1 className="text-lg font-semibold">{t('reports.address')}</h1>
         </div>
 
         <div className="space-y-3">
