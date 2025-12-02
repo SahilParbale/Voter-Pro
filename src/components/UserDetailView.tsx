@@ -33,8 +33,8 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
     if (!voter) return '';
     const isMarathi = language === 'mr';
     return isMarathi
-      ? (voter.v_address_l1 || voter.v_address || voter.booth_address_l1 || voter.booth_address || '')
-      : (voter.v_address || voter.v_address_l1 || voter.booth_address || voter.booth_address_l1 || '');
+      ? (voter.v_address || voter.booth_address || voter.v_address_l1 || voter.booth_address_l1 || '')
+      : (voter.v_address_l1 || voter.booth_address_l1 || voter.v_address || voter.booth_address || '');
   }, [voter, language]);
 
   const [showSmsModal, setShowSmsModal] = useState(false);

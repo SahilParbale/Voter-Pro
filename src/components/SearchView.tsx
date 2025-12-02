@@ -160,13 +160,29 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   const [totalCount, setTotalCount] = useState<number>(0);
   const [allAcNumbers, setAllAcNumbers] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    // Infinite scroll removed in favor of pagination buttons
+  };
+
+  useEffect(() => {
+    if (searchType === 'name') {
+      setPageSize(50);
+    }
+  }, [searchType]);
+
   const getSearchTitle = (type: string) => {
     return t(`reports.${type}`) || 'Search Results';
   };
 
   // Debounce search/filters so typing triggers backend calls without spamming
   const debouncedTerm = useDebounce(searchTerm, 300);
-  const debouncedAdvanced = useDebounce({ lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address }, 300);
+  const filtersObj = useMemo(() => ({
+    lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address
+  }), [lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address]);
+
+  const debouncedAdvanced = useDebounce(filtersObj, 300);
 
   // Keep activeSearch in sync as user types (server-side filtering)
   useEffect(() => {
@@ -242,10 +258,15 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
           if (selectedBooth !== 'all') query = query.eq('part_no', selectedBooth);
 
+          if (searchType === 'name') {
+            // Sort by slnoinpart as requested
+            query = query.order('slnoinpart', { ascending: true });
+          }
+
           return query;
         };
 
-        if (searchType === 'duplicate' || searchType === 'alphabetical' || searchType === 'name') {
+        if (searchType === 'duplicate' || searchType === 'alphabetical') {
           const allVoters: any[] = [];
           const pageSize = 2000;
           let page = 0;
@@ -281,6 +302,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           const to = from + pageSizeNum - 1;
           const { data, error, count } = await query.range(from, to);
           if (error) throw error;
+
           setFetchedVoters(data || []);
           setTotalCount(count || 0);
         }
@@ -474,11 +496,13 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
         lastName: isMarathi ? (row.applicant_full_name || '').split(' ').pop() : (row.applicant_full_name_l1 || '').split(' ').pop(),
         srNo: row.slnoinpart || '',
         age: row.age ?? undefined,
-        gender: row.gender ?? '',
+        gender: isMarathi
+          ? (row.gender === 'F' ? 'स्त्री' : row.gender === 'M' ? 'पु' : row.gender)
+          : (row.gender === 'F' ? 'Female' : row.gender === 'M' ? 'Male' : row.gender),
         mobile: row.mobile_number || '',
         address: isMarathi
-          ? (row.v_address_l1 || row.v_address || row.booth_address_l1 || row.booth_address || '')
-          : (row.v_address || row.v_address_l1 || row.booth_address || row.booth_address_l1 || ''),
+          ? (row.v_address || row.booth_address || row.v_address_l1 || row.booth_address_l1 || '')
+          : (row.v_address_l1 || row.booth_address_l1 || row.v_address || row.booth_address || ''),
         boothNo: row.part_no || '',
         cardNo: row.epic_number || '',
         caste: row.caste || '',
@@ -1397,7 +1421,9 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       </div>
 
       {/* Results - Scrollable */}
-      <div className="p-4 flex-1 overflow-y-auto">
+      <div
+        className="p-4 flex-1 overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="bg-primary/10 text-primary">
@@ -1516,12 +1542,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                       <div className="flex-1">
                         <div className="flex items-start justify-between mb-2">
                           <div>
-                            <h3 className="font-semibold text-foreground">{voter.name}</h3>
-                            <div className="text-sm text-muted-foreground">
-                              {voterData?.ac_no || ''} / {voterData?.part_no || ''} / {voterData?.new_sr_no || ''}
+                            <h3 className="font-bold text-lg text-foreground">{voter.name}</h3>
+                            <div className="text-base font-bold text-foreground">
+                              {language === 'mr' ? 'अनुक्रमांक' : 'Serial No'} : {voterData?.slnoinpart || ''}
                             </div>
-                            <div className="text-sm text-muted-foreground">
-                              {voter.gender || ''} / {voterData?.slnoinpart || ''}
+                            <div className="text-base font-bold text-foreground">
+                              {voter.gender || ''} / {voter.age || ''}
                             </div>
                           </div>
                           {isEditMode && searchType === 'family-voters' ? (
@@ -1538,20 +1564,23 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                         </div>
 
                         <div className="space-y-1 text-sm">
-                          <div className="text-muted-foreground">
-                            <span className="font-medium text-foreground">{t('voter.address')}: </span>
+                          <div className="text-foreground font-bold">
+                            <span className="font-bold">{t('voter.address')}: </span>
                             <span>{voter.address}</span>
                           </div>
-                          <div className="text-muted-foreground">
-                            <span className="font-medium text-foreground">{t('voter.houseNo')}: </span>
+                          <div className="text-foreground font-bold">
+                            <span className="font-bold">{t('voter.houseNo')}: </span>
                             <span>{voter.house_number}</span>
                           </div>
-                          <div className="text-muted-foreground">
-                            <span className="font-medium text-foreground">{t('voter.mobile')}: </span>
+                          <div className="text-foreground font-bold">
+                            {voterData?.ac_no || ''} / {voterData?.part_no || ''} / {voterData?.new_sr_no || ''}
+                          </div>
+                          <div className="text-foreground font-bold">
+                            <span className="font-bold">{t('voter.mobile')}: </span>
                             <span>{voter.mobile || ''}</span>
                           </div>
-                          <div className="text-muted-foreground">
-                            <span className="font-medium text-foreground">{t('voter.cardNo')}: </span>
+                          <div className="text-foreground font-bold">
+                            <span className="font-bold">{t('voter.cardNo')}: </span>
                             <span>{voter.cardNo}</span>
                           </div>
                           {searchType === 'family-voters' && (voterData?.relation_full_name || voterData?.relation_full_name_l1) && (
@@ -1573,7 +1602,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           )}
         </div>
 
-        {!propVoters && (searchType !== 'alphabetical' && searchType !== 'name' && searchType !== 'duplicate') && (
+        {!propVoters && (searchType !== 'alphabetical' && searchType !== 'duplicate') && (
           <div className="mt-4 flex items-center justify-between">
             <div className="text-sm text-muted-foreground">
               {totalCount > 0 && (
@@ -1601,7 +1630,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
         )}
 
         {/* Show message for alphabetical and name search types (all data shown) */}
-        {!propVoters && (searchType === 'alphabetical' || searchType === 'name') && (
+        {!propVoters && (searchType === 'alphabetical') && (
           <div className="mt-4 text-center">
             <div className="text-sm text-muted-foreground">
               Showing all {filteredVoters.length} candidates organized alphabetically
