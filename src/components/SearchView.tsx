@@ -4,9 +4,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-  ArrowLeft, Search, Filter, Download, MapPin, Phone, CheckCircle, Calendar, User, Building, FileText, Upload, Users, QrCode, ThumbsUp, Share2, Mic
+  ArrowLeft, Search, Filter, Download, MapPin, Phone, CheckCircle, Calendar, User, Building, FileText, Upload, Users, QrCode, ThumbsUp, Share2, Mic, UserPlus
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
@@ -98,9 +99,11 @@ interface SearchViewProps {
   onAddMember?: () => void;
   onFamilyChange?: (updatedVoters: any[]) => void;
   onDeleteMembers?: (voterIds: string[]) => void;
+  onSpecialVoterAdd?: (voter: any) => void;
+  onAssignPartyWorker?: (voter: any) => void;
 }
 
-const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange, onDeleteMembers }: SearchViewProps) => {
+const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange, onDeleteMembers, onSpecialVoterAdd, onAssignPartyWorker }: SearchViewProps) => {
   const { t, language } = useLanguage();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBooth, setSelectedBooth] = useState('all');
@@ -173,6 +176,8 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   }, [searchType]);
 
   const getSearchTitle = (type: string) => {
+    if (type === 'assign-party-worker') return 'Assign Voter to Party Worker';
+    if (type === 'special-voter-selection') return 'Add Special Voter';
     return t(`reports.${type}`) || 'Search Results';
   };
 
@@ -227,7 +232,9 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
             }
           }
           if (filters.lastName) query = query.or(`applicant_full_name.ilike.%${filters.lastName}%,applicant_full_name_l1.ilike.%${filters.lastName}%`);
-          if (filters.firstName) query = query.or(`applicant_full_name.ilike.%${filters.firstName}%,applicant_full_name_l1.ilike.%${filters.firstName}%`);
+          if (filters.firstName) {
+            query = query.or(`applicant_full_name.ilike.${filters.firstName} %,applicant_full_name.ilike.${filters.firstName},applicant_full_name_l1.ilike.${filters.firstName} %,applicant_full_name_l1.ilike.${filters.firstName}`);
+          }
           if (filters.middleName) query = query.or(`applicant_full_name.ilike.%${filters.middleName}%,applicant_full_name_l1.ilike.%${filters.middleName}%`);
           if (filters.cardNo) query = query.ilike('epic_number', `%${filters.cardNo}%`);
           if (filters.boothNo) query = query.ilike('part_no', `%${filters.boothNo}%`);
@@ -323,84 +330,20 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       const fetchDuplicates = async () => {
         setLoading(true);
         try {
-          // Fetch ALL voters from database (not just 1000)
-          // First get the total count
-          const { count } = await supabase
-            .from('voters')
-            .select('*', { count: 'exact', head: true });
+          console.log('Fetching duplicate voters using RPC...');
+          // @ts-ignore
+          // Fetch up to 10,000 duplicates (Supabase default is 1000)
+          const { data, error } = await supabase.rpc('get_duplicate_voters').range(0, 10000);
 
-          console.log('Total voters in database:', count);
+          if (error) throw error;
 
-          // Fetch all voters in batches if needed
-          const allVoters: any[] = [];
-          const batchSize = 1000;
-          let offset = 0;
+          console.log('Duplicate Search: Fetched total voters:', ((data as any[]) || []).length);
+          setFetchedVoters(data || []);
+          setTotalCount(((data as any[]) || []).length);
 
-          while (offset < (count || 0)) {
-            const { data, error } = await supabase
-              .from('voters')
-              .select('id, applicant_full_name, applicant_full_name_l1, *')
-              .range(offset, offset + batchSize - 1);
-
-            if (error) throw error;
-            if (data) allVoters.push(...data);
-
-            offset += batchSize;
-            console.log(`Fetched ${allVoters.length} of ${count} voters...`);
+          if (!data || (data as any[]).length === 0) {
+            console.log('No duplicates found.');
           }
-
-          console.log('Fetched all voters for duplicate check:', allVoters.length);
-
-          // Group by normalized full name
-          const nameGroups = new Map<string, any[]>();
-
-          allVoters.forEach(row => {
-            const normalizeName = (name: string) => {
-              return name.toLowerCase()
-                .replace(/\s+/g, ' ')
-                .trim();
-            };
-
-            // Get the primary full name (prefer English, fallback to Marathi)
-            let primaryName = '';
-            if (row.applicant_full_name) {
-              primaryName = normalizeName(row.applicant_full_name);
-            } else if (row.applicant_full_name_l1) {
-              primaryName = normalizeName(row.applicant_full_name_l1);
-            } else {
-              primaryName = 'Unknown';
-            }
-
-            if (primaryName && primaryName.length > 3) {
-              const group = nameGroups.get(primaryName) || [];
-              group.push(row);
-              nameGroups.set(primaryName, group);
-            }
-          });
-
-          console.log('Total unique names:', nameGroups.size);
-
-          // Find duplicates (groups with more than 1 voter)
-          const duplicateGroups = Array.from(nameGroups.entries())
-            .filter(([_, group]) => group.length > 1)
-            .sort((a, b) => b[1].length - a[1].length);
-
-          console.log('Found duplicate groups:', duplicateGroups.length);
-
-          if (duplicateGroups.length > 0) {
-            console.log('Top 10 duplicates:', duplicateGroups.slice(0, 10).map(([name, group]) => ({
-              name,
-              count: group.length
-            })));
-          } else {
-            console.log('No duplicates found. All voters have unique names.');
-          }
-
-          // Flatten to get all duplicate voters
-          const duplicateVoters = duplicateGroups.flatMap(([_, group]) => group);
-
-          setFetchedVoters(duplicateVoters);
-          setTotalCount(duplicateVoters.length);
         } catch (err) {
           console.error('Error fetching duplicates:', err);
           toast({ title: 'Error', description: 'Failed to find duplicate voters', variant: 'destructive' });
@@ -417,38 +360,65 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   }, [searchType, propVoters]);
 
 
-  // Fetch all unique AC numbers (part_no) from database - same approach as BoothWiseView
+
+  // Fetch all unique AC numbers (part_no) from database - OPTIMIZED VERSION
   useEffect(() => {
     const fetchAllAcNumbers = async () => {
       try {
-        // Fetch all unique part_no values - same approach as BoothWiseView
-        const allVoters = [];
-        const pageSize = 2000; // Same page size as BoothWiseView
-        let page = 0;
-        let hasMore = true;
+        // Check cache first
+        const cacheKey = 'all-ac-numbers';
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const { data: cachedData, timestamp } = JSON.parse(cached);
+          const age = Date.now() - timestamp;
+          // Cache for 30 minutes
+          if (age < 1800000) {
+            setAllAcNumbers(cachedData);
+            return;
+          }
+        }
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        // Use RPC function to get distinct part numbers efficiently
+        const { data, error } = await supabase.rpc('get_distinct_part_numbers');
+
+        if (error) {
+          console.error('Error fetching AC numbers via RPC:', error);
+          // Fallback: Try direct query with distinct
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
             .select('part_no')
             .not('part_no', 'is', null)
             .neq('part_no', '')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .limit(1000); // Limit to prevent excessive data
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            allVoters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          // Extract unique values
+          const uniqueAcNumbers = Array.from(new Set(
+            (fallbackData || []).map((v: any) => v.part_no).filter(Boolean)
+          )).sort((a: string, b: string) => {
+            const numA = parseInt(a);
+            const numB = parseInt(b);
+            if (!isNaN(numA) && !isNaN(numB)) {
+              return numA - numB;
+            }
+            return a.localeCompare(b);
+          });
+
+          setAllAcNumbers(uniqueAcNumbers as string[]);
+          // Cache the result
+          sessionStorage.setItem(cacheKey, JSON.stringify({
+            data: uniqueAcNumbers,
+            timestamp: Date.now()
+          }));
+          return;
         }
 
-        // Extract unique part_no values and sort them - same logic as BoothWiseView
-        const uniqueAcNumbers = Array.from(new Set(allVoters.map((v: any) => v.part_no).filter(Boolean)))
+        // Process RPC results
+        const uniqueAcNumbers = (data || [])
+          .map((row: any) => row.part_no)
+          .filter(Boolean)
           .sort((a: string, b: string) => {
-            // Sort numerically if possible, otherwise alphabetically
             const numA = parseInt(a);
             const numB = parseInt(b);
             if (!isNaN(numA) && !isNaN(numB)) {
@@ -458,6 +428,12 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           });
 
         setAllAcNumbers(uniqueAcNumbers as string[]);
+
+        // Cache the result
+        sessionStorage.setItem(cacheKey, JSON.stringify({
+          data: uniqueAcNumbers,
+          timestamp: Date.now()
+        }));
       } catch (err) {
         console.error('Error fetching AC numbers:', err);
       }
@@ -494,7 +470,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           : (row.applicant_full_name_l1 || row.applicant_full_name || 'Unknown'),
         firstName: isMarathi ? (row.applicant_full_name || '').split(' ')[0] : (row.applicant_full_name_l1 || '').split(' ')[0],
         lastName: isMarathi ? (row.applicant_full_name || '').split(' ').pop() : (row.applicant_full_name_l1 || '').split(' ').pop(),
-        srNo: row.slnoinpart || '',
+        srNo: (row.slnoinpart || '').toString(),
         age: row.age ?? undefined,
         gender: isMarathi
           ? (row.gender === 'F' ? 'स्त्री' : row.gender === 'M' ? 'पु' : row.gender)
@@ -503,7 +479,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
         address: isMarathi
           ? (row.v_address || row.booth_address || row.v_address_l1 || row.booth_address_l1 || '')
           : (row.v_address_l1 || row.booth_address_l1 || row.v_address || row.booth_address || ''),
-        boothNo: row.part_no || '',
+        boothNo: (row.part_no || '').toString(),
         cardNo: row.epic_number || '',
         caste: row.caste || '',
         profession: row.profession || '',
@@ -516,6 +492,15 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
         favor_status: row.favor_status || '',
         survey_status: row.survey_status || '',
         house_number: row.house_number || '',
+        // Hidden fields for search
+        nameEn: row.applicant_full_name_l1 || '',
+        nameMr: row.applicant_full_name || '',
+        firstNameEn: (row.applicant_full_name_l1 || '').trim().split(' ')[0],
+        lastNameEn: (row.applicant_full_name_l1 || '').trim().split(' ').pop(),
+        firstNameMr: (row.applicant_full_name || '').trim().split(' ')[0],
+        lastNameMr: (row.applicant_full_name || '').trim().split(' ').pop(),
+        addressEn: row.v_address_l1 || '',
+        addressMr: row.v_address || '',
       };
     });
   }, [fetchedVoters, language]);
@@ -564,29 +549,45 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
     const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
 
-    if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage'].includes(searchType)) {
+    if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'assign-party-worker', 'special-voter-selection', 'voting-pending'].includes(searchType)) {
       if (term) {
         const st = term.toLowerCase();
         filtered = filtered.filter(voter =>
           (voter.name || '').toLowerCase().includes(st) ||
+          (voter.nameEn || '').toLowerCase().includes(st) ||
+          (voter.nameMr || '').toLowerCase().includes(st) ||
           (voter.cardNo || '').toLowerCase().includes(st) ||
           (voter.address || '').toLowerCase().includes(st) ||
+          (voter.addressEn || '').toLowerCase().includes(st) ||
+          (voter.addressMr || '').toLowerCase().includes(st) ||
           (voter.boothNo || '').toLowerCase().includes(st) ||
           (voter.mobile || '').includes(term)
         );
       }
       if (lastName) {
         const ln = lastName.toLowerCase();
-        filtered = filtered.filter(voter => (voter.lastName || '').toLowerCase().includes(ln));
+        filtered = filtered.filter(voter =>
+          (voter.lastName || '').toLowerCase().includes(ln) ||
+          (voter.lastNameEn || '').toLowerCase().includes(ln) ||
+          (voter.lastNameMr || '').toLowerCase().includes(ln)
+        );
       }
       if (firstName) {
         const fn = firstName.toLowerCase();
-        filtered = filtered.filter(voter => (voter.firstName || '').toLowerCase().includes(fn));
+        filtered = filtered.filter(voter =>
+          (voter.firstName || '').toLowerCase() === fn ||
+          (voter.firstNameEn || '').toLowerCase() === fn ||
+          (voter.firstNameMr || '').toLowerCase() === fn
+        );
       }
       if (middleName) {
         // Middle name is not a separate field, so we search within the full name
         const mn = middleName.toLowerCase();
-        filtered = filtered.filter(voter => (voter.name || '').toLowerCase().includes(mn));
+        filtered = filtered.filter(voter =>
+          (voter.name || '').toLowerCase().includes(mn) ||
+          (voter.nameEn || '').toLowerCase().includes(mn) ||
+          (voter.nameMr || '').toLowerCase().includes(mn)
+        );
       }
       if (cardNo) {
         filtered = filtered.filter(voter => (voter.cardNo || '').toLowerCase().includes(cardNo.toLowerCase()));
@@ -625,9 +626,13 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       const st = term.toLowerCase();
       filtered = filtered.filter(voter =>
         (voter.name || '').toLowerCase().includes(st) ||
+        (voter.nameEn || '').toLowerCase().includes(st) ||
+        (voter.nameMr || '').toLowerCase().includes(st) ||
         (voter.mobile || '').includes(term) ||
         (voter.cardNo || '').toLowerCase().includes(st) ||
         (voter.address || '').toLowerCase().includes(st) ||
+        (voter.addressEn || '').toLowerCase().includes(st) ||
+        (voter.addressMr || '').toLowerCase().includes(st) ||
         (voter.boothNo || '').toLowerCase().includes(st)
       );
     }
@@ -1593,6 +1598,31 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                             <div className="text-xs text-muted-foreground">Loading details…</div>
                           )}
                         </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-primary hover:text-primary-dark hover:bg-primary/10"
+                          onClick={() => {
+                            if (searchType === 'special-voter-selection' && onSpecialVoterAdd) {
+                              onSpecialVoterAdd(voter);
+                            } else if (searchType === 'assign-party-worker' && onAssignPartyWorker) {
+                              onAssignPartyWorker(voter);
+                            } else if (onVoterSelect) {
+                              onVoterSelect(voter);
+                            } else {
+                              // Default behavior if no handler
+                            }
+                          }}
+                        >
+                          {searchType === 'special-voter-selection' || searchType === 'assign-party-worker' ? (
+                            <>
+                              <UserPlus className="w-4 h-4 mr-1" />
+                              {searchType === 'assign-party-worker' ? 'Assign' : 'Add'}
+                            </>
+                          ) : (
+                            'View Details'
+                          )}
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -1638,7 +1668,26 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           </div>
         )}
 
-        {filteredVoters.length === 0 && (
+
+        {loading && filteredVoters.length === 0 && (
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Card key={`skeleton-${index}`} className="card-elevated p-4 border-border">
+                <div className="flex items-start gap-4">
+                  <Skeleton className="w-16 h-20 rounded-lg" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-6 w-48" />
+                    <Skeleton className="h-4 w-full max-w-md" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                  <Skeleton className="h-10 w-24" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {!loading && filteredVoters.length === 0 && (
           <div className="text-center py-12">
             <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-foreground mb-2">{t('search.noResults')}</h3>

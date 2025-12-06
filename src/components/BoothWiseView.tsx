@@ -54,6 +54,8 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
               ac_no: voter.ac_no,
               part_no: voter.part_no,
               address: voter.booth_address || voter.booth_address_l1 || '',
+              addressEn: voter.booth_address_l1 || '',
+              addressMr: voter.booth_address || '',
               count: 0
             };
           }
@@ -71,10 +73,13 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
     fetchBooths();
   }, []);
 
-  const filteredBooths = booths.filter(booth =>
-    booth.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    booth.id.includes(searchTerm)
-  );
+  const filteredBooths = booths.filter(booth => {
+    const term = searchTerm.toLowerCase();
+    return booth.address.toLowerCase().includes(term) ||
+      (booth.addressEn && booth.addressEn.toLowerCase().includes(term)) ||
+      (booth.addressMr && booth.addressMr.toLowerCase().includes(term)) ||
+      booth.id.includes(searchTerm);
+  });
 
   const handleBoothClick = async (booth: any) => {
     try {

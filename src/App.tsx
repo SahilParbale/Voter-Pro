@@ -43,7 +43,20 @@ const FamilySlipView = lazy(() => import("@/components/FamilySlipView"));
 const FamilyVotingListView = lazy(() => import("@/components/FamilyVotingListView"));
 const FamilyMemberSlipView = lazy(() => import("@/components/FamilyMemberSlipView"));
 const BoothManagementView = lazy(() => import("@/components/BoothManagementView"));
-const CasteAllocationView = lazy(() => import('./components/CasteAllocationView 4'));
+const DuplicateVotersView = lazy(() => import("@/components/DuplicateVotersView"));
+const SpecialVotersView = lazy(() => import("@/components/SpecialVotersView"));
+const PartyWorkerListView = lazy(() => import("@/components/PartyWorkerListView"));
+const PartyWorkerDetailView = lazy(() => import("@/components/PartyWorkerDetailView"));
+const CasteAllocationView = lazy(() => import('./components/CasteAllocationView'));
+const FavourAllocationView = lazy(() => import('./components/FavourAllocationView'));
+const CasteFavourAllocationView = lazy(() => import('./components/CasteFavourAllocationView'));
+const VoteCompletionStatsView = lazy(() => import('./components/VoteCompletionStatsView'));
+
+// ... (inside App component)
+
+// ... (inside AppContent)
+
+
 const EducationAllocationView = lazy(() => import('./components/EducationAllocationView'));
 const ProfessionAllocationView = lazy(() => import('./components/ProfessionAllocationView'));
 const ElectionManagementView = lazy(() => import('./components/ElectionManagementView'));
@@ -80,6 +93,7 @@ const AppContent = () => {
 
   const [selectedSearch, setSelectedSearch] = useState<string>('');
   const [selectedVotersForSurvey, setSelectedVotersForSurvey] = useState<any[]>([]);
+  const [selectedPartyWorker, setSelectedPartyWorker] = useState<any>(null);
   const [contextualVoters, setContextualVoters] = useState<any[] | null>(null);
   const [isAddMemberMode, setIsAddMemberMode] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -182,6 +196,7 @@ const AppContent = () => {
   };
 
   const handleSearchSelect = (searchType: string) => {
+    console.log(searchType);
     if (searchType === 'lastname') {
       navigate('lastnamewise');
       return;
@@ -234,6 +249,29 @@ const AppContent = () => {
       navigate('familyVotingList');
       return;
     }
+    if (searchType === 'duplicate-voters-list') {
+      navigate('duplicateVotersList');
+      return;
+    }
+    if (searchType === 'special-voters-list') {
+      navigate('specialVotersList');
+      return;
+    }
+    if (searchType === 'special-voter-selection') {
+      setSelectedSearch(searchType);
+      navigate('search');
+      return;
+    }
+    if (searchType === 'party-worker-list') {
+      navigate('partyWorkerList');
+      return;
+    }
+    if (searchType === 'assign-party-worker') {
+      setSelectedSearch(searchType);
+      navigate('search');
+      return;
+    }
+
     if (searchType === 'familymemberslip') {
       navigate('familymemberslip');
       return;
@@ -275,10 +313,29 @@ const AppContent = () => {
     if (searchType === 'favour') {
       navigate('search');
       setSelectedSearch(searchType);
+      return;
+    }
+    if (searchType === 'favourallocation') {
+      navigate('favourallocation');
+      return;
+    }
+    if (searchType === 'caste-favour') {
+      navigate('caste-favour-allocation');
+      return;
+    }
+    if (searchType === 'search-favour') {
+      setSelectedSearch('favour');
+      navigate('search');
+      return;
+    }
+    if (searchType === 'vote-completion-stats') {
+      navigate('vote-completion-stats');
+      return;
     }
     if (searchType === 'name-wise-selection') {
       navigate('search');
       setSelectedSearch(searchType);
+      return;
     }
     setSelectedSearch(searchType);
     navigate('search');
@@ -355,6 +412,53 @@ const AppContent = () => {
                 handleViewSelect('userDetail', voters);
               }
             }}
+            onSpecialVoterAdd={async (voter) => {
+              try {
+                const { error } = await supabase
+                  .from('voters')
+                  .update({ is_special: true } as any)
+                  .eq('id', voter.id);
+
+                if (error) throw error;
+
+                toast({
+                  title: "Success",
+                  description: "Voter added to special list",
+                });
+                goBack(); // Go back to Special Voters List
+              } catch (err) {
+                console.error('Error adding special voter:', err);
+                toast({
+                  title: "Error",
+                  description: "Failed to add voter",
+                  variant: "destructive"
+                });
+              }
+            }}
+            onAssignPartyWorker={async (voter) => {
+              if (!selectedPartyWorker) return;
+              try {
+                const { error } = await supabase
+                  .from('voters')
+                  .update({ party_worker: selectedPartyWorker.name } as any)
+                  .eq('id', voter.id);
+
+                if (error) throw error;
+
+                toast({
+                  title: "Success",
+                  description: `Voter assigned to ${selectedPartyWorker.name}`,
+                });
+                goBack(); // Go back to Party Worker Detail
+              } catch (err) {
+                console.error('Error assigning voter:', err);
+                toast({
+                  title: "Error",
+                  description: "Failed to assign voter",
+                  variant: "destructive"
+                });
+              }
+            }}
             onAddMember={() => setIsAddMemberMode(true)}
             onFamilyChange={(updatedVoters) => setContextualVoters(updatedVoters)}
             onDeleteMembers={handleDeleteMembersFromFamily}
@@ -408,7 +512,8 @@ const AppContent = () => {
         {currentView === 'castewise' && (
           <CasteWiseView
             onBack={handleBackToReports}
-            onCasteSelect={(_caste, voters) => {
+            onCasteSelect={(caste, voters) => {
+              // Always pass the voters (can be empty for large categories)
               setContextualVoters(voters);
               setSelectedSearch('caste-voters');
               navigate('search');
@@ -532,6 +637,47 @@ const AppContent = () => {
           />
         )}
 
+        {currentView === 'duplicateVotersList' && (
+          <DuplicateVotersView
+            onBack={() => goBack()}
+            onViewVotingComplete={() => {
+              setSelectedSearch('voting-complete');
+              navigate('search');
+            }}
+          />
+        )}
+
+        {currentView === 'specialVotersList' && (
+          <SpecialVotersView
+            onBack={() => goBack()}
+            onAddVoter={() => {
+              setSelectedSearch('special-voter-selection');
+              navigate('search');
+            }}
+          />
+        )}
+
+        {currentView === 'partyWorkerList' && (
+          <PartyWorkerListView
+            onBack={() => goBack()}
+            onSelectWorker={(worker) => {
+              setSelectedPartyWorker(worker);
+              navigate('partyWorkerDetail');
+            }}
+          />
+        )}
+
+        {currentView === 'partyWorkerDetail' && selectedPartyWorker && (
+          <PartyWorkerDetailView
+            worker={selectedPartyWorker}
+            onBack={() => goBack()}
+            onAddVoter={() => {
+              setSelectedSearch('assign-party-worker');
+              navigate('search');
+            }}
+          />
+        )}
+
         {currentView === 'electionMgt' && (
           <ElectionManagementView
             onBack={handleBackToDashboard}
@@ -539,9 +685,29 @@ const AppContent = () => {
           />
         )}
 
+        {currentView === 'favourallocation' && (
+          <FavourAllocationView
+            onBack={() => goBack()}
+            onSelect={(option) => handleSearchSelect(option)}
+          />
+        )}
+
+        {currentView === 'caste-favour-allocation' && (
+          <CasteFavourAllocationView
+            onBack={() => goBack()}
+          />
+        )}
+
         {currentView === 'prabhagProblems' && (
           <PrabhagProblemsView
             onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'vote-completion-stats' && (
+          <VoteCompletionStatsView
+            onBack={() => goBack()}
+            onSelect={(route) => handleSearchSelect(route)}
           />
         )}
 

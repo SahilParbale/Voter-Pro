@@ -40,13 +40,13 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
   };
 
   useEffect(() => {
-    const fetchVoters = async () => {
+    const fetchSocieties = async () => {
       const cacheKey = 'societies-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
         setSocieties(cached.societies);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -57,49 +57,65 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
         setLoading(true);
         setInitialLoad(true);
 
-        const voters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        const { data, error } = await supabase.rpc('get_society_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('society, part_no')
+            .not('society', 'is', null)
+            .neq('society', '')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            voters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          const societyGroups: { [key: string]: { society: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const society = (voter.society || '').trim();
+            const societyKey = society || 'Others';
+            const key = societyKey.toLowerCase();
+            if (!societyGroups[key]) {
+              societyGroups[key] = { society: societyKey, count: 0 };
+            }
+            societyGroups[key].count++;
+          });
+
+          const sortedSocieties = Object.values(societyGroups).sort((a, b) => b.count - a.count);
+          setSocieties(sortedSocieties);
+          setAllVoters(fallbackData || []);
+          setCachedData(cacheKey, { societies: sortedSocieties, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(voters);
 
-        const uniqueAcNumbers = extractAcNumbers(voters);
-        setAcNumbers(uniqueAcNumbers);
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
+        setAcNumbers(uniqueAcNumbers as string[]);
 
-        const societyGroups: { [key: string]: { society: string; count: number } } = {};
-        voters.forEach((voter: any) => {
-          const society = (voter.society || '').trim();
-          const societyKey = society || 'Others';
+        const societyGroups: { [key: string]: any } = {};
+        (data || []).forEach((row: any) => {
+          const societyKey = row.society || 'Others';
           const key = societyKey.toLowerCase();
-
           if (!societyGroups[key]) {
-            societyGroups[key] = { society: societyKey, count: 0 };
+            societyGroups[key] = { society: societyKey, count: 0, partNos: new Set() };
           }
-          societyGroups[key].count++;
+          societyGroups[key].count += Number(row.voter_count || 1);
+          if (row.part_no) societyGroups[key].partNos.add(row.part_no);
         });
 
-        const sortedSocieties = Object.values(societyGroups).sort((a, b) => b.count - a.count);
+        const sortedSocieties = Object.values(societyGroups)
+          .map(s => ({ ...s, partNos: Array.from(s.partNos) }))
+          .sort((a: any, b: any) => b.count - a.count);
         setSocieties(sortedSocieties);
 
-        setCachedData(cacheKey, { societies: sortedSocieties, allVoters: voters });
+        const minimalVoters = (data || []).map((row: any) => ({ society: row.society, part_no: row.part_no }));
+        setAllVoters(minimalVoters);
+        setCachedData(cacheKey, { societies: sortedSocieties, allVoters: minimalVoters });
       } catch (err) {
-        console.error('Failed to fetch voters for society grouping:', err);
+        console.error('Failed to fetch societies:', err);
         toast({ title: 'Error', description: 'Could not load society data.', variant: 'destructive' });
       } finally {
         setLoading(false);
@@ -107,7 +123,7 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
       }
     };
 
-    fetchVoters();
+    fetchSocieties();
   }, []);
 
   const filteredSocieties = useMemo(() => {

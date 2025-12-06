@@ -40,13 +40,13 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
   };
 
   useEffect(() => {
-    const fetchVoters = async () => {
+    const fetchCastes = async () => {
       const cacheKey = 'castes-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
         setCastes(cached.castes);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -57,49 +57,79 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
         setLoading(true);
         setInitialLoad(true);
 
-        const voters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // Use optimized RPC function
+        const { data, error } = await supabase.rpc('get_caste_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          // Fallback: limited direct query
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('caste, part_no')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            voters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          // Process fallback data
+          const casteGroups: { [key: string]: { caste: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const caste = (voter.caste || '').trim();
+            const casteKey = caste || 'Others';
+            const key = casteKey.toLowerCase();
+            if (!casteGroups[key]) {
+              casteGroups[key] = { caste: casteKey, count: 0 };
+            }
+            casteGroups[key].count++;
+          });
+
+          const sortedCastes = Object.values(casteGroups).sort((a, b) => b.count - a.count);
+          setCastes(sortedCastes);
+          setAllVoters(fallbackData || []);
+          const uniqueAcNumbers = extractAcNumbers(fallbackData || []);
+          setAcNumbers(uniqueAcNumbers);
+          setCachedData(cacheKey, { castes: sortedCastes, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(voters);
 
-        const uniqueAcNumbers = extractAcNumbers(voters);
-        setAcNumbers(uniqueAcNumbers);
+        // Process RPC data
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
 
-        const casteGroups: { [key: string]: { caste: string; count: number } } = {};
-        voters.forEach((voter: any) => {
-          const caste = (voter.caste || '').trim();
-          const casteKey = caste || 'Others';
+        setAcNumbers(uniqueAcNumbers as string[]);
+
+        // Group by caste
+        const casteGroups: { [key: string]: { caste: string; count: number; partNos: Set<string> } } = {};
+        (data || []).forEach((row: any) => {
+          const casteKey = row.caste || 'Others';
           const key = casteKey.toLowerCase();
 
           if (!casteGroups[key]) {
-            casteGroups[key] = { caste: casteKey, count: 0 };
+            casteGroups[key] = { caste: casteKey, count: 0, partNos: new Set() };
           }
-          casteGroups[key].count++;
+          casteGroups[key].count += Number(row.voter_count || 1);
+          if (row.part_no) {
+            casteGroups[key].partNos.add(row.part_no);
+          }
         });
 
-        const sortedCastes = Object.values(casteGroups).sort((a, b) => b.count - a.count);
+        const sortedCastes = Object.values(casteGroups)
+          .map(c => ({ ...c, partNos: Array.from(c.partNos) }))
+          .sort((a, b) => b.count - a.count);
         setCastes(sortedCastes);
 
-        setCachedData(cacheKey, { castes: sortedCastes, allVoters: voters });
+        // Store minimal data for filtering (no need to store all voters)
+        const minimalVoters = (data || []).map((row: any) => ({
+          caste: row.caste,
+          part_no: row.part_no
+        }));
+        setAllVoters(minimalVoters);
+
+        setCachedData(cacheKey, { castes: sortedCastes, allVoters: minimalVoters });
       } catch (err) {
-        console.error('Failed to fetch voters for caste grouping:', err);
+        console.error('Failed to fetch castes:', err);
         toast({ title: 'Error', description: 'Could not load caste data.', variant: 'destructive' });
       } finally {
         setLoading(false);
@@ -107,7 +137,7 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
       }
     };
 
-    fetchVoters();
+    fetchCastes();
   }, []);
 
   const filteredCastes = useMemo(() => {
@@ -129,15 +159,74 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
 
 
 
-  const handleCasteClick = (casteData: { caste: string }) => {
-    const votersForCaste = allVoters.filter(voter => {
-      const vCaste = (voter.caste || '').trim();
-      if (casteData.caste === 'Others') {
-        return !vCaste;
+  const handleCasteClick = async (casteData: { caste: string; count: number }) => {
+    try {
+      setLoading(true);
+
+      // For large categories (>10000), show a message instead of loading all voters
+      if (casteData.count > 10000) {
+        console.log(`Large caste category (${casteData.count} voters) - too many to display at once`);
+        toast({
+          title: 'Large Category',
+          description: `This category has ${casteData.count.toLocaleString()} voters. Please use the Search page with Caste filter instead.`,
+          variant: 'default'
+        });
+        setLoading(false);
+        return;
       }
-      return vCaste.toLowerCase() === casteData.caste.toLowerCase();
-    });
-    onCasteSelect(casteData.caste, votersForCaste);
+
+      // For smaller categories, fetch all voters using pagination
+      const allVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        let query;
+
+        if (casteData.caste === 'Others' || casteData.caste === 'Unknown') {
+          // For 'Others', query for NULL or empty caste
+          query = supabase
+            .from('voters')
+            .select('*')
+            .or('caste.is.null,caste.eq.""')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        } else {
+          // For specific caste, exact match
+          query = supabase
+            .from('voters')
+            .select('*')
+            .eq('caste', casteData.caste)
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        }
+
+        const { data, error } = await query;
+
+        if (error) {
+          console.error('Error fetching voters for caste:', error);
+          throw error;
+        }
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+
+          if (data.length < pageSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      console.log(`Found ${allVoters.length} voters for caste: ${casteData.caste}`);
+      onCasteSelect(casteData.caste, allVoters);
+    } catch (err) {
+      console.error('Failed to fetch voters for caste:', err);
+      onCasteSelect(casteData.caste, []);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

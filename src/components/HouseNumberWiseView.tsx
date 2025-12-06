@@ -38,15 +38,40 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
     }
   };
 
+  const [visibleCount, setVisibleCount] = useState(50);
+
+  // Helper to fetch all data with pagination to bypass limits
+  const fetchAllWithPagination = async (queryBuilder: any, pageSize = 10000) => {
+    let allData: any[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      const { data, error } = await queryBuilder
+        .range(page * pageSize, (page + 1) * pageSize - 1);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
+        if (data.length < pageSize) {
+          hasMore = false;
+        } else {
+          page++;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+    return allData;
+  };
+
   useEffect(() => {
     const fetchHouseNumbers = async () => {
-      const cacheKey = 'houseNumbers-list';
+      const cacheKey = 'houseNumbers-list-rpc';
       const cached = getCachedData(cacheKey);
       if (cached) {
-        setHouseNumbers(cached.houseNumbers);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
-        setAcNumbers(uniqueAcNumbers);
+        setHouseNumbers(cached);
         setLoading(false);
         setInitialLoad(false);
         return;
@@ -56,62 +81,20 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
         setLoading(true);
         setInitialLoad(true);
 
-        const fetchedVoters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // Use pagination helper for RPC call
+        const query = (supabase as any).rpc('get_house_number_counts');
+        const data = await fetchAllWithPagination(query, 50000); // Fetch in large chunks for speed
 
-        while (hasMore) {
-          const { data, error } = await supabase
-            .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+        // Transform data to match expected structure
+        const formattedData = data.map((item: any) => ({
+          id: item.house_number,
+          houseNumber: item.house_number,
+          address: item.house_number === 'Others' ? 'Voters without house numbers' : '',
+          count: item.count
+        }));
 
-          if (error) throw error;
-
-          if (data && data.length > 0) {
-            fetchedVoters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
-        }
-
-        setAllVoters(fetchedVoters);
-
-        const uniqueAcNumbers = extractAcNumbers(fetchedVoters);
-        setAcNumbers(uniqueAcNumbers);
-
-        const houseNumberGroups: { [key: string]: { id: string; houseNumber: string; address: string; count: number } } = {};
-        fetchedVoters.forEach((voter: any) => {
-          const houseNumber = voter.house_number || '';
-          const address = voter.v_address || voter.v_address_l1 || '';
-
-          if (houseNumber && houseNumber.trim()) {
-            const key = houseNumber.toLowerCase().trim();
-
-            if (!houseNumberGroups[key]) {
-              houseNumberGroups[key] = { id: houseNumber, houseNumber: houseNumber, address: address, count: 0 };
-            }
-            houseNumberGroups[key].count++;
-          } else {
-            const othersKey = 'others';
-            if (!houseNumberGroups[othersKey]) {
-              houseNumberGroups[othersKey] = { id: 'Others', houseNumber: 'Others', address: 'Voters without house numbers', count: 0 };
-            }
-            houseNumberGroups[othersKey].count++;
-          }
-        });
-
-        const sortedHouseNumbers = Object.values(houseNumberGroups).sort((a: any, b: any) => {
-          if (a.houseNumber === 'Others') return 1;
-          if (b.houseNumber === 'Others') return -1;
-          return b.count - a.count;
-        });
-
-        setHouseNumbers(sortedHouseNumbers);
-
-        setCachedData(cacheKey, { houseNumbers: sortedHouseNumbers, allVoters: fetchedVoters });
+        setHouseNumbers(formattedData);
+        setCachedData(cacheKey, formattedData);
       } catch (err) {
         console.error('Failed to fetch house numbers:', err);
       } finally {
@@ -123,6 +106,56 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
     fetchHouseNumbers();
   }, []);
 
+  const getVotersForHouse = async (houseNumber: string) => {
+    try {
+      const allVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        let query;
+        if (houseNumber === 'Others') {
+          query = supabase
+            .from('voters')
+            .select('*')
+            .or('house_number.is.null,house_number.eq.""')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        } else {
+          query = supabase
+            .from('voters')
+            .select('*')
+            .eq('house_number', houseNumber)
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        }
+
+        const { data, error } = await query;
+
+        if (error) {
+          console.error('Error fetching voters for house:', error);
+          throw error;
+        }
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+
+          // If we got less than pageSize, we've reached the end
+          if (data.length < pageSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      return allVoters;
+    } catch (error) {
+      console.error(`Failed to get voters for house: ${houseNumber}`, error);
+      return [];
+    }
+  };
+
   const filteredHouseNumbers = useMemo(() => {
     if (!houseNumbers) return [];
 
@@ -131,6 +164,8 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
 
       if (!searchTermMatch) return false;
 
+      // AC filtering is disabled for performance as we don't have per-voter data loaded
+      /*
       if (selectedAcNo === 'all') return true;
 
       if (house.houseNumber === 'Others') {
@@ -144,24 +179,41 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
         voter.house_number === house.houseNumber &&
         voter.part_no?.toString().trim() === selectedAcNo
       );
+      */
+      return true;
     });
-  }, [houseNumbers, searchTerm, selectedAcNo, allVoters]);
+  }, [houseNumbers, searchTerm, selectedAcNo]);
+
+  const visibleHouseNumbers = useMemo(() => {
+    return filteredHouseNumbers.slice(0, visibleCount);
+  }, [filteredHouseNumbers, visibleCount]);
+
+  const handleScroll = (e: any) => {
+    const bottom = e.target.scrollHeight - e.target.scrollTop === e.target.clientHeight;
+    if (bottom) {
+      setVisibleCount(prev => Math.min(prev + 50, filteredHouseNumbers.length));
+    }
+  };
 
   const handleHouseNumberClick = async (house: any) => {
     try {
       setLoading(true);
-      let allHouseVoters: any[] = [];
 
-      if (house.houseNumber === 'Others') {
-        allHouseVoters = allVoters.filter(voter => !voter.house_number || !voter.house_number.trim());
+      console.log('Fetching voters for house:', house.houseNumber);
+      const voters = await getVotersForHouse(house.houseNumber);
+
+      console.log(`Found ${voters.length} voters for house number ${house.houseNumber}`);
+
+      if (voters.length > 0) {
+        onHouseNumberSelect(house.houseNumber, voters);
       } else {
-        allHouseVoters = allVoters.filter(voter => voter.house_number === house.houseNumber);
+        console.warn('No voters found for house:', house.houseNumber);
+        onHouseNumberSelect(house.houseNumber, []);
       }
-
-      onHouseNumberSelect(house.houseNumber, allHouseVoters);
 
     } catch (err) {
       console.error('Failed to get voters for house number:', err);
+      onHouseNumberSelect(house.houseNumber, []);
     } finally {
       setLoading(false);
     }
@@ -207,7 +259,10 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
         </div>
       </div>
 
-      <div className="p-4 flex-1 overflow-y-auto">
+      <div
+        className="p-4 flex-1 overflow-y-auto"
+        onScroll={handleScroll}
+      >
         <div className="text-sm text-muted-foreground mb-4">
           Total: {loading && initialLoad ? '...' : filteredHouseNumbers.length} house numbers
         </div>
@@ -234,7 +289,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredHouseNumbers.map((house, index) => (
+            {visibleHouseNumbers.map((house, index) => (
               <Card
                 key={house.id}
                 className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow"
@@ -256,6 +311,12 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
                 </div>
               </Card>
             ))}
+
+            {!loading && !initialLoad && visibleCount < filteredHouseNumbers.length && (
+              <div className="text-center py-4">
+                <p className="text-sm text-muted-foreground">Loading more...</p>
+              </div>
+            )}
           </div>
         )}
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
+import {
   ArrowLeft, BarChart, PieChart, Users, Calendar,
   TrendingUp, Download
 } from 'lucide-react';
@@ -26,71 +26,40 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
       try {
         setLoading(true);
 
-        const allVoters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // @ts-ignore
+        const { data, error } = await supabase.rpc('get_voter_statistics');
 
-        while(hasMore) {
-          const { data, error } = await supabase
-            .from('voters')
-            .select('age, gender')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+        if (error) throw error;
 
-          if (error) throw error;
+        if (data) {
+          const stats = data as any;
+          setTotalVoters(stats.total_voters || 0);
 
-          if (data && data.length > 0) {
-            allVoters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          // Process age data
+          const ageGroups = stats.age_groups || {};
+          const totalAgeVoters = Object.values(ageGroups).reduce((sum: any, count: any) => sum + count, 0);
+          setAgeData(Object.entries(ageGroups).map(([range, count]) => ({
+            range,
+            count: count as number,
+            percentage: totalAgeVoters > 0 ? Math.round(((count as number) / (totalAgeVoters as number)) * 100) : 0
+          })));
+
+          // Process gender data
+          const genderGroups = stats.gender_groups || {};
+          const totalGenderVoters = Object.values(genderGroups).reduce((sum: any, count: any) => sum + count, 0);
+          setGenderData(Object.entries(genderGroups).map(([gender, count]) => ({
+            gender,
+            count: count as number,
+            percentage: totalGenderVoters > 0 ? Math.round(((count as number) / (totalGenderVoters as number)) * 100) : 0
+          })));
         }
-
-        const validVoters = allVoters || [];
-        setTotalVoters(validVoters.length);
-
-        // Process age data
-        const ageGroups = {
-          '18-24': 0, '25-39': 0, '40-59': 0, '60+': 0
-        };
-
-        validVoters.forEach(voter => {
-          const age = voter.age;
-          if (age >= 18 && age <= 24) ageGroups['18-24']++;
-          else if (age >= 25 && age <= 39) ageGroups['25-39']++;
-          else if (age >= 40 && age <= 59) ageGroups['40-59']++;
-          else if (age >= 60) ageGroups['60+']++;
-        });
-
-        const totalAgeVoters = Object.values(ageGroups).reduce((sum, count) => sum + count, 0);
-        setAgeData(Object.entries(ageGroups).map(([range, count]) => ({
-          range,
-          count,
-          percentage: totalAgeVoters > 0 ? Math.round((count / totalAgeVoters) * 100) : 0
-        })));
-
-        // Process gender data
-        const genderGroups = { Male: 0, Female: 0 };
-        validVoters.forEach(voter => {
-          const gender = voter.gender;
-          if (gender === 'M' || gender === 'Male') genderGroups.Male++;
-          else if (gender === 'F' || gender === 'Female') genderGroups.Female++;
-        });
-
-        const totalGenderVoters = Object.values(genderGroups).reduce((sum, count) => sum + count, 0);
-        setGenderData(Object.entries(genderGroups).map(([gender, count]) => ({
-          gender,
-          count,
-          percentage: totalGenderVoters > 0 ? Math.round((count / totalGenderVoters) * 100) : 0
-        })));
-
       } catch (err) {
         console.error('Failed to fetch statistics:', err);
       } finally {
         setLoading(false);
       }
     };
+
 
     fetchStatistics();
   }, []);
@@ -191,7 +160,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
                       const prevTotal = ageData.slice(0, index).reduce((sum, prev) => sum + prev.percentage, 0);
                       const strokeDasharray = `${item.percentage * 2.51} ${251.2 - item.percentage * 2.51}`;
                       const strokeDashoffset = -prevTotal * 2.51;
-                      
+
                       acc.push(
                         <circle
                           key={item.range}

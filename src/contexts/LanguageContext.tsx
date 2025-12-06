@@ -138,6 +138,20 @@ const translations = {
     // Language
     'language.english': 'English',
     'language.marathi': 'मराठी',
+
+    // Login
+    'login.welcome': 'Welcome Back',
+    'login.subtitle': 'Enter your credentials to access the dashboard',
+    'login.fullName': 'Full Name',
+    'login.fullNamePlaceholder': 'Enter your full name',
+    'login.mobile': 'Mobile Number',
+    'login.mobilePlaceholder': 'Enter your mobile number',
+    'login.email': 'Email (Optional)',
+    'login.emailPlaceholder': 'Enter your email (optional)',
+    'login.activationKey': 'Activation Key',
+    'login.activationKeyPlaceholder': 'Enter your activation key',
+    'login.submit': 'Login',
+    'login.loading': 'Logging in...',
   },
   mr: {
     // Dashboard
@@ -219,7 +233,7 @@ const translations = {
     'search.mobileNo': 'मोबाइल नंबर',
     'search.casteWise': 'जातीनुसार',
     'search.favourWise': 'पसंतीनुसार',
-    'search.nagarWise': 'नगरानुसार',
+    'search.nagarWise': 'नगरनुसार',
     'search.societyWise': 'सोसायटीनुसार',
     'search.deadWise': 'मृत',
     'search.birthdayList': 'वाढदिवसाची यादी',
@@ -268,13 +282,40 @@ const translations = {
     // Language
     'language.english': 'English',
     'language.marathi': 'मराठी',
+
+    // Login
+    'login.welcome': 'स्वागत',
+    'login.subtitle': 'डॅशबोर्डवर प्रवेश करण्यासाठी आपली ओळखपत्रे प्रविष्ट करा',
+    'login.fullName': 'पूर्ण नाव',
+    'login.fullNamePlaceholder': 'तुमचे पूर्ण नाव प्रविष्ट करा',
+    'login.mobile': 'मोबाइल नंबर',
+    'login.mobilePlaceholder': 'तुमचा मोबाइल नंबर प्रविष्ट करा',
+    'login.email': 'ईमेल (पर्यायी)',
+    'login.emailPlaceholder': 'तुमचा ईमेल प्रविष्ट करा (पर्यायी)',
+    'login.activationKey': 'सक्रियकरण की',
+    'login.activationKeyPlaceholder': 'तुमची सक्रियकरण की प्रविष्ट करा',
+    'login.submit': 'लॉग इन',
+    'login.loading': 'लॉग इन करत आहे...',
   }
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('language');
+      return (saved === 'en' || saved === 'mr') ? saved : 'mr';
+    }
+    return 'mr';
+  });
+
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('language', lang);
+    }
+  };
 
   const t = (key: string): string => {
     return translations[language][key] || key;

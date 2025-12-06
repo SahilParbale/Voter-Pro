@@ -41,7 +41,7 @@ const AboutView = ({ onBack }: AboutViewProps) => {
       <div className="p-4 space-y-6 pb-24">
         {/* Company Info */}
         <Card className="card-elevated p-6 border-border text-center">
-          <div className="w-32 h-32 mx-auto mb-4 flex items-center justify-center">
+          <div className="w-64 h-64 mx-auto mb-4 flex items-center justify-center">
             <img
               src="/brand logo.png"
               alt="Krishna Consultant Logo"

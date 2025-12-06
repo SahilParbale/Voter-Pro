@@ -8,6 +8,7 @@ export type ViewType =
     | 'userDetail'
     | 'userMgt'
     | 'statistics'
+    | 'duplicateVotersList'
     | 'survey'
     | 'settings'
     | 'query'
@@ -34,7 +35,13 @@ export type ViewType =
     | 'familywise'
     | 'familyVotingList'
     | 'familySlip'
-    | 'familymemberslip';
+    | 'familymemberslip'
+    | 'specialVotersList'
+    | 'partyWorkerList'
+    | 'partyWorkerDetail'
+    | 'favourallocation'
+    | 'caste-favour-allocation'
+    | 'vote-completion-stats';
 
 export interface NavigationState {
     view: ViewType;

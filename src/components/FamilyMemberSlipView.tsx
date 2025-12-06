@@ -32,14 +32,35 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
   };
   useEffect(() => {
     const fetchVoters = async () => {
+      // Check cache first
+      const cacheKey = 'family-member-slip-data';
+      const ttl = 30 * 60 * 1000; // 30 minutes
+
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const { data, timestamp } = JSON.parse(cached);
+          if (Date.now() - timestamp < ttl) {
+            console.log('Using cached family data');
+            setFamilies(data.families);
+            setAcNumbers(data.acNumbers);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Cache read error:', e);
+      }
+
       try {
         setLoading(true);
 
         const voters = [];
-        const pageSize = 1000;
+        const pageSize = 10000; // Increased from 1000 to reduce API calls
         let page = 0;
         let hasMore = true;
 
+        console.log('Fetching all voters for family grouping...');
         while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
@@ -74,14 +95,12 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
             const samePart = prevVoter.part_no === currentVoter.part_no;
             const sameLastName = (prevVoter.applicant_last_name || prevVoter.applicant_last_name_l1) === (currentVoter.applicant_last_name || currentVoter.applicant_last_name_l1);
 
-            // Normalize house numbers by extracting only digits to handle inconsistencies.
             const getNormalizedHouseNo = (voter: any) => {
               let houseNo = voter.house_number || '';
               const devanagariDigits: { [key: string]: string } = {
                 '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
                 '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
               };
-              // Replace Devanagari digits with Latin digits, then strip non-numeric characters.
               const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
               return parseInt(standardDigits.replace(/\D/g, ''), 10);
             };
@@ -89,7 +108,6 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
             const currentHouseNo = getNormalizedHouseNo(currentVoter);
             const sameHouseNo = !isNaN(prevHouseNo) && !isNaN(currentHouseNo) && prevHouseNo === currentHouseNo;
 
-            // Group together if serial number is close, in the same part, share a last name, and have the same house number.
             if (samePart && sameLastName && sameHouseNo && serialDiff <= 5) {
               currentFamily.push(currentVoter);
             } else {
@@ -97,7 +115,7 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
               currentFamily = [currentVoter];
             }
           }
-          finalFamilyGroups.push(currentFamily); // Add the last family
+          finalFamilyGroups.push(currentFamily);
         }
 
         const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
@@ -109,8 +127,6 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           let head = null;
           let otherMembers = [...members];
 
-          // Try to find a central male figure (father/husband) to act as the head of the family.
-          // This is a common pattern in Indian voter lists.
           const potentialHeads = members.filter(m =>
             members.some(other =>
               (other.relation_type === 'F' || other.relation_type === 'H') &&
@@ -119,12 +135,10 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           );
 
           if (potentialHeads.length > 0) {
-            // If we found potential heads, pick the eldest among them.
             head = potentialHeads.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest
             );
           } else {
-            // Fallback to the eldest person if no clear central figure is found.
             head = members.reduce((eldest, current) =>
               (current.age || 0) > (eldest.age || 0) ? current : eldest, members[0]
             );
@@ -135,7 +149,6 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
               .filter(m => m.id !== head.id)
               .sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
           } else {
-            // If for some reason head is null (e.g., empty members array), handle gracefully.
             head = members[0] || null;
             otherMembers = members.slice(1);
           }
@@ -143,10 +156,20 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           return { key: `family-${index}`, head, otherMembers, count: members.length, members };
         }).filter(Boolean);
 
-        // Sort families by member count in descending order.
         processedFamilies.sort((a, b) => (b.count || 0) - (a.count || 0));
 
         setFamilies(processedFamilies as any[]);
+
+        // Cache the result
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({
+            data: { families: processedFamilies, acNumbers: uniqueAcNumbers },
+            timestamp: Date.now()
+          }));
+          console.log('Cached family data for 30 minutes');
+        } catch (e) {
+          console.error('Cache write error:', e);
+        }
       } catch (err) {
         console.error('Failed to fetch voters for family grouping:', err);
         toast({ title: 'Error', description: 'Could not load family data.', variant: 'destructive' });

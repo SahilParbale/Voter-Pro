@@ -39,13 +39,13 @@ const EducationWiseView = ({ onBack, onEducationSelect }: EducationWiseViewProps
   };
 
   useEffect(() => {
-    const fetchEducations = async () => {
-      const cacheKey = 'educations-list';
+    const fetchEducation = async () => {
+      const cacheKey = 'education-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
-        setEducations(cached.educations);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setEducations(cached.education); // Changed to setEducations
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -56,56 +56,73 @@ const EducationWiseView = ({ onBack, onEducationSelect }: EducationWiseViewProps
         setLoading(true);
         setInitialLoad(true);
 
-        const fetchedVoters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        const { data, error } = await supabase.rpc('get_education_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('education, part_no')
+            .not('education', 'is', null)
+            .neq('education', '')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            fetchedVoters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          const educationGroups: { [key: string]: { education: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const edu = (voter.education || '').trim();
+            const eduKey = edu || 'Unknown';
+            const key = eduKey.toLowerCase();
+            if (!educationGroups[key]) {
+              educationGroups[key] = { education: eduKey, count: 0 };
+            }
+            educationGroups[key].count++;
+          });
+
+          const sortedEducation = Object.values(educationGroups).sort((a, b) => b.count - a.count);
+          setEducations(sortedEducation); // Changed to setEducations
+          setAllVoters(fallbackData || []);
+          setCachedData(cacheKey, { education: sortedEducation, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(fetchedVoters);
 
-        const uniqueAcNumbers = extractAcNumbers(fetchedVoters);
-        setAcNumbers(uniqueAcNumbers);
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
+        setAcNumbers(uniqueAcNumbers as string[]);
 
-        const educationGroups: { [key: string]: { education: string; count: number } } = {};
-        fetchedVoters.forEach((voter: any) => {
-          const education = (voter.education || '').trim();
-          const educationKey = education || 'Others';
-          const key = educationKey.toLowerCase();
-
+        const educationGroups: { [key: string]: any } = {};
+        (data || []).forEach((row: any) => {
+          const eduKey = row.education || 'Unknown';
+          const key = eduKey.toLowerCase();
           if (!educationGroups[key]) {
-            educationGroups[key] = { education: educationKey, count: 0 };
+            educationGroups[key] = { education: eduKey, count: 0, partNos: new Set() };
           }
-          educationGroups[key].count++;
+          educationGroups[key].count += Number(row.voter_count || 1);
+          if (row.part_no) educationGroups[key].partNos.add(row.part_no);
         });
 
-        const sortedEducations = Object.values(educationGroups).sort((a, b) => b.count - a.count);
-        setEducations(sortedEducations);
+        const sortedEducation = Object.values(educationGroups)
+          .map(e => ({ ...e, partNos: Array.from(e.partNos) }))
+          .sort((a: any, b: any) => b.count - a.count);
+        setEducations(sortedEducation); // Changed to setEducations
 
-        setCachedData(cacheKey, { educations: sortedEducations, allVoters: fetchedVoters });
+        const minimalVoters = (data || []).map((row: any) => ({ education: row.education, part_no: row.part_no }));
+        setAllVoters(minimalVoters);
+        setCachedData(cacheKey, { education: sortedEducation, allVoters: minimalVoters });
       } catch (err) {
-        console.error('Failed to fetch educations:', err);
+        console.error('Failed to fetch education:', err);
+        toast({ title: 'Error', description: 'Could not load education data.', variant: 'destructive' });
       } finally {
         setLoading(false);
         setInitialLoad(false);
       }
     };
 
-    fetchEducations();
+    fetchEducation();
   }, []);
 
   const filteredEducations = useMemo(() => {

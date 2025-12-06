@@ -40,13 +40,13 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
   };
 
   useEffect(() => {
-    const fetchVoters = async () => {
+    const fetchNagars = async () => {
       const cacheKey = 'nagars-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
         setNagars(cached.nagars);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -57,49 +57,66 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
         setLoading(true);
         setInitialLoad(true);
 
-        const voters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // Use optimized RPC function
+        const { data, error } = await supabase.rpc('get_nagar_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('nagar, part_no')
+            .not('nagar', 'is', null)
+            .neq('nagar', '')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            voters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          const nagarGroups: { [key: string]: { nagar: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const nagar = (voter.nagar || '').trim();
+            const nagarKey = nagar || 'Others';
+            const key = nagarKey.toLowerCase();
+            if (!nagarGroups[key]) {
+              nagarGroups[key] = { nagar: nagarKey, count: 0 };
+            }
+            nagarGroups[key].count++;
+          });
+
+          const sortedNagars = Object.values(nagarGroups).sort((a, b) => b.count - a.count);
+          setNagars(sortedNagars);
+          setAllVoters(fallbackData || []);
+          setCachedData(cacheKey, { nagars: sortedNagars, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(voters);
 
-        const uniqueAcNumbers = extractAcNumbers(voters);
-        setAcNumbers(uniqueAcNumbers);
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
+        setAcNumbers(uniqueAcNumbers as string[]);
 
-        const nagarGroups: { [key: string]: { nagar: string; count: number } } = {};
-        voters.forEach((voter: any) => {
-          const nagar = (voter.nagar || '').trim();
-          const nagarKey = nagar || 'Others';
+        const nagarGroups: { [key: string]: any } = {};
+        (data || []).forEach((row: any) => {
+          const nagarKey = row.nagar || 'Others';
           const key = nagarKey.toLowerCase();
-
           if (!nagarGroups[key]) {
-            nagarGroups[key] = { nagar: nagarKey, count: 0 };
+            nagarGroups[key] = { nagar: nagarKey, count: 0, partNos: new Set() };
           }
-          nagarGroups[key].count++;
+          nagarGroups[key].count += Number(row.voter_count || 1);
+          if (row.part_no) nagarGroups[key].partNos.add(row.part_no);
         });
 
-        const sortedNagars = Object.values(nagarGroups).sort((a, b) => b.count - a.count);
+        const sortedNagars = Object.values(nagarGroups)
+          .map(n => ({ ...n, partNos: Array.from(n.partNos) }))
+          .sort((a: any, b: any) => b.count - a.count);
         setNagars(sortedNagars);
 
-        setCachedData(cacheKey, { nagars: sortedNagars, allVoters: voters });
+        const minimalVoters = (data || []).map((row: any) => ({ nagar: row.nagar, part_no: row.part_no }));
+        setAllVoters(minimalVoters);
+        setCachedData(cacheKey, { nagars: sortedNagars, allVoters: minimalVoters });
       } catch (err) {
-        console.error('Failed to fetch voters for nagar grouping:', err);
+        console.error('Failed to fetch nagars:', err);
         toast({ title: 'Error', description: 'Could not load nagar data.', variant: 'destructive' });
       } finally {
         setLoading(false);
@@ -107,7 +124,7 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
       }
     };
 
-    fetchVoters();
+    fetchNagars();
   }, []);
 
   const filteredNagars = useMemo(() => {

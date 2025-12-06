@@ -31,14 +31,35 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
   };
   useEffect(() => {
     const fetchVoters = async () => {
+      // Check cache first
+      const cacheKey = 'family-wise-data';
+      const ttl = 30 * 60 * 1000; // 30 minutes
+
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const { data, timestamp } = JSON.parse(cached);
+          if (Date.now() - timestamp < ttl) {
+            console.log('Using cached family-wise data');
+            setFamilies(data.families);
+            setAcNumbers(data.acNumbers);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Cache read error:', e);
+      }
+
       try {
         setLoading(true);
 
         const voters = [];
-        const pageSize = 1000;
+        const pageSize = 10000; // Increased from 1000 to reduce API calls
         let page = 0;
         let hasMore = true;
 
+        console.log('Fetching all voters for family grouping...');
         while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
@@ -135,6 +156,17 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
         processedFamilies.sort((a, b) => (b.count || 0) - (a.count || 0));
 
         setFamilies(processedFamilies as any[]);
+
+        // Cache the result
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({
+            data: { families: processedFamilies, acNumbers: uniqueAcNumbers },
+            timestamp: Date.now()
+          }));
+          console.log('Cached family-wise data for 30 minutes');
+        } catch (e) {
+          console.error('Cache write error:', e);
+        }
       } catch (err) {
         console.error('Failed to fetch voters for family grouping:', err);
         toast({ title: 'Error', description: 'Could not load family data.', variant: 'destructive' });

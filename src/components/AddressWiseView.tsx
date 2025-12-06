@@ -44,32 +44,27 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
     }
   };
 
-  // Function to fetch all voters with AC numbers
-  const fetchAllVoters = async () => {
+  // Optimized: Fetch address counts using RPC (no need to fetch all voters)
+  const fetchAddressCounts = async () => {
     try {
-      const allVoters = [];
-      const pageSize = 1000;
-      let page = 0;
-      let hasMore = true;
+      const { data, error } = await supabase.rpc('get_address_counts');
 
-      while (hasMore) {
-        const { data, error } = await supabase
+      if (error) {
+        console.error('RPC error, falling back to direct query:', error);
+        // Fallback: use limited direct query
+        const { data: fallbackData, error: fallbackError } = await supabase
           .from('voters')
-          .select('id, part_no, v_address')
-          .range(page * pageSize, (page + 1) * pageSize - 1);
+          .select('part_no, v_address, v_address_l1')
+          .not('v_address', 'is', null)
+          .limit(5000);
 
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          allVoters.push(...data);
-          page++;
-        } else {
-          hasMore = false;
-        }
+        if (fallbackError) throw fallbackError;
+        return fallbackData || [];
       }
-      return allVoters;
+
+      return data || [];
     } catch (error) {
-      console.error('Error fetching voters:', error);
+      console.error('Error fetching address counts:', error);
       throw error;
     }
   };
@@ -82,14 +77,27 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
 
       if (voterIds.length === 0) return [];
 
-      const { data, error } = await supabase
-        .from('voters')
-        .select('*')
-        .in('id', voterIds);
+      // Chunk the IDs to avoid URL length limits (400 Bad Request)
+      const chunkSize = 150;
+      const chunks = [];
+      for (let i = 0; i < voterIds.length; i += chunkSize) {
+        chunks.push(voterIds.slice(i, i + chunkSize));
+      }
 
-      if (error) throw error;
+      console.log(`Fetching ${voterIds.length} voters in ${chunks.length} chunks...`);
 
-      return data || [];
+      const results = await Promise.all(chunks.map(async (chunk) => {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .in('id', chunk);
+
+        if (error) throw error;
+        return data || [];
+      }));
+
+      // Flatten the results
+      return results.flat();
     } catch (error) {
       console.error(`Failed to get voters for address: ${address}`, error);
       return [];
@@ -104,12 +112,7 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
 
       if (cached) {
         setAddresses(cached.addresses);
-        setAllVoters(cached.allVoters);
-
-        // Extract AC numbers from cached voters
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
-        setAcNumbers(uniqueAcNumbers);
-
+        setAcNumbers(cached.acNumbers || []);
         setLoading(false);
         setInitialLoad(false);
         return;
@@ -119,35 +122,57 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
         setLoading(true);
         setInitialLoad(true);
 
-        // Fetch all voters first
-        const allVoters = await fetchAllVoters();
-        console.log('Fetched voters count:', allVoters.length);
+        // Use optimized RPC function to get address counts
+        const addressData = await fetchAddressCounts();
+        console.log('Fetched address data count:', addressData.length);
 
-        // Extract and set AC numbers
-        const uniqueAcNumbers = extractAcNumbers(allVoters);
+        // Extract unique AC numbers
+        const uniqueAcNumbers = Array.from(
+          new Set(addressData.map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
+
         console.log('Setting AC numbers:', uniqueAcNumbers);
-        setAcNumbers(uniqueAcNumbers);
+        setAcNumbers(uniqueAcNumbers as string[]);
 
-        // Group by address with accurate counts
-        const addressGroups: { [key: string]: { id: string; address: string; count: number; voters: any[] } } = {};
-        allVoters.forEach((voter: any) => {
-          const address = (voter.v_address || voter.v_address_l1 || '').trim();
+        // Group by address
+        const addressGroups: { [key: string]: any } = {};
+        addressData.forEach((row: any) => {
+          const address = row.address || (row.v_address || row.v_address_l1 || '').trim();
           if (address) {
             const key = address.toLowerCase();
             if (!addressGroups[key]) {
-              addressGroups[key] = { id: address, address: address, count: 0, voters: [] };
+              addressGroups[key] = {
+                id: address,
+                address: address,
+                addressEn: row.address_en || row.v_address_l1 || '',
+                addressMr: row.address_mr || row.v_address || '',
+                count: 0,
+                partNos: new Set()
+              };
             }
-            addressGroups[key].count++;
+            // Sum up voter counts
+            addressGroups[key].count += Number(row.voter_count || 1);
+            if (row.part_no) {
+              addressGroups[key].partNos.add(row.part_no);
+            }
           }
         });
 
-        const sortedAddresses = Object.values(addressGroups).sort((a: any, b: any) => a.address.localeCompare(b.address));
+        const sortedAddresses = Object.values(addressGroups)
+          .map((addr: any) => ({
+            ...addr,
+            partNos: Array.from(addr.partNos)
+          }))
+          .sort((a: any, b: any) => b.count - a.count); // Sort by count descending
+
         console.log('Setting addresses:', sortedAddresses.length);
         setAddresses(sortedAddresses);
 
-        // Cache the results
-        setAllVoters(allVoters);
-        setCachedData(cacheKey, { addresses: sortedAddresses, allVoters });
+        // Cache the results (without storing all voters)
+        setCachedData(cacheKey, {
+          addresses: sortedAddresses,
+          acNumbers: uniqueAcNumbers
+        });
       } catch (err) {
         console.error('Failed to fetch addresses:', err);
       } finally {
@@ -160,50 +185,67 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
   }, []);
 
   const filteredAddresses = useMemo(() => {
-    if (!addresses || !allVoters) return [];
+    if (!addresses) return [];
 
     const filtered = addresses.filter(addr => {
-      const addressMatch = addr.address.toLowerCase().includes(searchTerm.toLowerCase());
+      const term = searchTerm.toLowerCase();
+      const addressMatch = addr.address.toLowerCase().includes(term) ||
+        (addr.addressEn && addr.addressEn.toLowerCase().includes(term)) ||
+        (addr.addressMr && addr.addressMr.toLowerCase().includes(term));
+
+      if (!addressMatch) return false;
 
       // If no AC filter is selected or it's 'all', just match the address
-      if (selectedAcNo === 'all') return addressMatch;
+      if (selectedAcNo === 'all') return true;
 
-      // Otherwise, find if any voter at this address matches the selected AC number
-      const votersAtAddress = allVoters.filter(voter => {
-        const voterAddress = (voter.v_address || voter.v_address_l1 || '').trim();
-        return voterAddress === addr.address;
-      });
-
-      const hasMatchingAc = votersAtAddress.some(voter => {
-        const voterAcNo = voter.part_no?.toString().trim();
-        return voterAcNo === selectedAcNo;
-      });
-
-      return addressMatch && hasMatchingAc;
+      // Check if this address has voters from the selected AC number
+      return addr.partNos && addr.partNos.includes(selectedAcNo);
     });
 
-    // Sort addresses by count in descending order
-    return [...filtered].sort((a, b) => b.count - a.count);
-  }, [addresses, searchTerm, selectedAcNo, allVoters]);
+    // Already sorted by count descending
+    return filtered;
+  }, [addresses, searchTerm, selectedAcNo]);
 
   const handleAddressClick = async (address: any) => {
     try {
       setLoading(true);
 
-      // Use the pre-fetched voters for this address if available
-      if (address.voters && address.voters.length > 0) {
-        console.log(`Found ${address.voters.length} voters for address:`, address.address);
-        onAddressSelect(address.id, address.voters);
-        return;
+      // Fetch ALL voters for this specific address using pagination
+      console.log('Fetching voters for address:', address.address);
+
+      const allVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .or(`v_address.eq.${address.address},v_address_l1.eq.${address.address}`)
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+
+        if (error) {
+          console.error('Error fetching voters:', error);
+          throw error;
+        }
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+
+          // If we got less than pageSize, we've reached the end
+          if (data.length < pageSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
       }
 
-      // Fallback: If we don't have the voters pre-fetched, fetch them now
-      console.log('Fetching voters for address:', address.address);
-      const voters = await getVotersForAddress(address.address);
-
-      if (voters.length > 0) {
-        console.log(`Found ${voters.length} voters for address:`, address.address);
-        onAddressSelect(address.id, voters);
+      if (allVoters.length > 0) {
+        console.log(`Found ${allVoters.length} voters for address:`, address.address);
+        onAddressSelect(address.id, allVoters);
       } else {
         console.warn('No voters found for address:', address.address);
         onAddressSelect(address.id, []);

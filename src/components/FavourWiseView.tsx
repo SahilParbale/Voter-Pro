@@ -40,13 +40,13 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
   };
 
   useEffect(() => {
-    const fetchVoters = async () => {
+    const fetchFavours = async () => {
       const cacheKey = 'favours-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
         setFavours(cached.favours);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -57,50 +57,82 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
         setLoading(true);
         setInitialLoad(true);
 
-        const voters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // Use optimized RPC function
+        const { data, error } = await supabase.rpc('get_favour_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          // Fallback: limited direct query
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('favor_status, part_no')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            voters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          // Process fallback data
+          const favourGroups: { [key: string]: { favour: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const favour = (voter.favor_status || '').trim();
+            const favourKey = favour || 'Unknown';
+            const key = favourKey.toLowerCase();
+            if (key !== 'voted') {
+              if (!favourGroups[key]) {
+                favourGroups[key] = { favour: favourKey, count: 0 };
+              }
+              favourGroups[key].count++;
+            }
+          });
+
+          const sortedFavours = Object.values(favourGroups).sort((a, b) => b.count - a.count);
+          setFavours(sortedFavours);
+          setAllVoters(fallbackData || []);
+          const uniqueAcNumbers = extractAcNumbers(fallbackData || []);
+          setAcNumbers(uniqueAcNumbers);
+          setCachedData(cacheKey, { favours: sortedFavours, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(voters);
 
-        const uniqueAcNumbers = extractAcNumbers(voters);
-        setAcNumbers(uniqueAcNumbers);
+        // Process RPC data
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
 
-        const favourGroups: { [key: string]: { favour: string; count: number } } = {};
-        voters.forEach((voter: any) => {
-          const favour = (voter.favor_status || '').trim();
-          const favourKey = favour || 'Others';
+        setAcNumbers(uniqueAcNumbers as string[]);
+
+        // Group by favour
+        const favourGroups: { [key: string]: { favour: string; count: number; partNos: Set<string> } } = {};
+        (data || []).forEach((row: any) => {
+          const favourKey = row.favour_status || 'Unknown';
           const key = favourKey.toLowerCase();
-
-          if (!favourGroups[key]) {
-            favourGroups[key] = { favour: favourKey, count: 0 };
+          if (key !== 'voted') {
+            if (!favourGroups[key]) {
+              favourGroups[key] = { favour: favourKey, count: 0, partNos: new Set() };
+            }
+            favourGroups[key].count += Number(row.voter_count || 1);
+            if (row.part_no) {
+              favourGroups[key].partNos.add(row.part_no);
+            }
           }
-          favourGroups[key].count++;
         });
 
-        const filteredFavourGroups = Object.values(favourGroups).filter(f => f.favour.toLowerCase() !== 'voted');
-        const sortedFavours = filteredFavourGroups.sort((a, b) => b.count - a.count);
+        const sortedFavours = Object.values(favourGroups)
+          .map(f => ({ ...f, partNos: Array.from(f.partNos) }))
+          .sort((a, b) => b.count - a.count);
         setFavours(sortedFavours);
 
-        setCachedData(cacheKey, { favours: sortedFavours, allVoters: voters });
+        // Store minimal data
+        const minimalVoters = (data || []).map((row: any) => ({
+          favor_status: row.favour_status,
+          part_no: row.part_no
+        }));
+        setAllVoters(minimalVoters);
+
+        setCachedData(cacheKey, { favours: sortedFavours, allVoters: minimalVoters });
       } catch (err) {
-        console.error('Failed to fetch voters for favour grouping:', err);
+        console.error('Failed to fetch favours:', err);
         toast({ title: 'Error', description: 'Could not load favour data.', variant: 'destructive' });
       } finally {
         setLoading(false);
@@ -108,7 +140,7 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
       }
     };
 
-    fetchVoters();
+    fetchFavours();
   }, []);
 
   const filteredFavours = useMemo(() => {
@@ -128,15 +160,74 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
     });
   }, [favours, searchTerm, selectedAcNo, allVoters]);
 
-  const handleFavourClick = (favourData: { favour: string }) => {
-    const votersForFavour = allVoters.filter(voter => {
-      const vFavour = (voter.favor_status || '').trim();
-      if (favourData.favour === 'Others') {
-        return !vFavour;
+  const handleFavourClick = async (favourData: { favour: string; count: number }) => {
+    try {
+      setLoading(true);
+
+      // For large categories (>10000), show a message
+      if (favourData.count > 10000) {
+        console.log(`Large favour category (${favourData.count} voters) - too many to display at once`);
+        toast({
+          title: 'Large Category',
+          description: `This category has ${favourData.count.toLocaleString()} voters. Please use the Search page with Party/Favour filter instead.`,
+          variant: 'default'
+        });
+        setLoading(false);
+        return;
       }
-      return vFavour.toLowerCase() === favourData.favour.toLowerCase();
-    });
-    onFavourSelect(favourData.favour, votersForFavour);
+
+      // Fetch ALL voters for this favour using pagination
+      const allVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        let query;
+
+        if (favourData.favour === 'Others' || favourData.favour === 'Unknown') {
+          // For 'Others'/'Unknown', query for NULL or empty favor_status
+          query = supabase
+            .from('voters')
+            .select('*')
+            .or('favor_status.is.null,favor_status.eq.""')
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        } else {
+          // For specific favour, exact match
+          query = supabase
+            .from('voters')
+            .select('*')
+            .eq('favor_status', favourData.favour)
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+        }
+
+        const { data, error } = await query;
+
+        if (error) {
+          console.error('Error fetching voters for favour:', error);
+          throw error;
+        }
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+
+          if (data.length < pageSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      console.log(`Found ${allVoters.length} voters for favour: ${favourData.favour}`);
+      onFavourSelect(favourData.favour, allVoters);
+    } catch (err) {
+      console.error('Failed to fetch voters for favour:', err);
+      onFavourSelect(favourData.favour, []);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

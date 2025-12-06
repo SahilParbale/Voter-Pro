@@ -1,0 +1,190 @@
+
+import { useState, useEffect } from 'react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft, Trash2, UserPlus, Phone, AlertCircle, CheckCircle, Clock } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+interface SpecialVotersViewProps {
+    onBack: () => void;
+    onAddVoter: () => void;
+}
+
+interface Voter {
+    id: string;
+    applicant_full_name: string;
+    slnoinpart: string;
+    part_no: string;
+    age: number;
+    gender: string;
+    v_address: string;
+    mobile_number?: string;
+    is_special: boolean;
+    favor_status?: string;
+}
+
+const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
+    const { t } = useLanguage();
+    const { toast } = useToast();
+    const [loading, setLoading] = useState(true);
+    const [voters, setVoters] = useState<Voter[]>([]);
+
+    useEffect(() => {
+        fetchSpecialVoters();
+    }, []);
+
+    const getVotingStatus = (voter: Voter) => {
+        if (voter.favor_status === 'voted') {
+            return { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-600' };
+        } else {
+            return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };
+        }
+    };
+
+    const fetchSpecialVoters = async () => {
+        try {
+            const { data, error } = await supabase
+                .from('voters')
+                .select('*')
+                .eq('is_special', true)
+                .order('applicant_full_name');
+
+            if (error) throw error;
+
+            setVoters((data as unknown as Voter[]) || []);
+        } catch (error) {
+            console.error('Error fetching special voters:', error);
+            toast({
+                title: "Error",
+                description: "Failed to load special voters",
+                variant: "destructive"
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRemoveVoter = async (voterId: string) => {
+        try {
+            const { error } = await supabase
+                .from('voters')
+                .update({ is_special: false })
+                .eq('id', voterId);
+
+            if (error) throw error;
+
+            setVoters(prev => prev.filter(v => v.id !== voterId));
+
+            toast({
+                title: "Success",
+                description: "Voter removed from special list",
+            });
+        } catch (error) {
+            console.error('Error removing voter:', error);
+            toast({
+                title: "Error",
+                description: "Failed to remove voter",
+                variant: "destructive"
+            });
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-background pb-20">
+            {/* Header */}
+            <div className="bg-primary text-white p-4 sticky top-0 z-10 shadow-md">
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onBack}
+                            className="text-white hover:bg-white/10"
+                        >
+                            <ArrowLeft className="w-5 h-5" />
+                        </Button>
+                        <h1 className="text-lg font-semibold">Special Voters List</h1>
+                    </div>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="bg-white text-primary hover:bg-gray-100 flex items-center gap-2"
+                        onClick={onAddVoter}
+                    >
+                        <UserPlus className="w-4 h-4" />
+                        Add Voter
+                    </Button>
+                </div>
+            </div>
+
+            <div className="p-4 space-y-4">
+                {loading ? (
+                    <div className="text-center py-10">Loading...</div>
+                ) : voters.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-gray-500 gap-2">
+                        <AlertCircle className="w-10 h-10 text-gray-300" />
+                        <p>No special voters found.</p>
+                        <p className="text-sm">Click "Add Voter" to add someone to this list.</p>
+                    </div>
+                ) : (
+                    voters.map((voter) => (
+                        <Card key={voter.id} className="p-4 border-l-4 border-l-primary shadow-sm">
+                            <div className="flex justify-between items-start">
+                                <div className="flex-1">
+                                    <h3 className="font-bold text-lg text-gray-800">{voter.applicant_full_name}</h3>
+                                    <div className="flex flex-wrap gap-2 mt-2">
+                                        <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
+                                            Serial: {voter.slnoinpart}
+                                        </span>
+                                        <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
+                                            Part: {voter.part_no}
+                                        </span>
+                                    </div>
+                                    <p className="text-sm text-gray-600 mt-2">{voter.v_address}</p>
+                                    <div className="flex gap-3 text-xs text-gray-500 mt-1">
+                                        <span>Age: {voter.age}</span>
+                                        <span>•</span>
+                                        <span>Gender: {voter.gender}</span>
+                                        {voter.mobile_number && (
+                                            <>
+                                                <span>•</span>
+                                                <span className="flex items-center gap-1">
+                                                    <Phone className="w-3 h-3" />
+                                                    {voter.mobile_number}
+                                                </span>
+                                            </>
+                                        )}
+                                    </div>
+                                    <div className="mt-2 flex items-center gap-2">
+                                        {(() => {
+                                            const status = getVotingStatus(voter);
+                                            const StatusIcon = status.icon;
+                                            return (
+                                                <div className={`flex items-center gap-1 text-xs font-medium ${status.color}`}>
+                                                    <StatusIcon className="w-3 h-3" />
+                                                    Voting: {status.label}
+                                                </div>
+                                            );
+                                        })()}
+                                    </div>
+                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => handleRemoveVoter(voter.id)}
+                                >
+                                    <Trash2 className="w-5 h-5" />
+                                </Button>
+                            </div>
+                        </Card>
+                    ))
+                )}
+            </div>
+        </div >
+    );
+};
+
+export default SpecialVotersView;

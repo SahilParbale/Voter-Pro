@@ -39,14 +39,12 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
   };
 
   useEffect(() => {
-    const fetchVoters = async () => {
+    const fetchLastNames = async () => {
       const cacheKey = 'lastnames-list';
       const cached = getCachedData(cacheKey);
       if (cached) {
         setLastNames(cached.lastNames);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
-        setAcNumbers(uniqueAcNumbers);
+        setAcNumbers(cached.acNumbers || []);
         setLoading(false);
         setInitialLoad(false);
         return;
@@ -56,85 +54,160 @@ const LastNameWiseView = ({ onBack, onLastNameSelect }: LastNameWiseViewProps) =
         setLoading(true);
         setInitialLoad(true);
 
-        const voters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        // Use optimized RPC function
+        const { data, error } = await supabase.rpc('get_lastname_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          // Fallback: limited direct query
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('applicant_full_name, applicant_full_name_l1, part_no')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            voters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          // Process fallback data
+          const lastNameGroups: { [key: string]: any } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
+            const lastName = fullName.split(' ').pop() || '';
+            if (lastName) {
+              const key = lastName.toLowerCase();
+              if (!lastNameGroups[key]) {
+                lastNameGroups[key] = { lastName, count: 0, partNos: new Set() };
+              }
+              lastNameGroups[key].count++;
+              if (voter.part_no) lastNameGroups[key].partNos.add(voter.part_no);
+            }
+          });
+
+          const sortedLastNames = Object.values(lastNameGroups)
+            .map((ln: any) => ({ ...ln, partNos: Array.from(ln.partNos) }))
+            .sort((a: any, b: any) => b.count - a.count);
+          setLastNames(sortedLastNames);
+          setCachedData(cacheKey, { lastNames: sortedLastNames, acNumbers: [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(voters);
 
-        const uniqueAcNumbers = extractAcNumbers(voters);
-        setAcNumbers(uniqueAcNumbers);
+        // Process RPC data
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
 
-        const lastNameGroups: { [key: string]: { id: string; lastName: string; count: number } } = {};
-        voters.forEach((voter: any) => {
-          const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
-          const lastName = fullName.split(' ').pop() || '';
+        setAcNumbers(uniqueAcNumbers as string[]);
+
+        // Group by last name
+        const lastNameGroups: { [key: string]: any } = {};
+        (data || []).forEach((row: any) => {
+          const lastName = row.last_name || '';
           if (lastName) {
             const key = lastName.toLowerCase();
             if (!lastNameGroups[key]) {
-              lastNameGroups[key] = { id: lastName, lastName: lastName, count: 0 };
+              lastNameGroups[key] = {
+                id: lastName,
+                lastName: lastName,
+                lastNameEn: row.last_name_en || '',
+                lastNameMr: row.last_name_mr || '',
+                count: 0,
+                partNos: new Set()
+              };
             }
-            lastNameGroups[key].count++;
+            lastNameGroups[key].count += Number(row.voter_count || 1);
+            if (row.part_no) {
+              lastNameGroups[key].partNos.add(row.part_no);
+            }
           }
         });
 
-        const sortedLastNames = Object.values(lastNameGroups).sort((a: any, b: any) => b.count - a.count);
-        setLastNames(sortedLastNames);
+        const sortedLastNames = Object.values(lastNameGroups)
+          .map((ln: any) => ({
+            ...ln,
+            partNos: Array.from(ln.partNos)
+          }))
+          .sort((a: any, b: any) => b.count - a.count);
 
-        setCachedData(cacheKey, { lastNames: sortedLastNames, allVoters: voters });
+        setLastNames(sortedLastNames);
+        setCachedData(cacheKey, { lastNames: sortedLastNames, acNumbers: uniqueAcNumbers });
       } catch (err) {
-        console.error('Failed to fetch voters for lastname grouping:', err);
+        console.error('Failed to fetch last names:', err);
       } finally {
         setLoading(false);
         setInitialLoad(false);
       }
     };
 
-    fetchVoters();
+    fetchLastNames();
   }, []);
 
   const filteredLastNames = useMemo(() => {
     if (!lastNames) return [];
 
     return lastNames.filter(ln => {
-      const searchTermMatch = ln.lastName.toLowerCase().includes(searchTerm.toLowerCase());
+      const term = searchTerm.toLowerCase();
+      const searchTermMatch = ln.lastName.toLowerCase().includes(term) ||
+        (ln.lastNameEn && ln.lastNameEn.toLowerCase().includes(term)) ||
+        (ln.lastNameMr && ln.lastNameMr.toLowerCase().includes(term));
+
       if (!searchTermMatch) return false;
 
       if (selectedAcNo === 'all') return true;
 
-      return allVoters.some(voter => {
+      // Check if this last name has voters from the selected AC number
+      return ln.partNos && ln.partNos.includes(selectedAcNo);
+    });
+  }, [lastNames, searchTerm, selectedAcNo]);
+
+
+
+  const handleLastNameClick = async (lastNameData: any) => {
+    try {
+      setLoading(true);
+
+      // Fetch ALL voters for this last name using pagination
+      const allVoters = [];
+      const pageSize = 1000;
+      let page = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from('voters')
+          .select('*')
+          .or(`applicant_full_name.ilike.% ${lastNameData.lastName},applicant_full_name_l1.ilike.% ${lastNameData.lastName}`)
+          .range(page * pageSize, (page + 1) * pageSize - 1);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          allVoters.push(...data);
+          page++;
+
+          if (data.length < pageSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      // Filter by exact last name match (since OR query may be broad)
+      const votersForLastName = allVoters.filter(voter => {
         const vFullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
-        const vLastName = (vFullName.split(' ').pop() || '').toLowerCase();
-        return vLastName === ln.lastName.toLowerCase() && voter.part_no?.toString().trim() === selectedAcNo;
+        const vLastName = vFullName.split(' ').pop() || '';
+        return vLastName.toLowerCase() === lastNameData.lastName.toLowerCase();
       });
-    });
-  }, [lastNames, searchTerm, selectedAcNo, allVoters]);
 
-
-
-  const handleLastNameClick = (lastNameData: any) => {
-    const votersForLastName = allVoters.filter(voter => {
-      const vFullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
-      const vLastName = vFullName.split(' ').pop() || '';
-      return vLastName.toLowerCase() === lastNameData.lastName.toLowerCase();
-    });
-    onLastNameSelect(lastNameData.id, votersForLastName);
+      console.log(`Found ${votersForLastName.length} voters for last name: ${lastNameData.lastName}`);
+      onLastNameSelect(lastNameData.id, votersForLastName);
+    } catch (err) {
+      console.error('Failed to fetch voters for last name:', err);
+      onLastNameSelect(lastNameData.id, []);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

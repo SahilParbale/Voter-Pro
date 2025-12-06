@@ -31,7 +31,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
   };
 
   const getVotingStatus = (voter: any) => {
-    if (voter.has_voted) {
+    if (voter.favor_status === 'voted') {
       return { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-600' };
     } else {
       return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };

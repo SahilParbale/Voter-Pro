@@ -44,8 +44,8 @@ const ProfessionWiseView = ({ onBack, onProfessionSelect }: ProfessionWiseViewPr
       const cached = getCachedData(cacheKey);
       if (cached) {
         setProfessions(cached.professions);
-        setAllVoters(cached.allVoters);
-        const uniqueAcNumbers = extractAcNumbers(cached.allVoters);
+        setAllVoters(cached.allVoters || []);
+        const uniqueAcNumbers = extractAcNumbers(cached.allVoters || []);
         setAcNumbers(uniqueAcNumbers);
         setLoading(false);
         setInitialLoad(false);
@@ -56,49 +56,66 @@ const ProfessionWiseView = ({ onBack, onProfessionSelect }: ProfessionWiseViewPr
         setLoading(true);
         setInitialLoad(true);
 
-        const fetchedVoters = [];
-        const pageSize = 1000;
-        let page = 0;
-        let hasMore = true;
+        const { data, error } = await supabase.rpc('get_profession_counts');
 
-        while (hasMore) {
-          const { data, error } = await supabase
+        if (error) {
+          console.error('RPC error, using fallback:', error);
+          const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('*')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .select('profession, part_no')
+            .not('profession', 'is', null)
+            .neq('profession', '')
+            .limit(5000);
 
-          if (error) throw error;
+          if (fallbackError) throw fallbackError;
 
-          if (data && data.length > 0) {
-            fetchedVoters.push(...data);
-            page++;
-          } else {
-            hasMore = false;
-          }
+          const professionGroups: { [key: string]: { profession: string; count: number } } = {};
+          (fallbackData || []).forEach((voter: any) => {
+            const prof = (voter.profession || '').trim();
+            const profKey = prof || 'Unknown';
+            const key = profKey.toLowerCase();
+            if (!professionGroups[key]) {
+              professionGroups[key] = { profession: profKey, count: 0 };
+            }
+            professionGroups[key].count++;
+          });
+
+          const sortedProfessions = Object.values(professionGroups).sort((a, b) => b.count - a.count);
+          setProfessions(sortedProfessions);
+          setAllVoters(fallbackData || []);
+          setCachedData(cacheKey, { professions: sortedProfessions, allVoters: fallbackData || [] });
+          setLoading(false);
+          setInitialLoad(false);
+          return;
         }
-        setAllVoters(fetchedVoters);
 
-        const uniqueAcNumbers = extractAcNumbers(fetchedVoters);
-        setAcNumbers(uniqueAcNumbers);
+        const uniqueAcNumbers = Array.from(
+          new Set((data || []).map((row: any) => row.part_no).filter(Boolean))
+        ).sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }));
+        setAcNumbers(uniqueAcNumbers as string[]);
 
-        const professionGroups: { [key: string]: { profession: string; count: number } } = {};
-        fetchedVoters.forEach((voter: any) => {
-          const profession = (voter.profession || '').trim();
-          const professionKey = profession || 'Others';
-          const key = professionKey.toLowerCase();
-
+        const professionGroups: { [key: string]: any } = {};
+        (data || []).forEach((row: any) => {
+          const profKey = row.profession || 'Unknown';
+          const key = profKey.toLowerCase();
           if (!professionGroups[key]) {
-            professionGroups[key] = { profession: professionKey, count: 0 };
+            professionGroups[key] = { profession: profKey, count: 0, partNos: new Set() };
           }
-          professionGroups[key].count++;
+          professionGroups[key].count += Number(row.voter_count || 1);
+          if (row.part_no) professionGroups[key].partNos.add(row.part_no);
         });
 
-        const sortedProfessions = Object.values(professionGroups).sort((a, b) => b.count - a.count);
+        const sortedProfessions = Object.values(professionGroups)
+          .map(p => ({ ...p, partNos: Array.from(p.partNos) }))
+          .sort((a: any, b: any) => b.count - a.count);
         setProfessions(sortedProfessions);
 
-        setCachedData(cacheKey, { professions: sortedProfessions, allVoters: fetchedVoters });
+        const minimalVoters = (data || []).map((row: any) => ({ profession: row.profession, part_no: row.part_no }));
+        setAllVoters(minimalVoters);
+        setCachedData(cacheKey, { professions: sortedProfessions, allVoters: minimalVoters });
       } catch (err) {
         console.error('Failed to fetch professions:', err);
+        toast({ title: 'Error', description: 'Could not load profession data.', variant: 'destructive' });
       } finally {
         setLoading(false);
         setInitialLoad(false);
