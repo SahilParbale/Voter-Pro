@@ -68,7 +68,11 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
 
   useEffect(() => {
     const fetchHouseNumbers = async () => {
-      const cacheKey = 'houseNumbers-list-rpc';
+      // Create cache key based on selected AC number
+      const cacheKey = selectedAcNo === 'all'
+        ? 'houseNumbers-list-rpc'
+        : `houseNumbers-list-rpc-ac-${selectedAcNo}`;
+
       const cached = getCachedData(cacheKey);
       if (cached) {
         setHouseNumbers(cached);
@@ -79,11 +83,21 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
 
       try {
         setLoading(true);
-        setInitialLoad(true);
+        if (houseNumbers.length > 0) {
+          setInitialLoad(false); // Don't show skeleton if we already have data
+        } else {
+          setInitialLoad(true);
+        }
 
-        // Use pagination helper for RPC call
-        const query = (supabase as any).rpc('get_house_number_counts');
-        const data = await fetchAllWithPagination(query, 50000); // Fetch in large chunks for speed
+        // Use the new RPC function with AC number parameter
+        let query;
+        if (selectedAcNo === 'all') {
+          query = (supabase as any).rpc('get_house_number_counts');
+        } else {
+          query = (supabase as any).rpc('get_house_number_counts_by_ac', { p_part_no: selectedAcNo });
+        }
+
+        const data = await fetchAllWithPagination(query, 50000);
 
         // Transform data to match expected structure
         const formattedData = data.map((item: any) => ({
@@ -104,6 +118,36 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
     };
 
     fetchHouseNumbers();
+  }, [selectedAcNo]); // Re-fetch when AC number changes
+
+  // Fetch unique AC numbers (part_no)
+  useEffect(() => {
+    const fetchAcNumbers = async () => {
+      const cacheKey = 'unique-part-numbers';
+      const cached = getCachedData(cacheKey);
+      if (cached) {
+        setAcNumbers(cached);
+        return;
+      }
+
+      try {
+        // Use the RPC function to get distinct part numbers
+        const { data, error } = await (supabase as any).rpc('get_distinct_part_numbers');
+
+        if (error) throw error;
+
+        if (data) {
+          // Extract part_no values from the result
+          const sortedAcNumbers = data.map((item: any) => item.part_no).filter(Boolean);
+          setAcNumbers(sortedAcNumbers as string[]);
+          setCachedData(cacheKey, sortedAcNumbers);
+        }
+      } catch (err) {
+        console.error('Failed to fetch AC numbers:', err);
+      }
+    };
+
+    fetchAcNumbers();
   }, []);
 
   const getVotersForHouse = async (houseNumber: string) => {
