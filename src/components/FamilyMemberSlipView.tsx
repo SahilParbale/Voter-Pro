@@ -295,7 +295,7 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search by member name..."
+              placeholder={t('placeholder.searchMemberName')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -327,7 +327,7 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           </Card>
         </div>
 
-        {loading ? <p>Loading families...</p> : filteredFamilies.map((family) => (
+        {loading ? <p>{t('search.loadingFamilies')}</p> : filteredFamilies.map((family) => (
           <Card key={family.key} className="card-elevated border-border transition-shadow">
             <div className="p-4">
               <div className="flex items-center justify-between">

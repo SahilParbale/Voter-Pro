@@ -239,7 +239,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-white/60 z-10" />
             <VoiceInput
-              placeholder="Search house number..."
+              placeholder={t('placeholder.searchHouseNumber')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-white placeholder:text-white/60 focus:bg-white/20"
@@ -247,7 +247,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           </div>
           <Select value={selectedAcNo} onValueChange={setSelectedAcNo}>
             <SelectTrigger className="w-full bg-white/10 border-white/20 text-white">
-              <SelectValue placeholder="All AC Numbers" />
+              <SelectValue placeholder={t('placeholder.allACNumbers')} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All AC Numbers</SelectItem>
@@ -314,7 +314,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
 
             {!loading && !initialLoad && visibleCount < filteredHouseNumbers.length && (
               <div className="text-center py-4">
-                <p className="text-sm text-muted-foreground">Loading more...</p>
+                <p className="text-sm text-muted-foreground">{t('search.loadingMore')}</p>
               </div>
             )}
           </div>

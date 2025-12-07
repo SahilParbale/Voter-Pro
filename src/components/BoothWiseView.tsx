@@ -134,7 +134,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search booth..."
+              placeholder={t('placeholder.searchBooth')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -145,7 +145,7 @@ const BoothWiseView = ({ onBack, onBoothSelect }: BoothWiseViewProps) => {
 
       <div className="p-4">
         <div className="text-sm text-muted-foreground mb-4">
-          Total: {filteredBooths.length}
+          {t('stats.total')}: {filteredBooths.length}
         </div>
 
         <div className="space-y-3">

@@ -25,8 +25,8 @@ const UserDetailView = ({ voter, onBack }: UserDetailViewProps) => {
     if (!voter) return 'Unknown';
     const isMarathi = language === 'mr';
     return isMarathi
-      ? (voter.applicant_full_name_l1 || voter.applicant_full_name || [voter.applicant_first_name_l1, voter.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown')
-      : (voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown');
+      ? (voter.applicant_full_name || voter.applicant_full_name_l1 || [voter.applicant_first_name, voter.applicant_last_name].filter(Boolean).join(' ') || 'Unknown')
+      : (voter.applicant_full_name_l1 || voter.applicant_full_name || [voter.applicant_first_name_l1, voter.applicant_last_name_l1].filter(Boolean).join(' ') || 'Unknown');
   }, [voter, language]);
 
   const voterAddress = useMemo(() => {
@@ -283,13 +283,13 @@ ${imageUrl}`;
               >
                 <ArrowLeft className="w-4 h-4" />
               </Button>
-              <h1 className="text-lg font-semibold">Voter Details</h1>
+              <h1 className="text-lg font-semibold">{t('voter.detailsTitle')}</h1>
             </div>
 
             {/* Toggle Switches */}
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <span className="text-sm">WhatsApp:</span>
+                <span className="text-sm">{t('voter.whatsapp')}</span>
                 <div className="flex items-center">
                   <button
                     className={`w-12 h-6 rounded-full transition-colors ${isWhatsApp ? 'bg-success' : 'bg-gray-400'}`}
@@ -300,7 +300,7 @@ ${imageUrl}`;
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-sm">Visited:</span>
+                <span className="text-sm">{t('voter.visited')}</span>
                 <div className="flex items-center">
                   <button
                     className={`w-12 h-6 rounded-full transition-colors ${isVisited ? 'bg-success' : 'bg-gray-400'}`}
@@ -326,7 +326,7 @@ ${imageUrl}`;
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 text-xs flex flex-col items-center justify-center h-16 p-1" onClick={handleWhatsAppImage}>
                 <MessageCircle className="w-5 h-5 mb-1 text-white" />
-                Image
+                {t('voter.image')}
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 flex flex-col items-center justify-center h-16 p-1" onClick={() => imageInputRef.current?.click()}>
                 <Image className="w-5 h-5 text-white" />
@@ -344,11 +344,11 @@ ${imageUrl}`;
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 text-xs flex flex-col items-center justify-center h-16 p-1" onClick={() => handlePrint(false)}>
                 <Printer className="w-5 h-5 mb-1 text-white" />
-                Print
+                {t('voter.print')}
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 text-xs flex flex-col items-center justify-center h-16 p-1" onClick={() => handlePrint(true)}>
                 <Printer className="w-5 h-5 mb-1 text-white" />
-                Family Slip
+                {t('voter.familySlip')}
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 flex flex-col items-center justify-center h-16 p-1" onClick={handleCall}>
                 <Phone className="w-5 h-5 text-white" />
@@ -362,14 +362,14 @@ ${imageUrl}`;
             </div>
             <div className="flex gap-2 mt-3">
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 flex-1">
-                Survey
+                {t('voter.survey')}
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90">
                 ▼
               </Button>
               <Button size="sm" className="bg-primary text-white hover:bg-primary/90 flex-1" onClick={handleSave}>
                 <Save className="w-4 h-4 mr-1 text-white" />
-                Save
+                {t('voter.save')}
               </Button>
             </div>
           </div>
@@ -393,35 +393,35 @@ ${imageUrl}`;
               <div className="flex-1">
                 <div className="space-y-2">
                   <div className="flex gap-4">
-                    <span className="font-semibold">Booth No :</span>
+                    <span className="font-semibold">{t('voter.boothNo')}</span>
                     <span>{voter?.part_no || ''}</span>
-                    <span className="font-semibold">Sr.No :</span>
+                    <span className="font-semibold">{t('voter.srNo')}</span>
                     <span>{voter?.slnoinpart || ''}</span>
                   </div>
                   <div className="flex gap-4">
-                    <span className="font-semibold">Card No:</span>
+                    <span className="font-semibold">{t('voter.cardNo')}</span>
                     <span>{voter?.epic_number || ''}</span>
-                    <span className="font-semibold">Age:</span>
+                    <span className="font-semibold">{t('voter.age')}</span>
                     <span>{voter?.age || ''}</span>
                   </div>
                   <div>
-                    <span className="font-semibold">House No :</span>
+                    <span className="font-semibold">{t('voter.houseNo')}</span>
                     <span className="ml-2">{voter?.house_number || ''}</span>
                   </div>
                   <div>
-                    <span className="font-semibold">Name :</span>
+                    <span className="font-semibold">{t('voter.name')}</span>
                     <span className="ml-2">{voterName}</span>
                   </div>
                   <div>
-                    <span className="font-semibold">Address:</span>
+                    <span className="font-semibold">{t('voter.address')}</span>
                     <span className="ml-2">{voterAddress}</span>
                   </div>
                   <div>
-                    <span className="font-semibold">Booth Name:</span>
+                    <span className="font-semibold">{t('voter.boothName')}</span>
                     <span className="ml-2">{voter?.booth_address || voter?.booth_address_l1 || ''}</span>
                   </div>
                   <div>
-                    <span className="font-semibold">Part No :</span>
+                    <span className="font-semibold">{t('voter.partNo')}</span>
                     <span className="ml-2">{voter?.part_no || ''} / {voter?.slnoinpart || ''}</span>
                   </div>
                 </div>
@@ -431,7 +431,7 @@ ${imageUrl}`;
             {/* Editable Fields */}
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Mobile No. .:</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.mobileNo')}</Label>
                 <Input
                   value={formData.mobileNo}
                   onChange={(e) => handleInputChange('mobileNo', e.target.value)}
@@ -443,7 +443,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Party Worker:</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.partyWorker')}</Label>
                 <Input
                   value={formData.partyWorker}
                   onChange={(e) => handleInputChange('partyWorker', e.target.value)}
@@ -455,7 +455,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Caste :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.caste')}</Label>
                 <Input
                   value={formData.caste}
                   onChange={(e) => handleInputChange('caste', e.target.value)}
@@ -467,7 +467,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Nagar :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.nagar')}</Label>
                 <Input
                   value={formData.nagar}
                   onChange={(e) => handleInputChange('nagar', e.target.value)}
@@ -479,7 +479,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Society :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.society')}</Label>
                 <Input
                   value={formData.society}
                   onChange={(e) => handleInputChange('society', e.target.value)}
@@ -491,7 +491,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Favor :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.favor')}</Label>
                 <Input
                   value={formData.favor}
                   onChange={(e) => handleInputChange('favor', e.target.value)}
@@ -503,7 +503,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Education :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.education')}</Label>
                 <Input
                   value={formData.education}
                   onChange={(e) => handleInputChange('education', e.target.value)}
@@ -516,7 +516,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">Profession :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.profession')}</Label>
                 <Input
                   value={formData.profession}
                   onChange={(e) => handleInputChange('profession', e.target.value)}
@@ -529,7 +529,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between border-b pb-2">
-                <Label className="font-semibold min-w-[120px]">New Address :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.newAddress')}</Label>
                 <Input
                   value={formData.address}
                   onChange={(e) => handleInputChange('address', e.target.value)}
@@ -541,7 +541,7 @@ ${imageUrl}`;
               </div>
 
               <div className="flex items-center justify-between">
-                <Label className="font-semibold min-w-[120px]">Role :</Label>
+                <Label className="font-semibold min-w-[120px]">{t('voter.role')}</Label>
                 <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)}>
                   <SelectTrigger className="flex-1 mx-2">
                     <SelectValue placeholder="Select options" />
@@ -567,7 +567,7 @@ ${imageUrl}`;
 
             {/* Dead Status */}
             <div className="mt-6 flex items-center gap-4">
-              <span className="font-semibold">Dead</span>
+              <span className="font-semibold">{t('voter.dead')}</span>
               <div className="flex gap-4">
                 <label className="flex items-center gap-2">
                   <input
@@ -578,7 +578,7 @@ ${imageUrl}`;
                     onChange={(e) => handleInputChange('dead', e.target.value)}
                     className="accent-blue-600"
                   />
-                  No
+                  {t('voter.no')}
                 </label>
                 <label className="flex items-center gap-2">
                   <input
@@ -589,7 +589,7 @@ ${imageUrl}`;
                     onChange={(e) => handleInputChange('dead', e.target.value)}
                     className="accent-blue-600"
                   />
-                  Yes
+                  {t('voter.yes')}
                 </label>
               </div>
             </div>
@@ -597,7 +597,7 @@ ${imageUrl}`;
             {/* Action Buttons */}
             <div className="mt-6 flex gap-2">
               <Button className="flex-1 bg-blue-600 hover:bg-blue-700">
-                Read Google Location
+                {t('voter.readGoogleLocation')}
               </Button>
               <Button variant="outline" className="bg-blue-600 text-white hover:bg-blue-700">
                 ◇
@@ -612,10 +612,10 @@ ${imageUrl}`;
         {showSmsModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <Card className="w-full max-w-sm p-6 bg-white">
-              <h3 className="text-lg font-semibold mb-4">Send SMS</h3>
+              <h3 className="text-lg font-semibold mb-4">{t('voter.sendSms')}</h3>
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="sms-mobile">Mobile Number</Label>
+                  <Label htmlFor="sms-mobile">{t('voter.mobileNumber')}</Label>
                   <Input
                     id="sms-mobile"
                     value={smsMobileNumber}
@@ -624,8 +624,8 @@ ${imageUrl}`;
                   />
                 </div>
                 <div className="flex justify-end gap-2">
-                  <Button variant="outline" onClick={() => setShowSmsModal(false)}>Cancel</Button>
-                  <Button onClick={handleSendSms}>Send</Button>
+                  <Button variant="outline" onClick={() => setShowSmsModal(false)}>{t('voter.cancel')}</Button>
+                  <Button onClick={handleSendSms}>{t('voter.send')}</Button>
                 </div>
               </div>
             </Card>

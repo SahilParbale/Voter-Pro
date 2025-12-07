@@ -14,13 +14,13 @@ const BoothManagementView = ({ onBack, onSelect }: BoothManagementViewProps) => 
   const { t } = useLanguage();
 
   const options = [
-    { id: 'voting-complete', label: 'Voting Complete List', icon: ListChecks, color: 'bg-green-100 text-green-600' },
-    { id: 'voting-pending', label: 'Pending Voting List', icon: ListTodo, color: 'bg-orange-100 text-orange-600' },
-    { id: 'family-voting-list', label: 'Family Member Voting List', icon: Users, color: 'bg-blue-100 text-blue-600' },
-    { id: 'duplicate-voters-list', label: 'Duplicate Voters List', icon: Users, color: 'bg-red-100 text-red-600' },
-    { id: 'special-voters-list', label: 'Special Voters List', icon: Users, color: 'bg-purple-100 text-purple-600' },
-    { id: 'party-worker-list', label: 'Party Worker Voters List', icon: Users, color: 'bg-indigo-100 text-indigo-600' },
-    { id: 'vote-completion-stats', label: 'Vote Completion Statistics', icon: BarChart3, color: 'bg-teal-100 text-teal-600' }
+    { id: 'voting-complete', label: t('dashboard.votingCompleteList'), icon: ListChecks, color: 'bg-green-100 text-green-600' },
+    { id: 'voting-pending', label: t('dashboard.pendingVotingList'), icon: ListTodo, color: 'bg-orange-100 text-orange-600' },
+    { id: 'family-voting-list', label: t('dashboard.familyMemberVotingList'), icon: Users, color: 'bg-blue-100 text-blue-600' },
+    { id: 'duplicate-voters-list', label: t('dashboard.duplicateVotersList'), icon: Users, color: 'bg-red-100 text-red-600' },
+    { id: 'special-voters-list', label: t('dashboard.specialVotersList'), icon: Users, color: 'bg-purple-100 text-purple-600' },
+    { id: 'party-worker-list', label: t('dashboard.partyWorkerVotersList'), icon: Users, color: 'bg-indigo-100 text-indigo-600' },
+    { id: 'vote-completion-stats', label: t('dashboard.voteCompletionStats'), icon: BarChart3, color: 'bg-teal-100 text-teal-600' }
   ];
 
   return (

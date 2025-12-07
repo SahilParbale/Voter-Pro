@@ -16,12 +16,12 @@ const ElectionManagementView = ({ onBack, onSelect }: ElectionManagementViewProp
 
   const options = [
     { id: 'castallocation', icon: Users, color: 'bg-blue-100 text-blue-600' },
-    { id: 'educationallocation', label: 'Education Allocation', icon: GraduationCap, color: 'bg-purple-100 text-purple-600' },
-    { id: 'professionallocation', label: 'Profession Allocation', icon: Briefcase, color: 'bg-green-100 text-green-600' },
-    { id: 'favourallocation', label: 'Favour wise Allocation', icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
-    { id: 'sendMessage', label: 'Send Message to Voters', icon: MessageSquare, color: 'bg-indigo-100 text-indigo-600' },
-    { id: 'createPoster', label: 'Create Poster', icon: Image, color: 'bg-pink-100 text-pink-600' },
-    { id: 'prabhagProblems', label: 'Prabhag Problems', icon: AlertTriangle, color: 'bg-red-100 text-red-600' }
+    { id: 'educationallocation', label: t('dashboard.educationAllocation'), icon: GraduationCap, color: 'bg-purple-100 text-purple-600' },
+    { id: 'professionallocation', label: t('dashboard.professionAllocation'), icon: Briefcase, color: 'bg-green-100 text-green-600' },
+    { id: 'favourallocation', label: t('dashboard.favourAllocation'), icon: ThumbsUp, color: 'bg-amber-100 text-amber-600' },
+    { id: 'sendMessage', label: t('dashboard.sendMessage'), icon: MessageSquare, color: 'bg-indigo-100 text-indigo-600' },
+    { id: 'createPoster', label: t('dashboard.createPoster'), icon: Image, color: 'bg-pink-100 text-pink-600' },
+    { id: 'prabhagProblems', label: t('dashboard.prabhagProblems'), icon: AlertTriangle, color: 'bg-red-100 text-red-600' }
   ];
 
   const handleOptionClick = (id: string) => {

@@ -175,7 +175,7 @@ const ProfessionWiseView = ({ onBack, onProfessionSelect }: ProfessionWiseViewPr
             <div className="flex-1 relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/60 z-10" />
               <VoiceInput
-                placeholder="Search by profession..."
+                placeholder={t('placeholder.searchProfession')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-12 h-12 bg-white/10 border-white/20 text-white placeholder:text-white/60 backdrop-blur-md focus:bg-white/20 rounded-xl"
@@ -183,7 +183,7 @@ const ProfessionWiseView = ({ onBack, onProfessionSelect }: ProfessionWiseViewPr
             </div>
             <Select value={selectedAcNo} onValueChange={setSelectedAcNo}>
               <SelectTrigger className="w-full h-12 bg-white/10 border-white/20 text-white backdrop-blur-md focus:bg-white/20 rounded-xl">
-                <SelectValue placeholder="All AC Numbers" />
+                <SelectValue placeholder={t('placeholder.allACNumbers')} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All AC Numbers</SelectItem>
