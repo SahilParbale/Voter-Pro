@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 import { VoiceInput } from '@/components/VoiceInput';
+import { buildFamilyGroups, identifyFamilyHead } from '@/utils/familyGroupingUtils';
 
 interface FamilyWiseViewProps {
   onBack: () => void;
@@ -82,74 +83,31 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
           return (a.slnoinpart || 0) - (b.slnoinpart || 0);
         });
 
-        // Helper to normalize house numbers
-        const getNormalizedHouseNo = (voter: any) => {
-          let houseNo = voter.house_number || '';
-          const devanagariDigits: { [key: string]: string } = {
-            '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
-            '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
-          };
-          const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
-          return standardDigits.replace(/\D/g, ''); // Keep as string for key
-        };
-
-        // Group by unique key: part_no + house_number + last_name
-        const familyMap = new Map<string, any[]>();
-
-        voters.forEach(voter => {
-          const partNo = voter.part_no || '0';
-          const houseNo = getNormalizedHouseNo(voter);
-          const lastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim().toLowerCase();
-
-          // Create a composite key
-          const key = `${partNo}-${houseNo}-${lastName}`;
-
-          if (!familyMap.has(key)) {
-            familyMap.set(key, []);
-          }
-          familyMap.get(key)?.push(voter);
-        });
+        // Use new relation-based family grouping
+        console.log('Building relation-based family groups...');
+        const familyMap = buildFamilyGroups(voters);
 
         const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
         setAcNumbers(uniqueAcNumbers);
 
-        const processedFamilies = Array.from(familyMap.values()).map((members, index) => {
+        const processedFamilies = Array.from(familyMap.entries()).map(([key, members], index) => {
           if (members.length === 0) return null;
 
           // Sort members by serial number within the family
-          members.sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
+          members.sort((a, b) => (parseInt(a.slnoinpart || '0', 10) - parseInt(b.slnoinpart || '0', 10)));
 
-          let head = null;
-          let otherMembers = [...members];
+          const head = identifyFamilyHead(members);
+          const otherMembers = head
+            ? members.filter(m => m.id !== head.id).sort((a, b) => (parseInt(a.slnoinpart || '0', 10) - parseInt(b.slnoinpart || '0', 10)))
+            : members.slice(1);
 
-          // Try to find a central male figure (father/husband) to act as the head of the family.
-          const potentialHeads = members.filter(m =>
-            members.some(other =>
-              (other.relation_type === 'F' || other.relation_type === 'H') &&
-              (getRelationName(other) || '').toLowerCase().includes(((m.applicant_full_name || '').split(' ')[0] || '').toLowerCase())
-            )
-          );
-
-          if (potentialHeads.length > 0) {
-            head = potentialHeads.reduce((eldest, current) =>
-              (current.age || 0) > (eldest.age || 0) ? current : eldest
-            );
-          } else {
-            head = members.reduce((eldest, current) =>
-              (current.age || 0) > (eldest.age || 0) ? current : eldest, members[0]
-            );
-          }
-
-          if (head) {
-            otherMembers = members
-              .filter(m => m.id !== head.id)
-              .sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
-          } else {
-            head = members[0] || null;
-            otherMembers = members.slice(1);
-          }
-
-          return { key: `family-${index}`, head, otherMembers, count: members.length, members };
+          return {
+            key,
+            head: head || members[0],
+            otherMembers,
+            count: members.length,
+            members
+          };
         }).filter(Boolean);
 
         // Sort families by member count in descending order.

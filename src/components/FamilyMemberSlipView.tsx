@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/hooks/use-toast';
 import { VoiceInput } from '@/components/VoiceInput';
+import { buildFamilyGroups, identifyFamilyHead } from '@/utils/familyGroupingUtils';
 
 interface FamilyMemberSlipViewProps {
   onBack: () => void;
@@ -83,77 +84,31 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
           return (a.slnoinpart || 0) - (b.slnoinpart || 0);
         });
 
-        const finalFamilyGroups: any[] = [];
-        if (voters.length > 0) {
-          let currentFamily = [voters[0]];
-
-          for (let i = 1; i < voters.length; i++) {
-            const prevVoter = voters[i - 1];
-            const currentVoter = voters[i];
-
-            const serialDiff = Math.abs((currentVoter.slnoinpart || 0) - (prevVoter.slnoinpart || 0));
-            const samePart = prevVoter.part_no === currentVoter.part_no;
-            const sameLastName = (prevVoter.applicant_last_name || prevVoter.applicant_last_name_l1) === (currentVoter.applicant_last_name || currentVoter.applicant_last_name_l1);
-
-            const getNormalizedHouseNo = (voter: any) => {
-              let houseNo = voter.house_number || '';
-              const devanagariDigits: { [key: string]: string } = {
-                '०': '0', '१': '1', '२': '2', '३': '3', '४': '4',
-                '५': '5', '६': '6', '७': '7', '८': '8', '९': '9'
-              };
-              const standardDigits = houseNo.split('').map(char => devanagariDigits[char] || char).join('');
-              return parseInt(standardDigits.replace(/\D/g, ''), 10);
-            };
-            const prevHouseNo = getNormalizedHouseNo(prevVoter);
-            const currentHouseNo = getNormalizedHouseNo(currentVoter);
-            const sameHouseNo = !isNaN(prevHouseNo) && !isNaN(currentHouseNo) && prevHouseNo === currentHouseNo;
-
-            if (samePart && sameLastName && sameHouseNo && serialDiff <= 5) {
-              currentFamily.push(currentVoter);
-            } else {
-              finalFamilyGroups.push(currentFamily);
-              currentFamily = [currentVoter];
-            }
-          }
-          finalFamilyGroups.push(currentFamily);
-        }
+        // Use new relation-based family grouping
+        console.log('Building relation-based family groups...');
+        const familyMap = buildFamilyGroups(voters);
 
         const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
         setAcNumbers(uniqueAcNumbers);
 
-        const processedFamilies = finalFamilyGroups.map((members, index) => {
+        const processedFamilies = Array.from(familyMap.entries()).map(([key, members], index) => {
           if (members.length === 0) return null;
 
-          let head = null;
-          let otherMembers = [...members];
+          // Sort members by serial number within the family
+          members.sort((a, b) => (parseInt(a.slnoinpart || '0', 10) - parseInt(b.slnoinpart || '0', 10)));
 
-          const potentialHeads = members.filter(m =>
-            members.some(other =>
-              (other.relation_type === 'F' || other.relation_type === 'H') &&
-              (getRelationName(other) || '').toLowerCase().includes(((m.applicant_full_name || '').split(' ')[0] || '').toLowerCase())
-            )
-          );
+          const head = identifyFamilyHead(members);
+          const otherMembers = head
+            ? members.filter(m => m.id !== head.id).sort((a, b) => (parseInt(a.slnoinpart || '0', 10) - parseInt(b.slnoinpart || '0', 10)))
+            : members.slice(1);
 
-          if (potentialHeads.length > 0) {
-            head = potentialHeads.reduce((eldest, current) =>
-              (current.age || 0) > (eldest.age || 0) ? current : eldest
-            );
-          } else {
-            head = members.reduce((eldest, current) =>
-              (current.age || 0) > (eldest.age || 0) ? current : eldest, members[0]
-            );
-          }
-
-          if (head) {
-            otherMembers = members
-              .filter(m => m.id !== head.id)
-              .sort((a, b) => (a.slnoinpart || 0) - (b.slnoinpart || 0));
-          } else {
-            head = members[0] || null;
-            otherMembers = members.slice(1);
-          }
-
-          return { key: `family-${index}`, head, otherMembers, count: members.length, members };
+          return {
+            key,
+            head: head || members[0],
+            otherMembers,
+            count: members.length,
+            members
+          };
         }).filter(Boolean);
 
         processedFamilies.sort((a, b) => (b.count || 0) - (a.count || 0));
