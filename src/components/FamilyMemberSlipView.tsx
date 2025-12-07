@@ -88,7 +88,7 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
         console.log('Building relation-based family groups...');
         const familyMap = buildFamilyGroups(voters);
 
-        const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
+        const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort((a: any, b: any) => a.localeCompare(b, undefined, { numeric: true }));
         setAcNumbers(uniqueAcNumbers);
 
         const processedFamilies = Array.from(familyMap.entries()).map(([key, members], index) => {
