@@ -22,7 +22,7 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(true);
   const [allVoters, setAllVoters] = useState<any[]>([]);
-  const [selectedAcNo, setSelectedAcNo] = useState('all');
+  const [selectedAcNo, setSelectedAcNo] = useState('1');
   const [acNumbers, setAcNumbers] = useState<string[]>([]);
 
   const extractAcNumbers = (voters: any[]) => {

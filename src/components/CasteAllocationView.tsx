@@ -35,82 +35,50 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
     const [selectedCaste, setSelectedCaste] = useState<string>('');
 
     useEffect(() => {
-        const fetchLastNames = async () => {
+        const fetchNames = async () => {
             try {
                 setLoading(true);
 
-                const voters = [];
-                const pageSize = 1000;
-                let page = 0;
-                let hasMore = true;
+                // Fetch last names using RPC function
+                const { data: lastNamesData, error: lastNamesError } = await supabase
+                    .rpc('get_last_names_with_counts');
 
-                while (hasMore) {
-                    const { data, error } = await supabase
-                        .from('voters')
-                        .select('*')
-                        .range(page * pageSize, (page + 1) * pageSize - 1);
-
-                    if (error) throw error;
-
-                    if (data && data.length > 0) {
-                        voters.push(...data);
-                        page++;
-                    } else {
-                        hasMore = false;
-                    }
+                if (lastNamesError) {
+                    console.error('Failed to fetch last names:', lastNamesError);
+                    throw lastNamesError;
                 }
 
-                const lastNameGroups: { [key: string]: { lastName: string; count: number } } = {};
-                const firstNameGroups: { [key: string]: { firstName: string; count: number } } = {};
+                // Fetch first names using RPC function
+                const { data: firstNamesData, error: firstNamesError } = await supabase
+                    .rpc('get_first_names_with_counts');
 
-                voters.forEach((voter: any) => {
-                    // Robust Last Name Extraction
-                    let lastName = (voter.applicant_last_name || voter.applicant_last_name_l1 || '').trim();
+                if (firstNamesError) {
+                    console.error('Failed to fetch first names:', firstNamesError);
+                    throw firstNamesError;
+                }
 
-                    // Fallback: Extract from full name if specific column is empty
-                    if (!lastName) {
-                        const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
-                        if (fullName) {
-                            const parts = fullName.split(' ');
-                            if (parts.length > 1) {
-                                lastName = parts[parts.length - 1];
-                            }
-                        }
-                    }
+                // Transform the data to match the expected format
+                const lastNamesFormatted = (lastNamesData || []).map((item: any) => ({
+                    lastName: item.last_name,
+                    count: parseInt(item.count as string, 10)
+                }));
 
-                    if (lastName) {
-                        const key = lastName.toLowerCase();
-                        if (!lastNameGroups[key]) {
-                            lastNameGroups[key] = { lastName: lastName, count: 0 };
-                        }
-                        lastNameGroups[key].count++;
-                    }
+                const firstNamesFormatted = (firstNamesData || []).map((item: any) => ({
+                    firstName: item.first_name,
+                    count: parseInt(item.count as string, 10)
+                }));
 
-                    // Robust First Name Extraction
-                    const fullName = (voter.applicant_full_name || voter.applicant_full_name_l1 || '').trim();
-                    const firstName = fullName.split(' ')[0] || '';
-
-                    if (firstName) {
-                        const key = firstName.toLowerCase();
-                        if (!firstNameGroups[key]) {
-                            firstNameGroups[key] = { firstName: firstName, count: 0 };
-                        }
-                        firstNameGroups[key].count++;
-                    }
-                });
-
-                // Sort by count descending (most frequent first)
-                setLastNames(Object.values(lastNameGroups).sort((a, b) => b.count - a.count));
-                setFirstNames(Object.values(firstNameGroups).sort((a, b) => b.count - a.count));
+                setLastNames(lastNamesFormatted);
+                setFirstNames(firstNamesFormatted);
             } catch (err) {
-                console.error('Failed to fetch last names:', err);
-                toast({ title: 'Error', description: 'Could not load last names.', variant: 'destructive' });
+                console.error('Failed to fetch names:', err);
+                toast({ title: 'Error', description: 'Could not load names.', variant: 'destructive' });
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchLastNames();
+        fetchNames();
     }, []);
 
     const filteredLastNames = useMemo(() =>
