@@ -163,14 +163,26 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
           query = supabase
             .from('voters')
             .select('*')
-            .or('house_number.is.null,house_number.eq.""')
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .or('house_number.is.null,house_number.eq.""');
+
+          // Apply AC filter if selected
+          if (selectedAcNo !== 'all') {
+            query = query.eq('part_no', selectedAcNo);
+          }
+
+          query = query.range(page * pageSize, (page + 1) * pageSize - 1);
         } else {
           query = supabase
             .from('voters')
             .select('*')
-            .eq('house_number', houseNumber)
-            .range(page * pageSize, (page + 1) * pageSize - 1);
+            .eq('house_number', houseNumber);
+
+          // Apply AC filter if selected
+          if (selectedAcNo !== 'all') {
+            query = query.eq('part_no', selectedAcNo);
+          }
+
+          query = query.range(page * pageSize, (page + 1) * pageSize - 1);
         }
 
         const { data, error } = await query;
