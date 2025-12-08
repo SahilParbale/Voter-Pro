@@ -33,41 +33,21 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
             try {
                 setLoading(true);
 
-                const voters = [];
-                const pageSize = 1000;
-                let page = 0;
-                let hasMore = true;
+                // Use optimized RPC function to get caste counts
+                const { data, error } = await supabase.rpc('get_caste_with_counts');
 
-                while (hasMore) {
-                    const { data, error } = await supabase
-                        .from('voters')
-                        .select('caste')
-                        .range(page * pageSize, (page + 1) * pageSize - 1);
-
-                    if (error) throw error;
-
-                    if (data && data.length > 0) {
-                        voters.push(...data);
-                        page++;
-                    } else {
-                        hasMore = false;
-                    }
+                if (error) {
+                    console.error('Failed to fetch castes:', error);
+                    throw error;
                 }
 
-                const casteGroups: { [key: string]: { caste: string; count: number } } = {};
-                voters.forEach((voter: any) => {
-                    const caste = (voter.caste || '').trim();
-                    const casteKey = caste || 'Others';
-                    const key = casteKey.toLowerCase();
+                // Transform the data to match the expected format
+                const formattedCastes = (data || []).map((item: any) => ({
+                    caste: item.caste_name,
+                    count: parseInt(item.count as string, 10)
+                }));
 
-                    if (!casteGroups[key]) {
-                        casteGroups[key] = { caste: casteKey, count: 0 };
-                    }
-                    casteGroups[key].count++;
-                });
-
-                const sortedCastes = Object.values(casteGroups).sort((a, b) => b.count - a.count);
-                setCastes(sortedCastes);
+                setCastes(formattedCastes);
             } catch (err) {
                 console.error('Failed to fetch castes:', err);
                 toast({ title: 'Error', description: 'Could not load caste data.', variant: 'destructive' });
