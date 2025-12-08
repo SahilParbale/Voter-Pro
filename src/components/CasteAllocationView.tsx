@@ -129,15 +129,18 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
 
         const updates = combinedSelectedNames.map((name) => {
             if (selectedLastNames.includes(name)) {
+                // Match names ending with the last name (e.g., "% शेख" or "% Sheikh")
+                // Using ILIKE for case-insensitive matching
                 return supabase
                     .from('voters')
                     .update({ caste: selectedCaste })
-                    .or(`applicant_last_name.eq.${name},applicant_last_name_l1.eq.${name}`);
+                    .or(`applicant_full_name.ilike.% ${name},applicant_full_name_l1.ilike.% ${name}`);
             } else if (selectedFirstNames.includes(name)) {
+                // Match names starting with the first name
                 return supabase
                     .from('voters')
                     .update({ caste: selectedCaste })
-                    .or(`applicant_full_name.ilike.%${name}%,applicant_full_name_l1.ilike.%${name}%`);
+                    .or(`applicant_full_name.ilike.${name}%,applicant_full_name_l1.ilike.${name}%`);
             }
             return Promise.resolve({ error: null });
         });
