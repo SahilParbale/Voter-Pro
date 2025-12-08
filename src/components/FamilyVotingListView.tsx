@@ -33,22 +33,43 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
 
   const getVotingStatus = (voter: any) => {
     if (voter.favor_status === 'voted') {
-      return { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-600' };
+      return { status: 'completed', label: t('familyVoting.statusCompleted'), icon: CheckCircle, color: 'text-green-600' };
     } else {
-      return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };
+      return { status: 'pending', label: t('familyVoting.statusPending'), icon: Clock, color: 'text-orange-600' };
     }
   };
 
   useEffect(() => {
     const fetchVoters = async () => {
+      // Check cache first
+      const cacheKey = 'family-voting-list-data';
+      const ttl = 30 * 60 * 1000; // 30 minutes
+
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        if (cached) {
+          const { data, timestamp } = JSON.parse(cached);
+          if (Date.now() - timestamp < ttl) {
+            console.log('Using cached family data');
+            setFamilies(data.families);
+            setAcNumbers(data.acNumbers);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Cache read error:', e);
+      }
+
       try {
         setLoading(true);
 
         const voters = [];
-        const pageSize = 1000;
+        const pageSize = 10000; // Increased from 1000 to reduce API calls
         let page = 0;
         let hasMore = true;
 
+        console.log('Fetching all voters for family grouping...');
         while (hasMore) {
           const { data, error } = await supabase
             .from('voters')
@@ -75,7 +96,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
         console.log('Building relation-based family groups...');
         const familyMap = buildFamilyGroups(voters);
 
-        const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort();
+        const uniqueAcNumbers = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort((a: any, b: any) => a.localeCompare(b, undefined, { numeric: true }));
         setAcNumbers(uniqueAcNumbers);
 
         const processedFamilies = Array.from(familyMap.entries()).map(([key, members], index) => {
@@ -102,6 +123,17 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
         processedFamilies.sort((a, b) => (b.count || 0) - (a.count || 0));
 
         setFamilies(processedFamilies as any[]);
+
+        // Cache the result
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({
+            data: { families: processedFamilies, acNumbers: uniqueAcNumbers },
+            timestamp: Date.now()
+          }));
+          console.log('Cached family data for 30 minutes');
+        } catch (e) {
+          console.error('Cache write error:', e);
+        }
       } catch (err) {
         console.error('Failed to fetch voters for family grouping:', err);
         toast({ title: 'Error', description: 'Could not load family data.', variant: 'destructive' });
@@ -150,13 +182,13 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
           <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">Family Member Voting List</h1>
+          <h1 className="text-lg font-semibold">{t('familyVoting.title')}</h1>
         </div>
         <div className="space-y-3">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search by member name..."
+              placeholder={t('familyVoting.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -179,15 +211,15 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <Card className="p-4 text-center card-elevated">
             <div className="text-2xl font-bold text-primary">{multiMemberFamilyCount}</div>
-            <div className="text-sm text-muted-foreground">Voters in Families (&gt;1 Member)</div>
+            <div className="text-sm text-muted-foreground">{t('familyVoting.votersInFamilies')}</div>
           </Card>
           <Card className="p-4 text-center card-elevated">
             <div className="text-2xl font-bold text-muted-foreground">{singleMemberFamilyCount}</div>
-            <div className="text-sm text-muted-foreground">Single Member</div>
+            <div className="text-sm text-muted-foreground">{t('familyVoting.singleMember')}</div>
           </Card>
         </div>
 
-        {loading ? <p>Loading families...</p> : filteredFamilies.map((family) => (
+        {loading ? <p>{t('familyVoting.loadingFamilies')}</p> : filteredFamilies.map((family) => (
           <Card key={family.key} className="card-elevated border-border transition-shadow">
             <div className="p-4 cursor-pointer hover:bg-secondary/20" onClick={() => toggleFamilyExpansion(family.key)}>
               <div className="flex items-start justify-between gap-2">
@@ -209,7 +241,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
                         <div>
                           <p className="font-medium">{getVoterName(member)} ({member.age})</p>
                           <p className="text-sm text-muted-foreground">
-                            Relation: {member.relation_type || 'Unknown'} of {getRelationName(member)}
+                            {t('voter.relation')} {getRelationName(member)} {member.relation_type ? `(${member.relation_type})` : ''}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -230,7 +262,7 @@ const FamilyVotingListView = ({ onBack, onFamilySelect }: FamilyVotingListViewPr
                       onFamilySelect(family.key, family.members);
                     }}
                   >
-                    View All Members
+                    {t('familyVoting.viewAllMembers')}
                   </a>
                 </div>
               </div>

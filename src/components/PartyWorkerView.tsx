@@ -79,22 +79,22 @@ const PartyWorkerView = ({ onBack }: PartyWorkerViewProps) => {
 
       <div className="p-4 space-y-6">
         <Card className="p-4 card-elevated">
-          <h2 className="text-lg font-semibold mb-4 border-b pb-2">Add New Worker</h2>
+          <h2 className="text-lg font-semibold mb-4 border-b pb-2">{t('partyWorker.addNewWorker')}</h2>
           <div className="space-y-3">
-            <Input placeholder="Name" value={newWorker.name} onChange={(e) => handleInputChange('name', e.target.value)} />
-            <Input placeholder="Mobile Number" value={newWorker.mobile} onChange={(e) => handleInputChange('mobile', e.target.value)} />
-            <Input placeholder="Email (Optional)" value={newWorker.email} onChange={(e) => handleInputChange('email', e.target.value)} />
-            <Input placeholder="Address" value={newWorker.address} onChange={(e) => handleInputChange('address', e.target.value)} />
-            <Input placeholder="Allocation Area" value={newWorker.allocation_area} onChange={(e) => handleInputChange('allocation_area', e.target.value)} />
+            <Input placeholder={t('partyWorker.name')} value={newWorker.name} onChange={(e) => handleInputChange('name', e.target.value)} />
+            <Input placeholder={t('partyWorker.mobileNumber')} value={newWorker.mobile} onChange={(e) => handleInputChange('mobile', e.target.value)} />
+            <Input placeholder={t('partyWorker.email')} value={newWorker.email} onChange={(e) => handleInputChange('email', e.target.value)} />
+            <Input placeholder={t('partyWorker.address')} value={newWorker.address} onChange={(e) => handleInputChange('address', e.target.value)} />
+            <Input placeholder={t('partyWorker.allocationArea')} value={newWorker.allocation_area} onChange={(e) => handleInputChange('allocation_area', e.target.value)} />
             <Button onClick={handleAddWorker} disabled={loading} className="w-full">
               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <UserPlus className="w-4 h-4 mr-2" />}
-              Add Worker
+              {t('partyWorker.addWorker')}
             </Button>
           </div>
         </Card>
 
         <Card className="p-4 card-elevated">
-          <h2 className="text-lg font-semibold mb-4 border-b pb-2">Worker List</h2>
+          <h2 className="text-lg font-semibold mb-4 border-b pb-2">{t('partyWorker.workerList')}</h2>
           <div className="space-y-3">
             {loading && workers.length === 0 ? <p>Loading workers...</p> : workers.length === 0 ? <p>No workers found.</p> : null}
             {workers.map((worker) => (

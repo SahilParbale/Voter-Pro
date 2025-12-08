@@ -50,8 +50,8 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
   const handleSave = () => {
     toast({
-      title: "Settings Saved",
-      description: "Your preferences have been updated successfully",
+      title: t('settings.settingsSaved'),
+      description: t('settings.settingsSavedDesc'),
     });
   };
 
@@ -76,9 +76,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             <div className="flex-1">
               <h1 className="text-2xl font-bold text-white flex items-center gap-3">
                 <Settings className="w-6 h-6" />
-                Settings
+                {t('settings.title')}
               </h1>
-              <p className="text-white/80 text-sm">Customize your app experience</p>
+              <p className="text-white/80 text-sm">{t('settings.subtitle')}</p>
             </div>
             <Button
               variant="glass"
@@ -86,7 +86,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
               onClick={handleSave}
             >
               <Save className="w-4 h-4 mr-2" />
-              Save
+              {t('settings.save')}
             </Button>
           </div>
         </div>
@@ -95,23 +95,23 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
       <div className="p-5 pb-24 custom-scrollbar">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="flex w-full overflow-x-auto p-1 bg-secondary rounded-2xl no-scrollbar justify-start">
-            <TabsTrigger value="general" className="rounded-xl flex-shrink-0 px-4">General</TabsTrigger>
-            <TabsTrigger value="notifications" className="rounded-xl flex-shrink-0 px-4">Notifications</TabsTrigger>
-            <TabsTrigger value="security" className="rounded-xl flex-shrink-0 px-4">Security</TabsTrigger>
-            <TabsTrigger value="data" className="rounded-xl flex-shrink-0 px-4">Data & Sync</TabsTrigger>
+            <TabsTrigger value="general" className="rounded-xl flex-shrink-0 px-4">{t('settings.tab.general')}</TabsTrigger>
+            <TabsTrigger value="notifications" className="rounded-xl flex-shrink-0 px-4">{t('settings.tab.notifications')}</TabsTrigger>
+            <TabsTrigger value="security" className="rounded-xl flex-shrink-0 px-4">{t('settings.tab.security')}</TabsTrigger>
+            <TabsTrigger value="data" className="rounded-xl flex-shrink-0 px-4">{t('settings.tab.data')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="space-y-4 animate-fade-in">
             <Card className="card-elevated p-6">
               <div className="flex items-center gap-3 mb-6 border-b pb-3">
                 <Settings className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold">General Settings</h3>
+                <h3 className="text-lg font-semibold">{t('settings.general.title')}</h3>
               </div>
 
               <div className="space-y-4">
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Application Name
+                    {t('settings.general.appName')}
                   </label>
                   <Input
                     value={settings.appName}
@@ -121,7 +121,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Organization Name
+                    {t('settings.general.orgName')}
                   </label>
                   <Input
                     value={settings.organization}
@@ -131,7 +131,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Default Language
+                    {t('settings.general.defaultLanguage')}
                   </label>
                   <Select value={settings.defaultLanguage} onValueChange={handleLanguageChange}>
                     <SelectTrigger>
@@ -146,16 +146,16 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Theme Preference
+                    {t('settings.general.themePreference')}
                   </label>
                   <Select value={theme} onValueChange={setTheme}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="light">Light</SelectItem>
-                      <SelectItem value="dark">Dark</SelectItem>
-                      <SelectItem value="system">System Default</SelectItem>
+                      <SelectItem value="light">{t('settings.general.theme.light')}</SelectItem>
+                      <SelectItem value="dark">{t('settings.general.theme.dark')}</SelectItem>
+                      <SelectItem value="system">{t('settings.general.theme.system')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -167,15 +167,15 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             <Card className="card-elevated p-6">
               <div className="flex items-center gap-3 mb-6 border-b pb-3">
                 <Bell className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold">Notification Settings</h3>
+                <h3 className="text-lg font-semibold">{t('settings.notifications.title')}</h3>
               </div>
 
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Push Notifications</div>
+                    <div className="font-medium">{t('settings.notifications.push')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Receive notifications on your device
+                      {t('settings.notifications.pushDesc')}
                     </div>
                   </div>
                   <Switch
@@ -188,9 +188,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Email Notifications</div>
+                    <div className="font-medium">{t('settings.notifications.email')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Receive updates via email
+                      {t('settings.notifications.emailDesc')}
                     </div>
                   </div>
                   <Switch
@@ -203,9 +203,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">SMS Notifications</div>
+                    <div className="font-medium">{t('settings.notifications.sms')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Receive important updates via SMS
+                      {t('settings.notifications.smsDesc')}
                     </div>
                   </div>
                   <Switch
@@ -218,9 +218,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Survey Reminders</div>
+                    <div className="font-medium">{t('settings.notifications.surveyReminders')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Get reminders for pending surveys
+                      {t('settings.notifications.surveyRemindersDesc')}
                     </div>
                   </div>
                   <Switch
@@ -238,15 +238,15 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             <Card className="card-elevated p-6">
               <div className="flex items-center gap-3 mb-6 border-b pb-3">
                 <Shield className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold">Security Settings</h3>
+                <h3 className="text-lg font-semibold">{t('settings.security.title')}</h3>
               </div>
 
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Auto Logout</div>
+                    <div className="font-medium">{t('settings.security.autoLogout')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Automatically log out after inactivity
+                      {t('settings.security.autoLogoutDesc')}
                     </div>
                   </div>
                   <Switch
@@ -260,7 +260,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                 {settings.autoLogout && (
                   <div>
                     <label className="text-sm font-medium text-foreground mb-2 block">
-                      Auto Logout Time (minutes)
+                      {t('settings.security.autoLogoutTime')}
                     </label>
                     <Select
                       value={settings.logoutTime}
@@ -270,10 +270,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="15">15 minutes</SelectItem>
-                        <SelectItem value="30">30 minutes</SelectItem>
-                        <SelectItem value="60">1 hour</SelectItem>
-                        <SelectItem value="120">2 hours</SelectItem>
+                        <SelectItem value="15">{t('settings.security.15min')}</SelectItem>
+                        <SelectItem value="30">{t('settings.security.30min')}</SelectItem>
+                        <SelectItem value="60">{t('settings.security.1hour')}</SelectItem>
+                        <SelectItem value="120">{t('settings.security.2hours')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -281,9 +281,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Two-Factor Authentication</div>
+                    <div className="font-medium">{t('settings.security.twoFactor')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Add an extra layer of security
+                      {t('settings.security.twoFactorDesc')}
                     </div>
                   </div>
                   <Switch
@@ -296,9 +296,9 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Biometric Authentication</div>
+                    <div className="font-medium">{t('settings.security.biometric')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Use fingerprint or face recognition
+                      {t('settings.security.biometricDesc')}
                     </div>
                   </div>
                   <Switch
@@ -316,15 +316,15 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
             <Card className="card-elevated p-6">
               <div className="flex items-center gap-3 mb-6 border-b pb-3">
                 <Database className="w-5 h-5 text-primary" />
-                <h3 className="text-lg font-semibold">Data & Sync Settings</h3>
+                <h3 className="text-lg font-semibold">{t('settings.data.title')}</h3>
               </div>
 
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium">Auto Backup</div>
+                    <div className="font-medium">{t('settings.data.autoBackup')}</div>
                     <div className="text-sm text-muted-foreground">
-                      Automatically backup data to cloud
+                      {t('settings.data.autoBackupDesc')}
                     </div>
                   </div>
                   <Switch
@@ -338,7 +338,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                 {settings.autoBackup && (
                   <div>
                     <label className="text-sm font-medium text-foreground mb-2 block">
-                      Backup Frequency
+                      {t('settings.data.backupFrequency')}
                     </label>
                     <Select
                       value={settings.backupFrequency}
@@ -348,10 +348,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="hourly">Every Hour</SelectItem>
-                        <SelectItem value="daily">Daily</SelectItem>
-                        <SelectItem value="weekly">Weekly</SelectItem>
-                        <SelectItem value="monthly">Monthly</SelectItem>
+                        <SelectItem value="hourly">{t('settings.data.hourly')}</SelectItem>
+                        <SelectItem value="daily">{t('settings.data.daily')}</SelectItem>
+                        <SelectItem value="weekly">{t('settings.data.weekly')}</SelectItem>
+                        <SelectItem value="monthly">{t('settings.data.monthly')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -359,7 +359,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Data Retention Period (days)
+                    {t('settings.data.dataRetention')}
                   </label>
                   <Input
                     type="number"
@@ -371,7 +371,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Export Format
+                    {t('settings.data.exportFormat')}
                   </label>
                   <Select
                     value={settings.exportFormat}
@@ -381,10 +381,10 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="excel">Excel (.xlsx)</SelectItem>
-                      <SelectItem value="csv">CSV</SelectItem>
-                      <SelectItem value="pdf">PDF</SelectItem>
-                      <SelectItem value="json">JSON</SelectItem>
+                      <SelectItem value="excel">{t('settings.data.excel')}</SelectItem>
+                      <SelectItem value="csv">{t('settings.data.csv')}</SelectItem>
+                      <SelectItem value="pdf">{t('settings.data.pdf')}</SelectItem>
+                      <SelectItem value="json">{t('settings.data.json')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -392,7 +392,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                 <div className="pt-4 border-t border-border">
                   <Button variant="outline" className="w-full">
                     <RefreshCw className="w-4 h-4 mr-2" />
-                    Sync Now
+                    {t('settings.data.syncNow')}
                   </Button>
                 </div>
               </div>

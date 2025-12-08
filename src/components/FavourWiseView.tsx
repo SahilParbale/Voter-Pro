@@ -243,7 +243,7 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search favour status..."
+              placeholder={t('placeholder.searchFavour')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -273,14 +273,21 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
             </Card>
           ))
         ) : (
-          filteredFavours.map((f, index) => (
-            <Card key={f.favour} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleFavourClick(f)}>
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{index + 1}. {f.favour}</p>
-                <div className="text-right font-bold text-lg">{f.count}</div>
-              </div>
-            </Card>
-          ))
+          filteredFavours.map((f, index) => {
+            // Translate known party names
+            const partyName = f.favour.toUpperCase() === 'BJP' ? t('party.bjp') :
+              f.favour.toLowerCase() === 'others' ? t('party.others') :
+                f.favour;
+
+            return (
+              <Card key={f.favour} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleFavourClick(f)}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{index + 1}. {partyName}</p>
+                  <div className="text-right font-bold text-lg">{f.count}</div>
+                </div>
+              </Card>
+            );
+          })
         )}
 
         {!loading && !initialLoad && filteredFavours.length === 0 && (

@@ -220,8 +220,8 @@ const FamilySlipView = ({ onBack }: FamilySlipViewProps) => {
       {/* Results - Scrollable */}
       <div className="p-4 space-y-3 flex-1 overflow-y-auto">
         <div className="flex gap-2 mb-4">
-          <Button onClick={handlePrint} disabled={selectedVoters.length === 0}>Print Slip</Button>
-          <Button onClick={handleShare} disabled={selectedVoters.length === 0}>Share on WhatsApp</Button>
+          <Button onClick={handlePrint} disabled={selectedVoters.length === 0}>{t('action.printSlip')}</Button>
+          <Button onClick={handleShare} disabled={selectedVoters.length === 0}>{t('action.shareWhatsApp')}</Button>
         </div>
 
         {loading ? <p>Loading families...</p> : filteredFamilies.map((family) => (
@@ -255,7 +255,7 @@ const FamilySlipView = ({ onBack }: FamilySlipViewProps) => {
                   <div>
                     <p className="font-medium">{getVoterName(member)} ({member.age})</p>
                     <p className="text-sm text-muted-foreground">
-                      Relation: {member.relation_type || 'Unknown'} of {getRelationName(member)}
+                      {t('voter.relation')} {getRelationName(member)} {member.relation_type ? `(${member.relation_type})` : ''}
                     </p>
                   </div>
                 </div>

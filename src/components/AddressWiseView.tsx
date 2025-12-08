@@ -279,8 +279,8 @@ const AddressWiseView = ({ onBack, onAddressSelect }: AddressWiseViewProps) => {
           <div className="space-y-3">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
-              <VoiceInput
-                placeholder="Search address..."
+              <Input
+                placeholder={t('placeholder.searchAddress')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60 w-full"

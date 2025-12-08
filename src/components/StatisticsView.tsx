@@ -19,6 +19,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
   const [ageData, setAgeData] = useState<any[]>([]);
   const [genderData, setGenderData] = useState<any[]>([]);
   const [totalVoters, setTotalVoters] = useState(0);
+  const [totalBooths, setTotalBooths] = useState(0);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -52,6 +53,21 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
             count: count as number,
             percentage: totalGenderVoters > 0 ? Math.round(((count as number) / (totalGenderVoters as number)) * 100) : 0
           })));
+
+          // Fetch unique part_no count for total booths
+          const { data: boothsData, error: boothsError } = await supabase
+            .from('voters')
+            .select('part_no');
+
+          if (!boothsError && boothsData) {
+            const allPartNos = boothsData.map(v => v.part_no).filter(Boolean);
+            const uniqueBooths = new Set(allPartNos);
+            console.log('Total voters fetched:', boothsData.length);
+            console.log('Non-null part_no count:', allPartNos.length);
+            console.log('Unique part_no values:', Array.from(uniqueBooths));
+            console.log('Unique booth count:', uniqueBooths.size);
+            setTotalBooths(uniqueBooths.size);
+          }
         }
       } catch (err) {
         console.error('Failed to fetch statistics:', err);
@@ -82,7 +98,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">Statistics</h1>
+          <h1 className="text-lg font-semibold">{t('statistics.title')}</h1>
           <div className="ml-auto">
             <Button
               variant="ghost"
@@ -90,7 +106,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
               className="text-primary-foreground hover:bg-white/10"
             >
               <Download className="w-4 h-4 mr-2" />
-              Export
+              {t('statistics.export')}
             </Button>
           </div>
         </div>
@@ -101,33 +117,33 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <Card className="card-elevated p-4 text-center border-border">
             <div className="text-2xl font-bold text-primary">{totalVoters.toLocaleString()}</div>
-            <div className="text-xs text-muted-foreground">Total Voters</div>
+            <div className="text-xs text-muted-foreground">{t('statistics.totalVoters')}</div>
           </Card>
           <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-success">{Math.floor(totalVoters * 0.69).toLocaleString()}</div>
-            <div className="text-xs text-muted-foreground">Active Voters</div>
+            <div className="text-2xl font-bold text-success">0</div>
+            <div className="text-xs text-muted-foreground">{t('statistics.activeVoters')}</div>
           </Card>
           <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-warning">{Math.floor(totalVoters / 78)}</div>
-            <div className="text-xs text-muted-foreground">Total Booths</div>
+            <div className="text-2xl font-bold text-warning">{totalBooths}</div>
+            <div className="text-xs text-muted-foreground">{t('statistics.totalBooths')}</div>
           </Card>
           <Card className="card-elevated p-4 text-center border-border">
-            <div className="text-2xl font-bold text-accent">{Math.floor(totalVoters * 0.31).toLocaleString()}</div>
-            <div className="text-xs text-muted-foreground">Surveyed</div>
+            <div className="text-2xl font-bold text-accent">0</div>
+            <div className="text-xs text-muted-foreground">{t('statistics.surveyed')}</div>
           </Card>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="age">Age Count</TabsTrigger>
-            <TabsTrigger value="gender">Gender Count</TabsTrigger>
-            <TabsTrigger value="voter">Voter Counter</TabsTrigger>
+            <TabsTrigger value="age">{t('statistics.ageCount')}</TabsTrigger>
+            <TabsTrigger value="gender">{t('statistics.genderCount')}</TabsTrigger>
+            <TabsTrigger value="voter">{t('statistics.voterCounter')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="age" className="space-y-4">
             <Card className="card-elevated p-6 border-border">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Age Distribution</h3>
+                <h3 className="text-lg font-semibold">{t('statistics.ageDistribution')}</h3>
                 <BarChart className="w-5 h-5 text-muted-foreground" />
               </div>
 
@@ -136,7 +152,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
                 {ageData.map((item, index) => (
                   <div key={item.range} className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium">{item.range} years</span>
+                      <span className="font-medium">{item.range} {t('statistics.years')}</span>
                       <span className="text-muted-foreground">{item.count.toLocaleString()} ({item.percentage}%)</span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-3">
@@ -181,7 +197,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="text-center">
                       <div className="text-lg font-bold">{totalVoters.toLocaleString()}</div>
-                      <div className="text-xs text-muted-foreground">Total</div>
+                      <div className="text-xs text-muted-foreground">{t('statistics.total')}</div>
                     </div>
                   </div>
                 </div>
@@ -205,7 +221,7 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
           <TabsContent value="gender" className="space-y-4">
             <Card className="card-elevated p-6 border-border">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Gender Distribution</h3>
+                <h3 className="text-lg font-semibold">{t('statistics.genderDistribution')}</h3>
                 <PieChart className="w-5 h-5 text-muted-foreground" />
               </div>
 
@@ -272,11 +288,11 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
               <div className="mt-4 flex justify-center gap-6">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-primary" />
-                  <span className="text-sm">Male</span>
+                  <span className="text-sm">{t('statistics.male')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full bg-primary/60" />
-                  <span className="text-sm">Female</span>
+                  <span className="text-sm">{t('statistics.female')}</span>
                 </div>
               </div>
             </Card>
@@ -285,14 +301,14 @@ const StatisticsView = ({ onBack }: StatisticsViewProps) => {
           <TabsContent value="voter" className="space-y-4">
             <Card className="card-elevated p-6 border-border">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-semibold">Voter Counter</h3>
+                <h3 className="text-lg font-semibold">{t('statistics.voterCounter')}</h3>
                 <Users className="w-5 h-5 text-muted-foreground" />
               </div>
 
               <div className="text-center py-12">
                 <TrendingUp className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-foreground mb-2">Coming Soon</h3>
-                <p className="text-muted-foreground">Advanced voter analytics will be available in future updates</p>
+                <h3 className="text-lg font-semibold text-foreground mb-2">{t('statistics.comingSoon')}</h3>
+                <p className="text-muted-foreground">{t('statistics.advancedAnalytics')}</p>
               </div>
             </Card>
           </TabsContent>

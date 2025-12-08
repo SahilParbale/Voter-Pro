@@ -242,7 +242,7 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search caste..."
+              placeholder={t('placeholder.searchCaste')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -272,14 +272,22 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
             </Card>
           ))
         ) : (
-          filteredCastes.map((c, index) => (
-            <Card key={c.caste} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleCasteClick(c)}>
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{index + 1}. {c.caste}</p>
-                <div className="text-right font-bold text-lg">{c.count}</div>
-              </div>
-            </Card>
-          ))
+          filteredCastes.map((c, index) => {
+            // Translate known caste names
+            const casteName = c.caste.toLowerCase() === 'others' ? t('caste.others') :
+              c.caste.toLowerCase() === 'muslim' ? t('caste.muslim') :
+                c.caste.toLowerCase() === 'brahmin' ? t('caste.brahmin') :
+                  c.caste;
+
+            return (
+              <Card key={c.caste} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleCasteClick(c)}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{index + 1}. {casteName}</p>
+                  <div className="text-right font-bold text-lg">{c.count}</div>
+                </div>
+              </Card>
+            );
+          })
         )}
 
         {!loading && !initialLoad && filteredCastes.length === 0 && (

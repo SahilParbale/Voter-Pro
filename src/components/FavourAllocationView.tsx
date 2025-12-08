@@ -14,17 +14,17 @@ const FavourAllocationView = ({ onBack, onSelect }: FavourAllocationViewProps) =
     const options = [
         {
             id: 'caste-favour',
-            label: 'Caste Wise Favour Allocation',
+            label: t('favour.casteWiseFavourAllocation'),
             icon: Users,
             color: 'bg-blue-100 text-blue-600',
-            description: 'Select castes and assign favour status to all voters in that caste.'
+            description: t('favour.casteWiseFavourDesc')
         },
         {
             id: 'search-favour',
-            label: 'Search Candidate Favour Allocation',
+            label: t('favour.searchCandidateFavourAllocation'),
             icon: Search,
             color: 'bg-green-100 text-green-600',
-            description: 'Search for specific voters and assign favour status individually or in bulk.'
+            description: t('favour.searchCandidateFavourDesc')
         }
     ];
 
@@ -35,7 +35,7 @@ const FavourAllocationView = ({ onBack, onSelect }: FavourAllocationViewProps) =
                     <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
                         <ArrowLeft className="w-4 h-4" />
                     </Button>
-                    <h1 className="text-lg font-semibold">{t('reports.favourwise')} Allocation</h1>
+                    <h1 className="text-lg font-semibold">{t('reports.favourwise')} {t('favour.allocation')}</h1>
                 </div>
             </div>
 

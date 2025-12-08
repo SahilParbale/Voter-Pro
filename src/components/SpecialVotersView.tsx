@@ -37,9 +37,9 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
 
     const getVotingStatus = (voter: Voter) => {
         if (voter.favor_status === 'voted') {
-            return { status: 'completed', label: 'Completed', icon: CheckCircle, color: 'text-green-600' };
+            return { status: 'completed', label: t('specialVoters.votingCompleted'), icon: CheckCircle, color: 'text-green-600' };
         } else {
-            return { status: 'pending', label: 'Pending', icon: Clock, color: 'text-orange-600' };
+            return { status: 'pending', label: t('specialVoters.votingPending'), icon: Clock, color: 'text-orange-600' };
         }
     };
 
@@ -57,8 +57,8 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
         } catch (error) {
             console.error('Error fetching special voters:', error);
             toast({
-                title: "Error",
-                description: "Failed to load special voters",
+                title: t('common.error'),
+                description: t('specialVoters.errorLoad'),
                 variant: "destructive"
             });
         } finally {
@@ -78,14 +78,14 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
             setVoters(prev => prev.filter(v => v.id !== voterId));
 
             toast({
-                title: "Success",
-                description: "Voter removed from special list",
+                title: t('common.success'),
+                description: t('specialVoters.successRemoved'),
             });
         } catch (error) {
             console.error('Error removing voter:', error);
             toast({
-                title: "Error",
-                description: "Failed to remove voter",
+                title: t('common.error'),
+                description: t('specialVoters.errorRemove'),
                 variant: "destructive"
             });
         }
@@ -105,7 +105,7 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         >
                             <ArrowLeft className="w-5 h-5" />
                         </Button>
-                        <h1 className="text-lg font-semibold">Special Voters List</h1>
+                        <h1 className="text-lg font-semibold">{t('specialVoters.title')}</h1>
                     </div>
                     <Button
                         variant="secondary"
@@ -114,19 +114,19 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         onClick={onAddVoter}
                     >
                         <UserPlus className="w-4 h-4" />
-                        Add Voter
+                        {t('specialVoters.addVoter')}
                     </Button>
                 </div>
             </div>
 
             <div className="p-4 space-y-4">
                 {loading ? (
-                    <div className="text-center py-10">Loading...</div>
+                    <div className="text-center py-10">{t('specialVoters.loading')}</div>
                 ) : voters.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-10 text-gray-500 gap-2">
                         <AlertCircle className="w-10 h-10 text-gray-300" />
-                        <p>No special voters found.</p>
-                        <p className="text-sm">Click "Add Voter" to add someone to this list.</p>
+                        <p>{t('specialVoters.noSpecialVoters')}</p>
+                        <p className="text-sm">{t('specialVoters.clickToAdd')}</p>
                     </div>
                 ) : (
                     voters.map((voter) => (
@@ -136,17 +136,17 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                                     <h3 className="font-bold text-lg text-gray-800">{voter.applicant_full_name}</h3>
                                     <div className="flex flex-wrap gap-2 mt-2">
                                         <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
-                                            Serial: {voter.slnoinpart}
+                                            {t('specialVoters.serial')}: {voter.slnoinpart}
                                         </span>
                                         <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
-                                            Part: {voter.part_no}
+                                            {t('specialVoters.part')}: {voter.part_no}
                                         </span>
                                     </div>
                                     <p className="text-sm text-gray-600 mt-2">{voter.v_address}</p>
                                     <div className="flex gap-3 text-xs text-gray-500 mt-1">
-                                        <span>Age: {voter.age}</span>
+                                        <span>{t('specialVoters.age')}: {voter.age}</span>
                                         <span>•</span>
-                                        <span>Gender: {voter.gender}</span>
+                                        <span>{t('specialVoters.gender')}: {voter.gender}</span>
                                         {voter.mobile_number && (
                                             <>
                                                 <span>•</span>
@@ -164,7 +164,7 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                                             return (
                                                 <div className={`flex items-center gap-1 text-xs font-medium ${status.color}`}>
                                                     <StatusIcon className="w-3 h-3" />
-                                                    Voting: {status.label}
+                                                    {t('specialVoters.voting')}: {status.label}
                                                 </div>
                                             );
                                         })()}

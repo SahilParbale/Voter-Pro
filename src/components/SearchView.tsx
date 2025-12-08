@@ -140,20 +140,21 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
     ageFrom: '', ageTo: '', gender: 'Both', caste: '', society: '', nagar: '', favour: '', address: ''
   });
 
-  const favourOptions = [
-    'BJP',
-    'Congress',
-    'Rashtravadi Congress (SP)',
-    'Rashtravadi Congress (AP)',
-    'Shiv Sena (Uddhav Thackeray)',
-    'Shiv Sena (Shinde)',
-    'MNS (Maharashtra Navnirman Sena)',
-    'Vanchit Aghadi',
-    'Prahar',
-    'Shetkari Kamgar Paksha (Shekap)',
-    'Communist Party',
-    'AIMIM (All India Majlis-e-Ittehad-ul-Muslimeen)',
-    'Other'
+  // Create party options with translation keys
+  const partyOptions = [
+    { value: 'BJP', label: t('party.bjp') },
+    { value: 'Congress', label: t('party.congress') },
+    { value: 'Rashtravadi Congress (SP)', label: t('party.ncp_sp') },
+    { value: 'Rashtravadi Congress (AP)', label: t('party.ncp_ap') },
+    { value: 'Shiv Sena (Uddhav Thackeray)', label: t('party.shivSena_uddhav') },
+    { value: 'Shiv Sena (Shinde)', label: t('party.shivSena_shinde') },
+    { value: 'MNS (Maharashtra Navnirman Sena)', label: t('party.mns') },
+    { value: 'Vanchit Aghadi', label: t('party.vanchit') },
+    { value: 'Prahar', label: t('party.prahar') },
+    { value: 'Shetkari Kamgar Paksha (Shekap)', label: t('party.shetkari') },
+    { value: 'Communist Party', label: t('party.communist') },
+    { value: 'AIMIM (All India Majlis-e-Ittehad-ul-Muslimeen)', label: t('party.aimim') },
+    { value: 'Other', label: t('party.other') }
   ];
   const [fetchedVoters, setFetchedVoters] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -176,9 +177,28 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
   }, [searchType]);
 
   const getSearchTitle = (type: string) => {
-    if (type === 'assign-party-worker') return 'Assign Voter to Party Worker';
-    if (type === 'special-voter-selection') return 'Add Special Voter';
-    return t(`reports.${type}`) || 'Search Results';
+    if (type === 'assign-party-worker') return t('search.assignVoterToPartyWorker');
+    if (type === 'special-voter-selection') return t('search.addSpecialVoter');
+    if (type === 'sendMessage') return t('search.sendMessageToVoters');
+    if (type === 'favour') return t('search.assignParty');
+    if (type === 'advanced-search') return t('search.advancedSearch');
+    if (type === 'name-wise-selection') return t('search.selectVotersForSurvey');
+    if (type === 'add-family-member') return t('search.addFamilyMember');
+    if (type === 'familyslip') return t('search.familySlip');
+    if (type === 'voting-pending') return t('search.votingPending');
+    if (type === 'voting-complete') return t('search.votedVoters');
+    if (type === 'family-voters') return t('search.familyMembers');
+    if (type === 'booth-voters') return t('search.boothVoters');
+    if (type === 'address-voters') return t('search.addressVoters');
+    if (type === 'housenumber-voters') return t('search.houseNumberVoters');
+    if (type === 'lastname-voters') return t('search.lastNameVoters');
+    if (type === 'caste-voters') return t('search.casteVoters');
+    if (type === 'favour-voters') return t('search.partyVoters');
+    if (type === 'society-voters') return t('search.societyVoters');
+    if (type === 'nagar-voters') return t('search.nagarVoters');
+    if (type === 'education-voters') return t('search.educationVoters');
+    if (type === 'profession-voters') return t('search.professionVoters');
+    return t('search.searchResults');
   };
 
   // Debounce search/filters so typing triggers backend calls without spamming
@@ -1178,14 +1198,14 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               disabled={selectedVoterIds.length === 0}
               className="flex-1 bg-white text-white hover:bg-gray-200"
             >
-              Print Selected ({selectedVoterIds.length})
+              {t('action.printSelected')} ({selectedVoterIds.length})
             </Button>
             <Button
               onClick={handleShareFamilySlip}
               disabled={selectedVoterIds.length === 0}
               className="flex-1 bg-green-600 text-white hover:bg-green-700"
             >
-              Share Selected ({selectedVoterIds.length})
+              {t('action.shareSelected')} ({selectedVoterIds.length})
             </Button>
           </div>
         )}
@@ -1213,9 +1233,9 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                 <SelectValue placeholder={t('placeholder.selectFavourStatus')} />
               </SelectTrigger>
               <SelectContent>
-                {favourOptions.map(option => (
-                  <SelectItem key={option} value={option}>
-                    {option}
+                {partyOptions.map(option => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1224,7 +1244,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               onClick={handleSaveFavour}
               disabled={selectedVoterIds.length === 0 || !favourInput}
             >
-              Save Favour ({selectedVoterIds.length})
+              {t('searchParty.saveParty')} ({selectedVoterIds.length})
             </Button>
           </div>
         )}
@@ -1270,7 +1290,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               disabled={filteredVoters.length === 0 || loading}
               className="w-full bg-green-600 hover:bg-green-700 transition-none focus:outline-none focus:ring-0"
             >
-              Mark as Voted ({filteredVoters.length})
+              {t('search.markAsVoted')} ({filteredVoters.length})
             </Button>
           </div>
         )}
@@ -1363,29 +1383,29 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
               <Select value={gender} onValueChange={setGender}>
                 <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
-                  <SelectValue placeholder="Gender" />
+                  <SelectValue placeholder={t('placeholder.gender')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Both">All Genders</SelectItem>
-                  <SelectItem value="Male">Male</SelectItem>
-                  <SelectItem value="Female">Female</SelectItem>
+                  <SelectItem value="Both">{t('placeholder.allGenders')}</SelectItem>
+                  <SelectItem value="Male">{t('placeholder.male')}</SelectItem>
+                  <SelectItem value="Female">{t('placeholder.female')}</SelectItem>
                 </SelectContent>
               </Select>
-              <VoiceInput placeholder="Caste" value={caste} onChange={(e) => setCaste(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <VoiceInput placeholder="Society" value={society} onChange={(e) => setSociety(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
-              <VoiceInput placeholder="Nagar" value={nagar} onChange={(e) => setNagar(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder={t('placeholder.caste')} value={caste} onChange={(e) => setCaste(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder={t('placeholder.society')} value={society} onChange={(e) => setSociety(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder={t('placeholder.nagar')} value={nagar} onChange={(e) => setNagar(e.target.value)} className="bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
               <Select value={favour} onValueChange={setFavour}>
                 <SelectTrigger className="bg-white/10 border-white/20 text-primary-foreground">
-                  <SelectValue placeholder="Favour Status" />
+                  <SelectValue placeholder={t('placeholder.favourStatus')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  {favourOptions.map(opt => (
-                    <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                  <SelectItem value="all">{t('placeholder.allStatus')}</SelectItem>
+                  {partyOptions.map(opt => (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <VoiceInput placeholder="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="col-span-2 md:col-span-2 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
+              <VoiceInput placeholder={t('placeholder.address')} value={address} onChange={(e) => setAddress(e.target.value)} className="col-span-2 md:col-span-2 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60" />
             </div>
           )}
 
@@ -1590,8 +1610,8 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                           </div>
                           {searchType === 'family-voters' && (voterData?.relation_full_name || voterData?.relation_full_name_l1) && (
                             <div className="text-muted-foreground">
-                              <span className="font-medium text-foreground">Relation: </span>
-                              <span>{voterData.relation_type || 'Unknown'} of {language === 'mr' ? (voterData.relation_full_name_l1 || voterData.relation_full_name) : (voterData.relation_full_name || voterData.relation_full_name_l1)}</span>
+                              <span className="font-medium text-foreground">{t('voter.relation')} </span>
+                              <span>{language === 'mr' ? (voterData.relation_full_name || voterData.relation_full_name_l1) : (voterData.relation_full_name_l1 || voterData.relation_full_name)} ({voterData.relation_type || 'Unknown'})</span>
                             </div>
                           )}
                           {loadingIds.has(voter.id) && (

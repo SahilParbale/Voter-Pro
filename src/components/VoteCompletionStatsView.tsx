@@ -26,10 +26,10 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
     const { t } = useLanguage();
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState<StatCategory[]>([
-        { id: 'family', label: 'Family Member Voting', total: 0, completed: 0, pending: 0, color: 'text-blue-600', route: 'family-voting-list' },
-        { id: 'duplicate', label: 'Duplicate Voters', total: 0, completed: 0, pending: 0, color: 'text-red-600', route: 'duplicate-voters-list' },
-        { id: 'special', label: 'Special Voters', total: 0, completed: 0, pending: 0, color: 'text-purple-600', route: 'special-voters-list' },
-        { id: 'party_worker', label: 'Party Worker Voters', total: 0, completed: 0, pending: 0, color: 'text-indigo-600', route: 'party-worker-list' },
+        { id: 'family', label: t('voteStats.familyVoting'), total: 0, completed: 0, pending: 0, color: 'text-blue-600', route: 'family-voting-list' },
+        { id: 'duplicate', label: t('voteStats.duplicateVoters'), total: 0, completed: 0, pending: 0, color: 'text-red-600', route: 'duplicate-voters-list' },
+        { id: 'special', label: t('voteStats.specialVoters'), total: 0, completed: 0, pending: 0, color: 'text-purple-600', route: 'special-voters-list' },
+        { id: 'party_worker', label: t('voteStats.partyWorkerVoters'), total: 0, completed: 0, pending: 0, color: 'text-indigo-600', route: 'party-worker-list' },
     ]);
 
     const fetchStats = async () => {
@@ -43,7 +43,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                 setStats([
                     {
                         id: 'family',
-                        label: 'Family Member Voting',
+                        label: t('voteStats.familyVoting'),
                         total: data.family.total,
                         completed: data.family.completed,
                         pending: data.family.total - data.family.completed,
@@ -52,7 +52,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                     },
                     {
                         id: 'duplicate',
-                        label: 'Duplicate Voters',
+                        label: t('voteStats.duplicateVoters'),
                         total: data.duplicate.total,
                         completed: data.duplicate.completed,
                         pending: data.duplicate.total - data.duplicate.completed,
@@ -61,7 +61,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                     },
                     {
                         id: 'special',
-                        label: 'Special Voters',
+                        label: t('voteStats.specialVoters'),
                         total: data.special.total,
                         completed: data.special.completed,
                         pending: data.special.total - data.special.completed,
@@ -70,7 +70,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                     },
                     {
                         id: 'party_worker',
-                        label: 'Party Worker Voters',
+                        label: t('voteStats.partyWorkerVoters'),
                         total: data.party_worker.total,
                         completed: data.party_worker.completed,
                         pending: data.party_worker.total - data.party_worker.completed,
@@ -82,8 +82,8 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
         } catch (err: any) {
             console.error('Error fetching stats:', err);
             toast({
-                title: "Error",
-                description: err.message || err.error_description || "Failed to load statistics.",
+                title: t('common.error'),
+                description: err.message || err.error_description || t('voteStats.errorLoad'),
                 variant: "destructive"
             });
         } finally {
@@ -104,7 +104,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                             <Button variant="ghost" size="sm" onClick={onBack} className="text-white hover:bg-white/10">
                                 <ArrowLeft className="w-5 h-5" />
                             </Button>
-                            <h1 className="text-lg font-bold text-white">Vote Completion Statistics</h1>
+                            <h1 className="text-lg font-bold text-white">{t('voteStats.title')}</h1>
                         </div>
                         <Button
                             variant="glass"
@@ -122,7 +122,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                 {loading && stats.every(s => s.total === 0) ? (
                     <div className="text-center py-20">
                         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                        <p className="text-muted-foreground">Loading statistics...</p>
+                        <p className="text-muted-foreground">{t('voteStats.loadingStats')}</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -153,7 +153,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                                             <div className="bg-green-50/80 dark:bg-green-900/20 p-4 rounded-xl border border-green-100 dark:border-green-900/50 transition-colors group-hover:bg-green-50 dark:group-hover:bg-green-900/30">
                                                 <div className="flex items-center gap-2 text-green-700 dark:text-green-400 mb-1">
                                                     <CheckCircle className="w-4 h-4" />
-                                                    <span className="text-sm font-semibold">Completed</span>
+                                                    <span className="text-sm font-semibold">{t('voteStats.completed')}</span>
                                                 </div>
                                                 <div className="text-2xl font-bold text-green-800 dark:text-green-300">{stat.completed}</div>
                                             </div>
@@ -161,7 +161,7 @@ const VoteCompletionStatsView = ({ onBack, onSelect }: VoteCompletionStatsViewPr
                                             <div className="bg-orange-50/80 dark:bg-orange-900/20 p-4 rounded-xl border border-orange-100 dark:border-orange-900/50 transition-colors group-hover:bg-orange-50 dark:group-hover:bg-orange-900/30">
                                                 <div className="flex items-center gap-2 text-orange-700 dark:text-orange-400 mb-1">
                                                     <Clock className="w-4 h-4" />
-                                                    <span className="text-sm font-semibold">Pending</span>
+                                                    <span className="text-sm font-semibold">{t('voteStats.pending')}</span>
                                                 </div>
                                                 <div className="text-2xl font-bold text-orange-800 dark:text-orange-300">{stat.pending}</div>
                                             </div>

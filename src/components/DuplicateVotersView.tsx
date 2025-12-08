@@ -79,8 +79,8 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
         } catch (error) {
             console.error('Error fetching duplicates:', error);
             toast({
-                title: "Error",
-                description: "Failed to load duplicate voters",
+                title: t('common.error'),
+                description: t('duplicateVoters.errorLoadDuplicates'),
                 variant: "destructive"
             });
         } finally {
@@ -107,14 +107,14 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
             });
 
             toast({
-                title: "Worker Assigned",
-                description: `Assigned ${workerName} to voter.`,
+                title: t('duplicateVoters.workerAssigned'),
+                description: t('duplicateVoters.workerAssignedDesc').replace('{worker}', workerName),
             });
         } catch (error) {
             console.error('Error assigning worker:', error);
             toast({
-                title: "Error",
-                description: "Failed to assign worker",
+                title: t('common.error'),
+                description: t('duplicateVoters.errorAssignWorker'),
                 variant: "destructive"
             });
         }
@@ -156,21 +156,21 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                 if (smsError) {
                     console.error("Failed to send SMS:", smsError);
                     toast({
-                        title: "Warning",
-                        description: "Voted marked, but failed to send SMS.",
+                        title: t('common.warning'),
+                        description: t('duplicateVoters.votedMarkedSmsError'),
                         variant: "destructive"
                     });
                 } else {
                     toast({
-                        title: "SMS Sent",
-                        description: `Notification sent to party worker.`,
+                        title: t('duplicateVoters.smsSent'),
+                        description: t('duplicateVoters.smsSentDesc'),
                     });
                 }
             } else {
                 console.log("No mobile found for worker:", voter.party_worker);
                 toast({
-                    title: "Warning",
-                    description: "Voted marked, but NO SMS sent (No party worker assigned).",
+                    title: t('common.warning'),
+                    description: t('duplicateVoters.votedMarkedNoSms'),
                     variant: "destructive"
                 });
             }
@@ -185,15 +185,15 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
             });
 
             toast({
-                title: "Success",
-                description: "Voter marked as voted",
+                title: t('common.success'),
+                description: t('duplicateVoters.successVoted'),
             });
 
         } catch (error) {
             console.error('Error marking voted:', error);
             toast({
-                title: "Error",
-                description: "Failed to update status",
+                title: t('common.error'),
+                description: t('duplicateVoters.errorMarkVoted'),
                 variant: "destructive"
             });
         }
@@ -212,7 +212,7 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                     >
                         <ArrowLeft className="w-5 h-5" />
                     </Button>
-                    <h1 className="text-lg font-semibold">Duplicate Voters List</h1>
+                    <h1 className="text-lg font-semibold">{t('duplicateVoters.title')}</h1>
                 </div>
                 <Button
                     variant="secondary"
@@ -220,21 +220,21 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                     className="bg-white text-primary hover:bg-gray-100"
                     onClick={onViewVotingComplete}
                 >
-                    View Voting Complete
+                    {t('duplicateVoters.viewVotingComplete')}
                 </Button>
             </div>
 
             <div className="p-4 space-y-6">
                 {loading ? (
-                    <div className="text-center py-10">Loading...</div>
+                    <div className="text-center py-10">{t('duplicateVoters.loading')}</div>
                 ) : Object.keys(duplicateGroups).length === 0 ? (
-                    <div className="text-center py-10 text-gray-500">No duplicate voters found.</div>
+                    <div className="text-center py-10 text-gray-500">{t('duplicateVoters.noDuplicates')}</div>
                 ) : (
                     Object.entries(duplicateGroups).map(([key, voters]) => (
                         <Card key={key} className="p-4 border-l-4 border-l-primary shadow-sm">
                             <div className="mb-3 pb-2 border-b">
                                 <h3 className="font-bold text-lg text-gray-800">{voters[0].applicant_full_name}</h3>
-                                <p className="text-sm text-gray-600">Relation: {voters[0].relation_full_name}</p>
+                                <p className="text-sm text-gray-600">{t('voter.relation')} {voters[0].relation_full_name}</p>
                             </div>
 
                             <div className="space-y-3">
@@ -243,13 +243,13 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                                         <div className="flex justify-between items-start mb-2">
                                             <div className="flex-1">
                                                 <span className="inline-block px-2 py-0.5 bg-gray-200 text-gray-700 text-xs rounded-full font-medium mb-1">
-                                                    Serial: {voter.slnoinpart}
+                                                    {t('duplicateVoters.serial')}: {voter.slnoinpart}
                                                 </span>
                                                 <p className="text-sm text-gray-700">{voter.v_address}</p>
                                                 <div className="flex gap-2 text-xs text-gray-500 mt-1">
-                                                    <span>Age: {voter.age}</span>
+                                                    <span>{t('duplicateVoters.age')}: {voter.age}</span>
                                                     <span>•</span>
-                                                    <span>Gender: {voter.gender}</span>
+                                                    <span>{t('duplicateVoters.gender')}: {voter.gender}</span>
                                                 </div>
 
                                                 {/* Party Worker Assignment */}
@@ -257,17 +257,17 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                                                     {(voter.party_worker_mobile || (voter.party_worker && partyWorkers[voter.party_worker])) ? (
                                                         <div className="flex items-center gap-1 text-xs text-blue-600">
                                                             <Phone className="w-3 h-3" />
-                                                            <span>Worker: {voter.party_worker} ({voter.party_worker_mobile || partyWorkers[voter.party_worker!]})</span>
+                                                            <span>{t('duplicateVoters.worker')}: {voter.party_worker} ({voter.party_worker_mobile || partyWorkers[voter.party_worker!]})</span>
                                                         </div>
                                                     ) : (
                                                         <div className="flex items-center gap-2 mt-1">
                                                             <span className="text-xs text-red-500 flex items-center gap-1">
                                                                 <AlertCircle className="w-3 h-3" />
-                                                                No Worker
+                                                                {t('duplicateVoters.noWorker')}
                                                             </span>
                                                             <Select onValueChange={(value) => handleAssignWorker(voter.id, value, key)}>
                                                                 <SelectTrigger className="h-7 text-xs w-[140px]">
-                                                                    <SelectValue placeholder="Assign Worker" />
+                                                                    <SelectValue placeholder={t('duplicateVoters.assignWorker')} />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
                                                                     {Object.keys(partyWorkers).map(name => (
@@ -282,7 +282,7 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                                             {voter.has_voted ? (
                                                 <div className="flex items-center text-green-600 gap-1 ml-2">
                                                     <CheckCircle2 className="w-5 h-5" />
-                                                    <span className="text-xs font-bold">VOTED</span>
+                                                    <span className="text-xs font-bold">{t('duplicateVoters.voted')}</span>
                                                 </div>
                                             ) : (
                                                 <Button
@@ -290,7 +290,7 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
                                                     className="bg-primary hover:bg-primary-dark text-white h-8 ml-2"
                                                     onClick={() => handleMarkVoted(voter, key)}
                                                 >
-                                                    Mark Voted
+                                                    {t('duplicateVoters.markVoted')}
                                                 </Button>
                                             )}
                                         </div>
@@ -300,10 +300,7 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
 
                             <div className="mt-3 bg-yellow-50 p-2 rounded text-xs text-yellow-800 flex items-start gap-2">
                                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                                <p>
-                                    These records appear to be the same person. If one votes, please verify carefully.
-                                    Marking one as voted will send an SMS to the party worker.
-                                </p>
+                                <p>{t('duplicateVoters.warningMessage')}</p>
                             </div>
                         </Card>
                     ))

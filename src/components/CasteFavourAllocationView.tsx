@@ -18,15 +18,29 @@ interface FavourAllocationViewProps {
 const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
 
     const { t } = useLanguage();
-    const favourOptions = [
-        'Supporter', 'Opponent', 'Neutral', 'Doubtful', 'Voted'
+
+    // Create party options with translation keys
+    const partyOptions = [
+        { value: 'BJP', label: t('party.bjp') },
+        { value: 'Congress', label: t('party.congress') },
+        { value: 'Rashtravadi Congress (SP)', label: t('party.ncp_sp') },
+        { value: 'Rashtravadi Congress (AP)', label: t('party.ncp_ap') },
+        { value: 'Shiv Sena (Uddhav Thackeray)', label: t('party.shivSena_uddhav') },
+        { value: 'Shiv Sena (Shinde)', label: t('party.shivSena_shinde') },
+        { value: 'MNS (Maharashtra Navnirman Sena)', label: t('party.mns') },
+        { value: 'Vanchit Aghadi', label: t('party.vanchit') },
+        { value: 'Prahar', label: t('party.prahar') },
+        { value: 'Shetkari Kamgar Paksha (Shekap)', label: t('party.shetkari') },
+        { value: 'Communist Party', label: t('party.communist') },
+        { value: 'AIMIM', label: t('party.aimim') },
+        { value: 'Other', label: t('party.other') }
     ];
 
     const [searchTerm, setSearchTerm] = useState('');
     const [castes, setCastes] = useState<{ caste: string; count: number }[]>([]);
     const [loading, setLoading] = useState(false);
     const [selectedCastes, setSelectedCastes] = useState<string[]>([]);
-    const [selectedFavour, setSelectedFavour] = useState<string>('');
+    const [selectedParty, setSelectedParty] = useState<string>('');
 
     useEffect(() => {
         const fetchCastes = async () => {
@@ -50,7 +64,7 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
                 setCastes(formattedCastes);
             } catch (err) {
                 console.error('Failed to fetch castes:', err);
-                toast({ title: 'Error', description: 'Could not load caste data.', variant: 'destructive' });
+                toast({ title: t('casteFavour.error'), description: t('casteFavour.errorLoadCastes'), variant: 'destructive' });
             } finally {
                 setLoading(false);
             }
@@ -71,31 +85,37 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
         );
     };
 
-    const handleFavourInputChange = (favour: string) => {
-        setSelectedFavour(favour);
+    // Helper function to get translated caste name
+    const getCasteLabel = (casteName: string): string => {
+        const casteKey = casteName.toLowerCase().replace(/\s+/g, '');
+        const translationKey = `caste.name.${casteKey}`;
+        const translated = t(translationKey);
+        // If translation key doesn't exist, return original name
+        return translated === translationKey ? casteName : translated;
     };
 
-    const handleSaveFavour = async () => {
+    const handlePartyInputChange = (party: string) => {
+        setSelectedParty(party);
+    };
+
+    const handleSaveParty = async () => {
         setLoading(true);
-        if (!selectedFavour) {
-            toast({ title: 'No Favour Selected', description: 'Please select a favour status to assign.', variant: 'destructive' });
+        if (!selectedParty) {
+            toast({ title: t('casteFavour.noPartySelected'), description: t('casteFavour.pleaseSelectParty'), variant: 'destructive' });
             setLoading(false);
             return;
         }
 
         if (selectedCastes.length === 0) {
-            toast({ title: 'No Caste Selected', description: 'Please select at least one caste.', variant: 'destructive' });
+            toast({ title: t('casteFavour.noCasteSelected'), description: t('casteFavour.pleaseSelectCaste'), variant: 'destructive' });
             setLoading(false);
             return;
         }
 
         try {
-            // We need to handle "Others" separately or map it correctly if it means NULL or empty string in DB
-            // Assuming "Others" in UI maps to empty string or NULL in DB for query purposes, 
-            // but here we are updating based on the caste value.
-
+            // Update party affiliation for selected castes
             const updates = selectedCastes.map(caste => {
-                let query = supabase.from('voters').update({ favor_status: selectedFavour });
+                let query = supabase.from('voters').update({ party: selectedParty });
 
                 if (caste === 'Others') {
                     // This is tricky. 'Others' usually means empty or null. 
@@ -113,12 +133,12 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
                 throw new Error(errors.map(e => e.error?.message).join('\n'));
             }
 
-            toast({ title: 'Success', description: 'Favour status updated successfully.' });
+            toast({ title: t('casteFavour.success'), description: t('casteFavour.successPartyDesc') });
             setSelectedCastes([]);
-            setSelectedFavour('');
+            setSelectedParty('');
         } catch (error: any) {
-            console.error('Failed to save favour:', error);
-            toast({ title: 'Error', description: error.message || 'Failed to update favour status.', variant: 'destructive' });
+            console.error('Failed to save party:', error);
+            toast({ title: t('casteFavour.error'), description: error.message || t('casteFavour.errorUpdateParty'), variant: 'destructive' });
         } finally {
             setLoading(false);
         }
@@ -131,21 +151,21 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
                     <Button variant="ghost" size="sm" onClick={onBack} className="text-primary-foreground hover:bg-white/10">
                         <ArrowLeft className="w-4 h-4" />
                     </Button>
-                    <h1 className="text-lg font-semibold">{t('reports.favourwise')} Allocation</h1>
+                    <h1 className="text-lg font-semibold">{t('reports.favourwise')} {t('favour.allocation')}</h1>
                 </div>
             </div>
 
             <div className="p-4 space-y-6">
                 <Card className="p-4 card-elevated">
                     <CardHeader>
-                        <CardTitle>Select Castes</CardTitle>
+                        <CardTitle>{t('casteFavour.selectCastes')}</CardTitle>
                         <div className="relative pt-2">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-                            <VoiceInput placeholder="Search caste..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                            <VoiceInput placeholder={t('casteFavour.searchCaste')} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
                         </div>
                     </CardHeader>
                     <CardContent className="max-h-96 overflow-y-auto space-y-2">
-                        {loading && castes.length === 0 ? <p>Loading...</p> :
+                        {loading && castes.length === 0 ? <p>{t('casteFavour.loading')}</p> :
                             filteredCastes.map(({ caste, count }) => (
                                 <div key={caste} className="flex items-center space-x-2">
                                     <Checkbox
@@ -154,7 +174,7 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
                                         onCheckedChange={(checked) => handleCasteSelect(caste, !!checked)}
                                     />
                                     <Label htmlFor={caste} className="flex-1 cursor-pointer">
-                                        {caste} <span className="text-muted-foreground">({count})</span>
+                                        {getCasteLabel(caste)} <span className="text-muted-foreground">({count})</span>
                                     </Label>
                                 </div>
                             ))
@@ -165,30 +185,30 @@ const CasteFavourAllocationView = ({ onBack }: FavourAllocationViewProps) => {
                 {selectedCastes.length > 0 && (
                     <Card className="p-4 card-elevated">
                         <CardHeader>
-                            <CardTitle>Assign Favour Status</CardTitle>
+                            <CardTitle>{t('casteFavour.assignParty')}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Selected Castes:</Label>
+                                <Label>{t('casteFavour.selectedCastes')}</Label>
                                 <div className="flex flex-wrap gap-2 rounded-md border p-2 min-h-[40px]">
                                     {selectedCastes.map(caste => (
                                         <Badge key={caste} variant="secondary">{caste}</Badge>
                                     ))}
                                 </div>
                             </div>
-                            <Select value={selectedFavour} onValueChange={handleFavourInputChange}>
+                            <Select value={selectedParty} onValueChange={handlePartyInputChange}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select favour status" />
+                                    <SelectValue placeholder={t('casteFavour.selectParty')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {favourOptions.map(option => (
-                                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                                    {partyOptions.map(option => (
+                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
-                            <Button onClick={handleSaveFavour} disabled={loading} className="w-full mt-4">
+                            <Button onClick={handleSaveParty} disabled={loading} className="w-full mt-4">
                                 {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                                Save Favour Status
+                                {t('casteFavour.saveParty')}
                             </Button>
                         </CardContent>
                     </Card>

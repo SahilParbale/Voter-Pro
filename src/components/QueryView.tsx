@@ -61,8 +61,8 @@ const QueryView = ({ onBack }: QueryViewProps) => {
   const handleSubmit = async () => {
     if (!queryData.title || !queryData.category || !queryData.description) {
       toast({
-        title: "Incomplete Form",
-        description: "Please fill in all required fields",
+        title: t('query.incompleteForm'),
+        description: t('query.fillAllFields'),
         variant: "destructive"
       });
       return;
@@ -79,8 +79,8 @@ const QueryView = ({ onBack }: QueryViewProps) => {
     }
 
     toast({
-      title: "Query Submitted",
-      description: "Your query has been submitted successfully. We'll get back to you soon.",
+      title: t('query.querySubmitted'),
+      description: t('query.querySubmittedDesc'),
     });
 
     setQueryData({
@@ -94,8 +94,10 @@ const QueryView = ({ onBack }: QueryViewProps) => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'Completed':
+      case t('query.status.completed'):
         return <CheckCircle className="w-4 h-4 text-success" />;
       case 'In Progress':
+      case t('query.status.inProgress'):
         return <Clock className="w-4 h-4 text-warning" />;
       default:
         return <MessageSquare className="w-4 h-4 text-primary" />;
@@ -141,7 +143,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">Query & Support</h1>
+          <h1 className="text-lg font-semibold">{t('query.title')}</h1>
         </div>
 
         {/* Tab Navigation */}
@@ -152,7 +154,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
             onClick={() => setActiveView('submit')}
             className={activeView === 'submit' ? 'bg-white/20 text-primary-foreground' : 'text-primary-foreground hover:bg-white/10'}
           >
-            Submit Query
+            {t('query.submitQuery')}
           </Button>
           <Button
             variant={activeView === 'list' ? 'secondary' : 'ghost'}
@@ -160,7 +162,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
             onClick={() => setActiveView('list')}
             className={activeView === 'list' ? 'bg-white/20 text-primary-foreground' : 'text-primary-foreground hover:bg-white/10'}
           >
-            My Queries
+            {t('query.myQueries')}
           </Button>
         </div>
       </div>
@@ -170,56 +172,56 @@ const QueryView = ({ onBack }: QueryViewProps) => {
           <Card className="card-elevated p-6 border-border">
             <div className="flex items-center gap-3 mb-6">
               <HelpCircle className="w-5 h-5" />
-              <h3 className="text-lg font-semibold">Submit New Query</h3>
+              <h3 className="text-lg font-semibold">{t('query.submitNewQuery')}</h3>
             </div>
 
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-foreground mb-2 block">
-                  Query Title *
+                  {t('query.queryTitle')} *
                 </label>
                 <Input
                   value={queryData.title}
                   onChange={(e) => setQueryData({ ...queryData, title: e.target.value })}
-                  placeholder="Brief description of your issue or request"
+                  placeholder={t('query.queryTitlePlaceholder')}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Category *
+                    {t('query.category')} *
                   </label>
                   <Select
                     value={queryData.category}
                     onValueChange={(value) => setQueryData({ ...queryData, category: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
+                      <SelectValue placeholder={t('query.selectCategory')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="bug">
                         <div className="flex items-center gap-2">
                           <Bug className="w-4 h-4" />
-                          Bug Report
+                          {t('query.category.bug')}
                         </div>
                       </SelectItem>
                       <SelectItem value="feature">
                         <div className="flex items-center gap-2">
                           <Lightbulb className="w-4 h-4" />
-                          Feature Request
+                          {t('query.category.feature')}
                         </div>
                       </SelectItem>
                       <SelectItem value="enhancement">
                         <div className="flex items-center gap-2">
                           <AlertTriangle className="w-4 h-4" />
-                          Enhancement
+                          {t('query.category.enhancement')}
                         </div>
                       </SelectItem>
                       <SelectItem value="support">
                         <div className="flex items-center gap-2">
                           <HelpCircle className="w-4 h-4" />
-                          General Support
+                          {t('query.category.support')}
                         </div>
                       </SelectItem>
                     </SelectContent>
@@ -228,20 +230,20 @@ const QueryView = ({ onBack }: QueryViewProps) => {
 
                 <div>
                   <label className="text-sm font-medium text-foreground mb-2 block">
-                    Priority
+                    {t('query.priority')}
                   </label>
                   <Select
                     value={queryData.priority}
                     onValueChange={(value) => setQueryData({ ...queryData, priority: value })}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select priority" />
+                      <SelectValue placeholder={t('query.selectPriority')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="critical">Critical</SelectItem>
+                      <SelectItem value="low">{t('query.priority.low')}</SelectItem>
+                      <SelectItem value="medium">{t('query.priority.medium')}</SelectItem>
+                      <SelectItem value="high">{t('query.priority.high')}</SelectItem>
+                      <SelectItem value="critical">{t('query.priority.critical')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -249,27 +251,27 @@ const QueryView = ({ onBack }: QueryViewProps) => {
 
               <div>
                 <label className="text-sm font-medium text-foreground mb-2 block">
-                  Detailed Description *
+                  {t('query.detailedDescription')} *
                 </label>
                 <Textarea
                   value={queryData.description}
                   onChange={(e) => setQueryData({ ...queryData, description: e.target.value })}
-                  placeholder="Please provide detailed information about your issue or request..."
+                  placeholder={t('query.descriptionPlaceholder')}
                   rows={6}
                 />
               </div>
 
               <Button onClick={handleSubmit} disabled={loading} className="w-full btn-dashboard">
                 {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-                Submit Query
+                {t('query.submitButton')}
               </Button>
             </div>
           </Card>
         ) : (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Your Submitted Queries</h3>
-              <Badge variant="secondary">{queries.length} Total</Badge>
+              <h3 className="text-lg font-semibold">{t('query.yourQueries')}</h3>
+              <Badge variant="secondary">{queries.length} {t('query.total')}</Badge>
             </div>
             {loading ? (
               <div className="flex justify-center items-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div>
@@ -303,7 +305,7 @@ const QueryView = ({ onBack }: QueryViewProps) => {
 
                   {query.response && (
                     <div className="mt-4 p-3 bg-muted rounded-lg">
-                      <div className="text-sm font-medium text-foreground mb-1">Response:</div>
+                      <div className="text-sm font-medium text-foreground mb-1">{t('query.response')}</div>
                       <div className="text-sm text-muted-foreground">{query.response}</div>
                     </div>
                   )}
@@ -314,10 +316,10 @@ const QueryView = ({ onBack }: QueryViewProps) => {
             {queries.length === 0 && (
               <Card className="card-elevated p-12 text-center border-border">
                 <MessageSquare className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-foreground mb-2">No Queries Found</h3>
-                <p className="text-muted-foreground mb-4">You haven't submitted any queries yet</p>
+                <h3 className="text-lg font-semibold text-foreground mb-2">{t('query.noQueriesFound')}</h3>
+                <p className="text-muted-foreground mb-4">{t('query.noQueriesDesc')}</p>
                 <Button onClick={() => setActiveView('submit')} className="btn-dashboard">
-                  Submit Your First Query
+                  {t('query.submitFirstQuery')}
                 </Button>
               </Card>
             )}

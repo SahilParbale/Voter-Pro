@@ -229,7 +229,7 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
                   <div key={member.id} className="pl-4 border-l-2 border-primary">
                     <p className="font-medium">{getVoterName(member)} ({member.age})</p>
                     <p className="text-sm text-muted-foreground">
-                      Relation: {member.relation_type || 'Unknown'} of {getRelationName(member)}
+                      {t('voter.relation')} {getRelationName(member)} {member.relation_type ? `(${member.relation_type})` : ''}
                     </p>
                   </div>
                 ))}
@@ -241,7 +241,7 @@ const FamilyWiseView = ({ onBack, onFamilySelect }: FamilyWiseViewProps) => {
                       onFamilySelect(family.key, family.members);
                     }}
                   >
-                    View All Members
+                    {t('familyVoting.viewAllMembers')}
                   </a>
                 </div>
               </div>

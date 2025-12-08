@@ -104,9 +104,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
     const { error } = await supabase.from('voters').update(updates).eq('id', voter.id);
 
     if (error) {
-      toast({ title: 'Error', description: 'Failed to save survey data.', variant: 'destructive' });
+      toast({ title: t('common.error'), description: t('voterSurvey.errorSaving'), variant: 'destructive' });
     } else {
-      toast({ title: 'Success', description: 'Survey data saved successfully.' });
+      toast({ title: t('common.success'), description: t('voterSurvey.successSaving') });
       onBack();
     }
   };
@@ -116,30 +116,30 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
       {/* Header */}
       <div className="bg-primary text-primary-foreground p-4">
         <div className="flex items-center gap-3 mb-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onBack}
-              className="text-primary-foreground hover:bg-white/10"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-          <h1 className="text-lg font-semibold">Voter Survey</h1>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="text-primary-foreground hover:bg-white/10"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <h1 className="text-lg font-semibold">{t('voterSurvey.title')}</h1>
         </div>
 
         {/* Action Buttons */}
         <div className="flex gap-2">
           <Button onClick={handleSave} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <Save className="w-4 h-4 mr-2" />
-            Save Survey
+            {t('voterSurvey.saveSurvey')}
           </Button>
           <Button onClick={onAddMember} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <UserPlus className="w-4 h-4 mr-2" />
-            Add Family Member
+            {t('voterSurvey.addFamilyMember')}
           </Button>
           <Button onClick={onBack} variant="ghost" size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 flex-1">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
+            {t('voterSurvey.back')}
           </Button>
         </div>
       </div>
@@ -158,16 +158,16 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
         <Card className="card-elevated border-border">
           <CardHeader>
-            <CardTitle>Survey for: {formData.name || '...'}</CardTitle>
+            <CardTitle>{t('voterSurvey.surveyFor')}: {formData.name || '...'}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {/* Name */}
 
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Name</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.name')}</label>
                 <Input
-                  placeholder="Name"
+                  placeholder={t('voterSurvey.name')}
                   value={formData.name}
                   onChange={(e) => handleInputChange('name', e.target.value)}
                 />
@@ -175,9 +175,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Address */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Address</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.address')}</label>
                 <Textarea
-                  placeholder="Address"
+                  placeholder={t('voterSurvey.address')}
                   value={formData.address}
                   onChange={(e) => handleInputChange('address', e.target.value)}
                   rows={3}
@@ -186,9 +186,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* New Address */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">New Address</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.newAddress')}</label>
                 <Textarea
-                  placeholder="Enter new address if changed"
+                  placeholder={t('voterSurvey.newAddressPlaceholder')}
                   value={newAddress}
                   onChange={(e) => setNewAddress(e.target.value)}
                   rows={3}
@@ -197,9 +197,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Mobile Number */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Mobile Number</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.mobileNumber')}</label>
                 <Input
-                  placeholder="Mobile Number"
+                  placeholder={t('voterSurvey.mobileNumber')}
                   value={formData.mobileNumber}
                   onChange={(e) => handleInputChange('mobileNumber', e.target.value)}
                 />
@@ -207,9 +207,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Society */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Society</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.society')}</label>
                 <Input
-                  placeholder="Society"
+                  placeholder={t('voterSurvey.society')}
                   value={formData.society}
                   onChange={(e) => handleInputChange('society', e.target.value)}
                 />
@@ -217,9 +217,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Serial No */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Serial No</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.serialNo')}</label>
                 <Input
-                  placeholder="Serial No"
+                  placeholder={t('voterSurvey.serialNo')}
                   value={formData.serialNo}
                   onChange={(e) => handleInputChange('serialNo', e.target.value)}
                 />
@@ -230,28 +230,28 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
                 <div className="flex gap-4 mb-4">
                   <label className="flex items-center gap-2">
                     <input type="checkbox" className="accent-primary" />
-                    <span>Own</span>
+                    <span>{t('voterSurvey.own')}</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="checkbox" className="accent-primary" />
-                    <span>Rental</span>
+                    <span>{t('voterSurvey.rental')}</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="checkbox" className="accent-primary" />
-                    <span>Close</span>
+                    <span>{t('voterSurvey.close')}</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input type="checkbox" className="accent-primary" />
-                    <span>Shifted</span>
+                    <span>{t('voterSurvey.shifted')}</span>
                   </label>
                 </div>
               </div>
 
               {/* Old Town */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Old town</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.oldTown')}</label>
                 <Input
-                  placeholder="Old town"
+                  placeholder={t('voterSurvey.oldTown')}
                   value={formData.oldTown}
                   onChange={(e) => handleInputChange('oldTown', e.target.value)}
                 />
@@ -259,9 +259,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Caste */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Caste</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.caste')}</label>
                 <Input
-                  placeholder="Caste"
+                  placeholder={t('voterSurvey.caste')}
                   value={formData.caste}
                   onChange={(e) => handleInputChange('caste', e.target.value)}
                 />
@@ -269,10 +269,10 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Favour Party */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Favour party</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.favourParty')}</label>
                 <Select value={formData.favourParty} onValueChange={(value) => handleInputChange('favourParty', value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Favour party" />
+                    <SelectValue placeholder={t('voterSurvey.favourParty')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="party1">Party 1</SelectItem>
@@ -284,10 +284,10 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Role */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Select Position</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.selectPosition')}</label>
                 <Select value={formData.role} onValueChange={(value) => handleInputChange('role', value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Role : Select options" />
+                    <SelectValue placeholder={t('voterSurvey.roleSelect')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="polling_agent">Polling Agent</SelectItem>
@@ -308,10 +308,10 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Blood Group */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Blood Group</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.bloodGroup')}</label>
                 <Select value={formData.bloodGroup} onValueChange={(value) => handleInputChange('bloodGroup', value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select blood group" />
+                    <SelectValue placeholder={t('voterSurvey.selectBloodGroup')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="A+">A+</SelectItem>
@@ -328,10 +328,10 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Education */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Education</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.education')}</label>
                 <Select value={formData.education} onValueChange={(value) => handleInputChange('education', value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select education" />
+                    <SelectValue placeholder={t('voterSurvey.selectEducation')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="primary">Primary</SelectItem>
@@ -344,10 +344,10 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Business */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Business</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.business')}</label>
                 <Select value={formData.business} onValueChange={(value) => handleInputChange('business', value)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select business" />
+                    <SelectValue placeholder={t('voterSurvey.selectBusiness')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="agriculture">Agriculture</SelectItem>
@@ -360,7 +360,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Date of Birth */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Date of Birth</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.dateOfBirth')}</label>
                 <Input
                   type="date"
                   value={formData.dateOfBirth}
@@ -370,9 +370,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Party Worker */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Party worker</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.partyWorker')}</label>
                 <Input
-                  placeholder="Party worker"
+                  placeholder={t('voterSurvey.partyWorker')}
                   value={formData.partyWorker}
                   onChange={(e) => handleInputChange('partyWorker', e.target.value)}
                 />
@@ -380,9 +380,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Problems */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Problems</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.problems')}</label>
                 <Textarea
-                  placeholder="Problems"
+                  placeholder={t('voterSurvey.problems')}
                   value={formData.problems}
                   onChange={(e) => handleInputChange('problems', e.target.value)}
                   rows={3}
@@ -392,27 +392,27 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               {/* Dead Status */}
               <div className="bg-white p-4 rounded-lg border">
                 <div className="flex items-center gap-4">
-                  <span className="font-medium">Dead</span>
+                  <span className="font-medium">{t('voterSurvey.dead')}</span>
                   <div className="flex gap-4">
                     <label className="flex items-center gap-2">
-                      <input 
-                        type="radio" 
-                        name="dead" 
-                        value="No" 
+                      <input
+                        type="radio"
+                        name="dead"
+                        value="No"
                         checked={formData.dead === 'No'}
                         onChange={(e) => handleInputChange('dead', e.target.value)}
-                        className="accent-primary" 
+                        className="accent-primary"
                       />
                       No
                     </label>
                     <label className="flex items-center gap-2">
-                      <input 
-                        type="radio" 
-                        name="dead" 
-                        value="Yes" 
+                      <input
+                        type="radio"
+                        name="dead"
+                        value="Yes"
                         checked={formData.dead === 'Yes'}
                         onChange={(e) => handleInputChange('dead', e.target.value)}
-                        className="accent-primary" 
+                        className="accent-primary"
                       />
                       Yes
                     </label>
@@ -422,9 +422,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* Mother Tongue */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">Mother Tongue</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.motherTongue')}</label>
                 <Input
-                  placeholder="Mother Tongue"
+                  placeholder={t('voterSurvey.motherTongue')}
                   value={formData.motherTongue}
                   onChange={(e) => handleInputChange('motherTongue', e.target.value)}
                 />
@@ -432,9 +432,9 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
 
               {/* House Hold Income */}
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-2">House Hold Income</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-2">{t('voterSurvey.houseHoldIncome')}</label>
                 <Input
-                  placeholder="House Hold Income"
+                  placeholder={t('voterSurvey.houseHoldIncome')}
                   value={formData.houseHoldIncome}
                   onChange={(e) => handleInputChange('houseHoldIncome', e.target.value)}
                 />
@@ -443,27 +443,27 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               {/* Voted Previously */}
               <div className="bg-white p-4 rounded-lg border">
                 <div className="flex items-center gap-4">
-                  <span className="font-medium">Voted Previously - Yes or No?</span>
+                  <span className="font-medium">{t('voterSurvey.votedPreviously')}</span>
                   <div className="flex gap-4">
                     <label className="flex items-center gap-2">
-                      <input 
-                        type="radio" 
-                        name="votedPreviously" 
-                        value="Yes" 
+                      <input
+                        type="radio"
+                        name="votedPreviously"
+                        value="Yes"
                         checked={formData.votedPreviously === 'Yes'}
                         onChange={(e) => handleInputChange('votedPreviously', e.target.value)}
-                        className="accent-primary" 
+                        className="accent-primary"
                       />
                       Yes
                     </label>
                     <label className="flex items-center gap-2">
-                      <input 
-                        type="radio" 
-                        name="votedPreviously" 
-                        value="No" 
+                      <input
+                        type="radio"
+                        name="votedPreviously"
+                        value="No"
                         checked={formData.votedPreviously === 'No'}
                         onChange={(e) => handleInputChange('votedPreviously', e.target.value)}
-                        className="accent-primary" 
+                        className="accent-primary"
                       />
                       No
                     </label>
@@ -474,19 +474,19 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               {/* Worker Rating */}
               <div className="bg-white p-4 rounded-lg border">
                 <div className="space-y-3">
-                  <div className="font-medium">How is worker as Online Neta Demo?</div>
+                  <div className="font-medium">{t('voterSurvey.workerRating')}</div>
                   <div className="space-y-2">
-                    {['Excellent', 'Good', 'Average', 'Worst/Bad'].map((rating) => (
-                      <label key={rating} className="flex items-center gap-2">
-                        <input 
-                          type="radio" 
-                          name="workerRating" 
-                          value={rating} 
-                          checked={formData.workerRating === rating}
+                    {[{ key: 'Excellent', label: t('voterSurvey.excellent') }, { key: 'Good', label: t('voterSurvey.good') }, { key: 'Average', label: t('voterSurvey.average') }, { key: 'Worst/Bad', label: t('voterSurvey.worstBad') }].map((rating) => (
+                      <label key={rating.key} className="flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name="workerRating"
+                          value={rating.key}
+                          checked={formData.workerRating === rating.key}
                           onChange={(e) => handleInputChange('workerRating', e.target.value)}
-                          className="accent-primary" 
+                          className="accent-primary"
                         />
-                        {rating}
+                        {rating.label}
                       </label>
                     ))}
                   </div>
@@ -496,7 +496,7 @@ const SurveyFormView = ({ onBack, voters, onAddMember }: SurveyFormViewProps) =>
               {/* Save Button */}
               <Button onClick={handleSave} className="w-full bg-primary hover:bg-primary/90">
                 <Save className="w-4 h-4 mr-2" />
-                Save Survey
+                {t('voterSurvey.saveSurvey')}
               </Button>
             </div>
           </CardContent>

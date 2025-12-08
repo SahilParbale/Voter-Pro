@@ -168,7 +168,7 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search nagar..."
+              placeholder={t('placeholder.searchNagar')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -198,14 +198,19 @@ const NagarWiseView = ({ onBack, onNagarSelect }: NagarWiseViewProps) => {
             </Card>
           ))
         ) : (
-          filteredNagars.map((n, index) => (
-            <Card key={n.nagar} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleNagarClick(n)}>
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{index + 1}. {n.nagar}</p>
-                <div className="text-right font-bold text-lg">{n.count}</div>
-              </div>
-            </Card>
-          ))
+          filteredNagars.map((n, index) => {
+            // Translate "Others" category
+            const nagarName = n.nagar.toLowerCase() === 'others' ? t('caste.others') : n.nagar;
+
+            return (
+              <Card key={n.nagar} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleNagarClick(n)}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{index + 1}. {nagarName}</p>
+                  <div className="text-right font-bold text-lg">{n.count}</div>
+                </div>
+              </Card>
+            );
+          })
         )}
 
         {!loading && !initialLoad && filteredNagars.length === 0 && (

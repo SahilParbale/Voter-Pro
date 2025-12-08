@@ -326,7 +326,7 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
                     <label htmlFor={`member-${member.id}`}>
                       <p className="font-medium">{getVoterName(member)} ({member.age})</p>
                       <p className="text-sm text-muted-foreground">
-                        Relation: {member.relation_type || 'Unknown'} of {getRelationName(member)}
+                        {t('voter.relation')} {getRelationName(member)} {member.relation_type ? `(${member.relation_type})` : ''}
                       </p>
                     </label>
                   </div>
@@ -344,14 +344,14 @@ const FamilyMemberSlipView = ({ onBack }: FamilyMemberSlipViewProps) => {
             onClick={handlePrintSlip}
             disabled={selectedMembers.length === 0}
           >
-            Print Slip
+            {t('action.printSlip')}
           </Button>
           <Button
             className="flex-1"
             onClick={handleShareOnWhatsApp}
             disabled={selectedMembers.length === 0}
           >
-            Share on WhatsApp
+            {t('action.shareWhatsApp')}
           </Button>
         </div>
       </div>

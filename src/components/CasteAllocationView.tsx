@@ -18,9 +18,29 @@ interface CasteAllocationViewProps {
 
 const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
     const { t } = useLanguage();
+
+    // Create caste options with translation keys
     const casteOptions = [
-        'Hindu', 'Muslim', 'Christian', 'Jain', 'Buddhist', 'Sikh', 'Brahmin', 'Parsi', 'Mali', 'SC/ST',
-        'Kannada', 'Tamil', 'Telugu', 'Keralite', 'Gujarati', 'Marwadi', 'Bengali', 'UP/MP', 'Punjabi', 'Other'
+        { value: 'Hindu', label: t('caste.option.hindu') },
+        { value: 'Muslim', label: t('caste.option.muslim') },
+        { value: 'Christian', label: t('caste.option.christian') },
+        { value: 'Jain', label: t('caste.option.jain') },
+        { value: 'Buddhist', label: t('caste.option.buddhist') },
+        { value: 'Sikh', label: t('caste.option.sikh') },
+        { value: 'Brahmin', label: t('caste.option.brahmin') },
+        { value: 'Parsi', label: t('caste.option.parsi') },
+        { value: 'Mali', label: t('caste.option.mali') },
+        { value: 'SC/ST', label: t('caste.option.scst') },
+        { value: 'Kannada', label: t('caste.option.kannada') },
+        { value: 'Tamil', label: t('caste.option.tamil') },
+        { value: 'Telugu', label: t('caste.option.telugu') },
+        { value: 'Keralite', label: t('caste.option.keralite') },
+        { value: 'Gujarati', label: t('caste.option.gujarati') },
+        { value: 'Marwadi', label: t('caste.option.marwadi') },
+        { value: 'Bengali', label: t('caste.option.bengali') },
+        { value: 'UP/MP', label: t('caste.option.upmp') },
+        { value: 'Punjabi', label: t('caste.option.punjabi') },
+        { value: 'Other', label: t('caste.option.other') }
     ];
 
 
@@ -72,7 +92,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
                 setFirstNames(firstNamesFormatted);
             } catch (err) {
                 console.error('Failed to fetch names:', err);
-                toast({ title: 'Error', description: 'Could not load names.', variant: 'destructive' });
+                toast({ title: t('caste.error'), description: t('caste.errorLoadNames'), variant: 'destructive' });
             } finally {
                 setLoading(false);
             }
@@ -122,7 +142,7 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
     const handleSaveCastes = async () => {
         setLoading(true);
         if (!selectedCaste) {
-            toast({ title: 'No Caste Selected', description: 'Please select a caste to assign.', variant: 'destructive' });
+            toast({ title: t('caste.noCasteSelected'), description: t('caste.pleaseSelectCaste'), variant: 'destructive' });
             setLoading(false);
             return;
         }
@@ -151,13 +171,13 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
             if (errors.length > 0) {
                 throw new Error(errors.map(e => e.error?.message).join('\n'));
             }
-            toast({ title: 'Success', description: 'Caste information updated successfully.' });
+            toast({ title: t('caste.success'), description: t('caste.successDesc') });
             setSelectedFirstNames([]);
             setSelectedLastNames([]);
             setSelectedCaste('');
         } catch (error: any) {
             console.error('Failed to save castes:', error);
-            toast({ title: 'Error', description: error.message || 'Failed to update castes.', variant: 'destructive' });
+            toast({ title: t('caste.error'), description: error.message || t('caste.errorUpdate'), variant: 'destructive' });
         } finally {
             setLoading(false);
         }
@@ -177,14 +197,14 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
             <div className="p-4 space-y-6">
                 <Card className="p-4 card-elevated">
                     <CardHeader>
-                        <CardTitle>Select Surnames (Last Names)</CardTitle>
+                        <CardTitle>{t('caste.selectSurnames')}</CardTitle>
                         <div className="relative pt-2">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-                            <VoiceInput placeholder="Search last name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+                            <VoiceInput placeholder={t('caste.searchLastName')} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
                         </div>
                     </CardHeader>
                     <CardContent className="max-h-60 overflow-y-auto space-y-2">
-                        {loading && lastNames.length === 0 ? <p>Loading...</p> :
+                        {loading && lastNames.length === 0 ? <p>{t('caste.loading')}</p> :
                             filteredLastNames.map(({ lastName, count }) => (
                                 <div key={lastName} className="flex items-center space-x-2">
                                     <Checkbox
@@ -203,14 +223,14 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
 
                 <Card className="p-4 card-elevated">
                     <CardHeader>
-                        <CardTitle>Select First Names</CardTitle>
+                        <CardTitle>{t('caste.selectFirstNames')}</CardTitle>
                         <div className="relative pt-2">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-                            <VoiceInput placeholder="Search first name..." value={firstNameSearchTerm} onChange={(e) => setFirstNameSearchTerm(e.target.value)} className="pl-10" />
+                            <VoiceInput placeholder={t('caste.searchFirstName')} value={firstNameSearchTerm} onChange={(e) => setFirstNameSearchTerm(e.target.value)} className="pl-10" />
                         </div>
                     </CardHeader>
                     <CardContent className="max-h-60 overflow-y-auto space-y-2">
-                        {loading && firstNames.length === 0 ? <p>Loading...</p> :
+                        {loading && firstNames.length === 0 ? <p>{t('caste.loading')}</p> :
                             filteredFirstNames.map(({ firstName, count }) => (
                                 <div key={firstName} className="flex items-center space-x-2">
                                     <Checkbox
@@ -230,34 +250,34 @@ const CasteAllocationView = ({ onBack }: CasteAllocationViewProps) => {
                 {(selectedLastNames.length > 0 || selectedFirstNames.length > 0) && (
                     <Card className="p-4 card-elevated">
                         <CardHeader>
-                            <CardTitle>Assign Caste</CardTitle>
+                            <CardTitle>{t('caste.assignCaste')}</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Selected Names:</Label>
+                                <Label>{t('caste.selectedNames')}</Label>
                                 <div className="flex flex-wrap gap-2 rounded-md border p-2 min-h-[40px]">
                                     {combinedSelectedNames.length > 0 ? (
                                         combinedSelectedNames.map(name => (
                                             <Badge key={name} variant="secondary">{name}</Badge>
                                         ))
                                     ) : (
-                                        <p className="text-sm text-muted-foreground">No names selected.</p>
+                                        <p className="text-sm text-muted-foreground">{t('caste.noNamesSelected')}</p>
                                     )}
                                 </div>
                             </div>
                             <Select value={selectedCaste} onValueChange={handleCasteInputChange}>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Select caste to assign" />
+                                    <SelectValue placeholder={t('caste.selectCasteToAssign')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {casteOptions.map(option => (
-                                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                                        <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                             <Button onClick={handleSaveCastes} disabled={loading} className="w-full mt-4">
                                 {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                                Save Castes
+                                {t('caste.saveCastes')}
                             </Button>
                         </CardContent>
                     </Card>

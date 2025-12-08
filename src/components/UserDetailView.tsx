@@ -594,15 +594,7 @@ ${imageUrl}`;
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="mt-6 flex gap-2">
-              <Button className="flex-1 bg-blue-600 hover:bg-blue-700">
-                {t('voter.readGoogleLocation')}
-              </Button>
-              <Button variant="outline" className="bg-blue-600 text-white hover:bg-blue-700">
-                ◇
-              </Button>
-            </div>
+
 
 
           </Card>

@@ -65,14 +65,14 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-lg font-semibold">User Management</h1>
+          <h1 className="text-lg font-semibold">{t('userManagement.title')}</h1>
         </div>
 
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search users by name or mobile..."
+            placeholder={t('userManagement.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -96,19 +96,19 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                     </div>
                   </div>
                   <Badge variant="default">
-                    Active
+                    {t('userManagement.active')}
                   </Badge>
                 </div>
 
                 <div className="space-y-2 mb-4">
                   <div className="flex items-center gap-2 text-sm">
                     <Shield className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium">{user.email || 'Not provided'}</span>
+                    <span className="text-muted-foreground">{t('userManagement.email')}</span>
+                    <span className="font-medium">{user.email || t('userManagement.notProvided')}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <Clock className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Last login:</span>
+                    <span className="text-muted-foreground">{t('userManagement.lastLogin')}</span>
                     <span>{new Date(user.last_login).toLocaleDateString()}</span>
                   </div>
                 </div>
@@ -121,7 +121,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                     onClick={() => setSelectedUser(user)}
                   >
                     <Settings className="w-4 h-4 mr-2" />
-                    Access
+                    {t('userManagement.access')}
                   </Button>
                   <Button
                     variant="outline"
@@ -129,7 +129,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                     className="flex-1"
                   >
                     <Activity className="w-4 h-4 mr-2" />
-                    Activity
+                    {t('userManagement.activity')}
                   </Button>
                   <Button
                     variant="outline"
@@ -137,7 +137,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                     className="flex-1"
                   >
                     <FileText className="w-4 h-4 mr-2" />
-                    Survey
+                    {t('userManagement.survey')}
                   </Button>
                 </div>
               </div>
@@ -151,7 +151,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
             <Card className="w-full max-w-md card-elevated border-border">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold">User Permissions</h3>
+                  <h3 className="text-lg font-semibold">{t('userManagement.userPermissions')}</h3>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -168,7 +168,7 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                   </div>
 
                   <div>
-                    <h4 className="font-medium mb-2">Current Permissions:</h4>
+                    <h4 className="font-medium mb-2">{t('userManagement.currentPermissions')}</h4>
                     <div className="space-y-2">
                       {selectedUser.permissions.map((permission: string, index: number) => (
                         <div key={index} className="flex items-center gap-2">
@@ -180,9 +180,16 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="font-medium">Available Permissions:</h4>
+                    <h4 className="font-medium">{t('userManagement.availablePermissions')}</h4>
                     <div className="space-y-2">
-                      {['Dashboard Access', 'Report Generation', 'User Management', 'Survey Creation', 'Data Export', 'Settings Access'].map((perm) => (
+                      {[
+                        t('userManagement.dashboardAccess'),
+                        t('userManagement.reportGeneration'),
+                        t('userManagement.userManagementPerm'),
+                        t('userManagement.surveyCreation'),
+                        t('userManagement.dataExport'),
+                        t('userManagement.settingsAccess')
+                      ].map((perm) => (
                         <label key={perm} className="flex items-center gap-2">
                           <input
                             type="checkbox"
@@ -196,9 +203,9 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
                   </div>
 
                   <div className="flex gap-2">
-                    <Button className="flex-1">Save Changes</Button>
+                    <Button className="flex-1">{t('userManagement.saveChanges')}</Button>
                     <Button variant="outline" className="flex-1" onClick={() => setSelectedUser(null)}>
-                      Cancel
+                      {t('userManagement.cancel')}
                     </Button>
                   </div>
                 </div>
@@ -210,8 +217,8 @@ const UserManagementView = ({ onBack }: UserManagementViewProps) => {
         {filteredUsers.length === 0 && (
           <div className="text-center py-12">
             <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">No Users Found</h3>
-            <p className="text-muted-foreground">Try adjusting your search criteria</p>
+            <h3 className="text-lg font-semibold text-foreground mb-2">{t('userManagement.noUsersFound')}</h3>
+            <p className="text-muted-foreground">{t('userManagement.adjustSearch')}</p>
           </div>
         )}
       </div>

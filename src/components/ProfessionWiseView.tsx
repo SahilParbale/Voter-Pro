@@ -217,26 +217,31 @@ const ProfessionWiseView = ({ onBack, onProfessionSelect }: ProfessionWiseViewPr
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredProfessions.map((profession, index) => (
-              <Card
-                key={profession.profession}
-                className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => handleProfessionClick(profession)}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-bold text-lg">{index + 1}.</span>
-                      <span className="font-semibold text-foreground">{profession.profession}</span>
+            {filteredProfessions.map((profession, index) => {
+              // Translate "Others" category
+              const professionName = profession.profession.toLowerCase() === 'others' || profession.profession.toLowerCase() === 'unknown' ? t('caste.others') : profession.profession;
+
+              return (
+                <Card
+                  key={profession.profession}
+                  className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow"
+                  onClick={() => handleProfessionClick(profession)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-bold text-lg">{index + 1}.</span>
+                        <span className="font-semibold text-foreground">{professionName}</span>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-lg font-bold">{profession.count}</span>
+                      <span className="text-sm text-muted-foreground ml-1">voters</span>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-lg font-bold">{profession.count}</span>
-                    <span className="text-sm text-muted-foreground ml-1">voters</span>
-                  </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         )}
 

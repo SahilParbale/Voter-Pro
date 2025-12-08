@@ -167,7 +167,7 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400 z-10" />
             <VoiceInput
-              placeholder="Search society..."
+              placeholder={t('placeholder.searchSociety')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-10 bg-white/10 border-white/20 text-primary-foreground placeholder:text-primary-foreground/60"
@@ -197,14 +197,19 @@ const SocietyWiseView = ({ onBack, onSocietySelect }: SocietyWiseViewProps) => {
             </Card>
           ))
         ) : (
-          filteredSocieties.map((s, index) => (
-            <Card key={s.society} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleSocietyClick(s)}>
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{index + 1}. {s.society}</p>
-                <div className="text-right font-bold text-lg">{s.count}</div>
-              </div>
-            </Card>
-          ))
+          filteredSocieties.map((s, index) => {
+            // Translate "Others" category
+            const societyName = s.society.toLowerCase() === 'others' ? t('caste.others') : s.society;
+
+            return (
+              <Card key={s.society} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleSocietyClick(s)}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{index + 1}. {societyName}</p>
+                  <div className="text-right font-bold text-lg">{s.count}</div>
+                </div>
+              </Card>
+            );
+          })
         )}
 
         {!loading && !initialLoad && filteredSocieties.length === 0 && (

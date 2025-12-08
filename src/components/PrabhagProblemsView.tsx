@@ -41,7 +41,7 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
       .order('created_at', { ascending: false });
 
     if (error) {
-      toast({ title: 'Error fetching problems', description: error.message, variant: 'destructive' });
+      toast({ title: t('prabhag.errorFetching'), description: error.message, variant: 'destructive' });
     } else {
       setProblems(data || []);
     }
@@ -54,16 +54,16 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
 
   const handleAddProblem = async () => {
     if (!newProblem.prabhag || !newProblem.description) {
-      toast({ title: 'Missing Information', description: 'Please enter both Prabhag and a problem description.', variant: 'destructive' });
+      toast({ title: t('prabhag.missingInfo'), description: t('prabhag.pleaseFillBoth'), variant: 'destructive' });
       return;
     }
 
     const { error } = await (supabase as any).from('prabhag_problems').insert([newProblem]);
 
     if (error) {
-      toast({ title: 'Error adding problem', description: error.message, variant: 'destructive' });
+      toast({ title: t('prabhag.errorAdding'), description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Success', description: 'Problem added successfully.' });
+      toast({ title: t('common.success'), description: t('prabhag.successAdded') });
       setNewProblem({ prabhag: '', description: '' });
       fetchProblems();
     }
@@ -86,9 +86,9 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
       .eq('id', editingProblem.id);
 
     if (error) {
-      toast({ title: 'Error updating status', description: error.message, variant: 'destructive' });
+      toast({ title: t('prabhag.errorUpdating'), description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Success', description: 'Problem status updated.' });
+      toast({ title: t('common.success'), description: t('prabhag.successUpdated') });
       setEditingProblem(null);
       setSolvedByName('');
       fetchProblems();
@@ -108,16 +108,16 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
 
       <div className="p-4 space-y-6">
         <Card className="card-elevated">
-          <CardHeader><CardTitle>Add New Problem</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('prabhag.addNewProblem')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <Input placeholder="Prabhag Name" value={newProblem.prabhag} onChange={(e) => setNewProblem({ ...newProblem, prabhag: e.target.value })} />
-            <Textarea placeholder="Problem Description" value={newProblem.description} onChange={(e) => setNewProblem({ ...newProblem, description: e.target.value })} />
-            <Button onClick={handleAddProblem} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Problem</Button>
+            <Input placeholder={t('prabhag.prabhagName')} value={newProblem.prabhag} onChange={(e) => setNewProblem({ ...newProblem, prabhag: e.target.value })} />
+            <Textarea placeholder={t('prabhag.problemDescription')} value={newProblem.description} onChange={(e) => setNewProblem({ ...newProblem, description: e.target.value })} />
+            <Button onClick={handleAddProblem} className="w-full"><Plus className="w-4 h-4 mr-2" />{t('prabhag.addProblem')}</Button>
           </CardContent>
         </Card>
 
         <Card className="card-elevated">
-          <CardHeader><CardTitle>Problem List</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('prabhag.problemList')}</CardTitle></CardHeader>
           <CardContent>
             {loading ? (
               <div className="flex justify-center items-center p-8"><Loader2 className="w-8 h-8 animate-spin" /></div>
@@ -132,21 +132,21 @@ const PrabhagProblemsView = ({ onBack }: PrabhagProblemsViewProps) => {
                             <p className="font-semibold text-lg">{problem.prabhag}</p>
                             <p className="text-muted-foreground">{problem.description}</p>
                             {problem.status === 'Solved' && problem.solved_by && (
-                              <p className="text-xs text-green-600 mt-1">Solved by: {problem.solved_by}</p>
+                              <p className="text-xs text-green-600 mt-1">{t('prabhag.solvedByLabel')}: {problem.solved_by}</p>
                             )}
                           </div>
-                          <Badge variant={problem.status === 'Solved' ? 'default' : 'destructive'}>{problem.status}</Badge>
+                          <Badge variant={problem.status === 'Solved' ? 'default' : 'destructive'}>{t(`prabhag.status.${problem.status.toLowerCase()}`)}</Badge>
                         </div>
                       </div>
                     </DialogTrigger>
                     <DialogContent>
-                      <DialogHeader><DialogTitle>Update Problem Status</DialogTitle></DialogHeader>
-                      <p><b>Prabhag:</b> {editingProblem?.prabhag}</p>
-                      <p><b>Problem:</b> {editingProblem?.description}</p>
-                      {editingProblem?.status !== 'Solved' && <div className="grid w-full max-w-sm items-center gap-1.5"><Label htmlFor="solved_by">Solved By</Label><Input id="solved_by" placeholder="Enter name..." value={solvedByName} onChange={(e) => setSolvedByName(e.target.value)} /></div>}
+                      <DialogHeader><DialogTitle>{t('prabhag.updateProblemStatus')}</DialogTitle></DialogHeader>
+                      <p><b>{t('prabhag.prabhag')}:</b> {editingProblem?.prabhag}</p>
+                      <p><b>{t('prabhag.problem')}:</b> {editingProblem?.description}</p>
+                      {editingProblem?.status !== 'Solved' && <div className="grid w-full max-w-sm items-center gap-1.5"><Label htmlFor="solved_by">{t('prabhag.solvedBy')}</Label><Input id="solved_by" placeholder={t('placeholder.enterName')} value={solvedByName} onChange={(e) => setSolvedByName(e.target.value)} /></div>}
                       <DialogFooter>
-                        {editingProblem?.status !== 'Solved' && <DialogClose asChild><Button onClick={() => handleUpdateStatus('Solved')}><Save className="w-4 h-4 mr-2" />Mark as Solved</Button></DialogClose>}
-                        {editingProblem?.status !== 'Pending' && <DialogClose asChild><Button variant="outline" onClick={() => handleUpdateStatus('Pending')}>Mark as Pending</Button></DialogClose>}
+                        {editingProblem?.status !== 'Solved' && <DialogClose asChild><Button onClick={() => handleUpdateStatus('Solved')}><Save className="w-4 h-4 mr-2" />{t('prabhag.markAsSolved')}</Button></DialogClose>}
+                        {editingProblem?.status !== 'Pending' && <DialogClose asChild><Button variant="outline" onClick={() => handleUpdateStatus('Pending')}>{t('prabhag.markAsPending')}</Button></DialogClose>}
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>

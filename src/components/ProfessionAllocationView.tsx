@@ -17,11 +17,29 @@ interface ProfessionAllocationViewProps {
 
 const ProfessionAllocationView = ({ onBack }: ProfessionAllocationViewProps) => {
   const { t } = useLanguage();
+
+  // Create profession options with translation keys
   const professionOptions = [
-    'Farmer', 'Teacher', 'Engineer', 'Doctor', 'Lawyer', 'Business Owner',
-    'Government Employee', 'Private Employee', 'Student', 'Housewife',
-    'Retired', 'Unemployed', 'Laborer', 'Driver', 'Shopkeeper', 'Clerk',
-    'Nurse', 'Accountant', 'Salesperson', 'Other'
+    { value: 'Farmer', label: t('profession.option.farmer') },
+    { value: 'Teacher', label: t('profession.option.teacher') },
+    { value: 'Engineer', label: t('profession.option.engineer') },
+    { value: 'Doctor', label: t('profession.option.doctor') },
+    { value: 'Lawyer', label: t('profession.option.lawyer') },
+    { value: 'Business Owner', label: t('profession.option.businessOwner') },
+    { value: 'Government Employee', label: t('profession.option.governmentEmployee') },
+    { value: 'Private Employee', label: t('profession.option.privateEmployee') },
+    { value: 'Student', label: t('profession.option.student') },
+    { value: 'Housewife', label: t('profession.option.housewife') },
+    { value: 'Retired', label: t('profession.option.retired') },
+    { value: 'Unemployed', label: t('profession.option.unemployed') },
+    { value: 'Laborer', label: t('profession.option.laborer') },
+    { value: 'Driver', label: t('profession.option.driver') },
+    { value: 'Shopkeeper', label: t('profession.option.shopkeeper') },
+    { value: 'Clerk', label: t('profession.option.clerk') },
+    { value: 'Nurse', label: t('profession.option.nurse') },
+    { value: 'Accountant', label: t('profession.option.accountant') },
+    { value: 'Salesperson', label: t('profession.option.salesperson') },
+    { value: 'Other', label: t('profession.option.other') }
   ];
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -38,13 +56,13 @@ const ProfessionAllocationView = ({ onBack }: ProfessionAllocationViewProps) => 
           .from('voters')
           .select('*')
           .or('profession.is.null,profession.eq.')
-          .order('applicant_full_name', { ascending: true });
+          .order('slnoinpart', { ascending: true });
 
         if (error) throw error;
         setVoters(data || []);
       } catch (err) {
         console.error('Failed to fetch voters for profession allocation:', err);
-        toast({ title: 'Error', description: 'Could not load voters.', variant: 'destructive' });
+        toast({ title: t('profession.error'), description: t('profession.errorLoadVoters'), variant: 'destructive' });
       } finally {
         setLoading(false);
       }
@@ -68,12 +86,12 @@ const ProfessionAllocationView = ({ onBack }: ProfessionAllocationViewProps) => 
   const handleSaveProfession = async () => {
     setLoading(true);
     if (!selectedProfession) {
-      toast({ title: 'No Profession Selected', description: 'Please select a profession to assign.', variant: 'destructive' });
+      toast({ title: t('profession.noProfessionSelected'), description: t('profession.pleaseSelectProfession'), variant: 'destructive' });
       setLoading(false);
       return;
     }
     if (selectedVoterIds.length === 0) {
-      toast({ title: 'No Voters Selected', description: 'Please select at least one voter.', variant: 'destructive' });
+      toast({ title: t('profession.noVotersSelected'), description: t('profession.pleaseSelectVoter'), variant: 'destructive' });
       setLoading(false);
       return;
     }
@@ -86,13 +104,13 @@ const ProfessionAllocationView = ({ onBack }: ProfessionAllocationViewProps) => 
 
       if (error) throw error;
 
-      toast({ title: 'Success', description: 'Profession information updated successfully.' });
+      toast({ title: t('profession.success'), description: t('profession.successDesc') });
       setVoters(prev => prev.filter(v => !selectedVoterIds.includes(v.id)));
       setSelectedVoterIds([]);
       setSelectedProfession('');
     } catch (error: any) {
       console.error('Failed to save profession:', error);
-      toast({ title: 'Error', description: error.message || 'Failed to update professions.', variant: 'destructive' });
+      toast({ title: t('profession.error'), description: error.message || t('profession.errorUpdate'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -114,31 +132,31 @@ const ProfessionAllocationView = ({ onBack }: ProfessionAllocationViewProps) => 
 
       <div className="p-4 space-y-6">
         <Card className="p-4 card-elevated">
-          <CardHeader><CardTitle>Assign Profession</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t('profession.assignProfession')}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <Select value={selectedProfession} onValueChange={setSelectedProfession}>
-              <SelectTrigger><SelectValue placeholder="Select profession to assign" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t('profession.selectProfessionToAssign')} /></SelectTrigger>
               <SelectContent>
-                {professionOptions.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+                {professionOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Button onClick={handleSaveProfession} disabled={loading || selectedVoterIds.length === 0} className="w-full">
               {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              Save for Selected ({selectedVoterIds.length})
+              {t('profession.saveForSelected')} ({selectedVoterIds.length})
             </Button>
           </CardContent>
         </Card>
 
         <Card className="p-4 card-elevated">
           <CardHeader>
-            <CardTitle>Voters with Missing Profession</CardTitle>
+            <CardTitle>{t('profession.votersWithMissingProfession')}</CardTitle>
             <div className="relative pt-2">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-              <VoiceInput placeholder="Search voter name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+              <VoiceInput placeholder={t('profession.searchVoterName')} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
             </div>
           </CardHeader>
           <CardContent className="max-h-96 overflow-y-auto space-y-2">
-            {loading && voters.length === 0 ? <p>Loading...</p> :
+            {loading && voters.length === 0 ? <p>{t('profession.loading')}</p> :
               filteredVoters.map((voter) => (
                 <div key={voter.id} className="flex items-center space-x-2 p-2 rounded-md hover:bg-secondary">
                   <Checkbox
