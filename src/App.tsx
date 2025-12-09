@@ -63,6 +63,7 @@ const ElectionManagementView = lazy(() => import('./components/ElectionManagemen
 const SendMessageView = lazy(() => import('./components/SendMessageView'));
 const PrabhagProblemsView = lazy(() => import('./components/PrabhagProblemsView'));
 const AddFamilyMemberModal = lazy(() => import('./components/AddFamilyMemberModal').then(module => ({ default: module.AddFamilyMemberModal })));
+const WardMap = lazy(() => import('./components/WardMap'));
 
 // Loading component
 const LoadingFallback = () => (
@@ -335,6 +336,10 @@ const AppContent = () => {
     if (searchType === 'name-wise-selection') {
       navigate('search');
       setSelectedSearch(searchType);
+      return;
+    }
+    if (searchType === 'map') {
+      navigate('map');
       return;
     }
     setSelectedSearch(searchType);
@@ -774,6 +779,12 @@ const AppContent = () => {
 
         {currentView === 'query' && (
           <QueryView
+            onBack={handleBackToDashboard}
+          />
+        )}
+
+        {currentView === 'map' && (
+          <WardMap
             onBack={handleBackToDashboard}
           />
         )}

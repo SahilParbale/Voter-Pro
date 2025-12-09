@@ -43,6 +43,7 @@ const translations = {
     'dashboard.electionMgt': 'Election Management',
     'dashboard.query': 'Query',
     'dashboard.logout': 'Logout',
+    'dashboard.map': 'Ward Map',
 
     // Reports
     'reports.allReports': 'All Reports',
@@ -879,6 +880,7 @@ const translations = {
     'dashboard.electionMgt': 'निवडणूक व्यवस्थापन',
     'dashboard.query': 'क्वेरी ',
     'dashboard.logout': 'लॉग आउट',
+    'dashboard.map': 'प्रभाग नकाशा',
 
     // Reports
     'reports.allReports': 'सर्व अहवाल',

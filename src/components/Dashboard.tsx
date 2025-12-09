@@ -89,7 +89,8 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
     { id: 'electionMgt', label: t('dashboard.electionMgt'), icon: Vote },
     { id: 'query', label: t('dashboard.query'), icon: HelpCircle },
     { id: 'settings', label: t('dashboard.settings'), icon: Settings },
-    { id: 'about', label: t('dashboard.about'), icon: Info }
+    { id: 'about', label: t('dashboard.about'), icon: Info },
+    { id: 'map', label: t('dashboard.map'), icon: MapPin }
   ];
 
   const reportOptions = [

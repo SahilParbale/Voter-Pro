@@ -41,7 +41,8 @@ export type ViewType =
     | 'partyWorkerDetail'
     | 'favourallocation'
     | 'caste-favour-allocation'
-    | 'vote-completion-stats';
+    | 'vote-completion-stats'
+    | 'map';
 
 export interface NavigationState {
     view: ViewType;
