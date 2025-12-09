@@ -39,12 +39,7 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
     const [loading, setLoading] = useState(true);
     const [voters, setVoters] = useState<Voter[]>([]);
     const [filterStatus, setFilterStatus] = useState<string>('all');
-    const [acFilter, setAcFilter] = useState<string>('all');
     const [partFilter, setPartFilter] = useState<string>('all');
-
-    const uniqueACs = Array.from(new Set(voters.map(v => v.ac_no).filter(Boolean))).sort((a, b) => {
-        return parseInt(a as string) - parseInt(b as string);
-    });
 
     const uniqueParts = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort((a, b) => {
         return parseInt(a as string) - parseInt(b as string);
@@ -114,8 +109,8 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
         <div className="min-h-screen bg-background pb-20">
             {/* Header */}
             <div className="bg-primary text-white p-4 sticky top-0 z-10 shadow-md">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 w-full md:w-auto">
                         <Button
                             variant="ghost"
                             size="sm"
@@ -126,21 +121,10 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         </Button>
                         <h1 className="text-lg font-semibold">{t('specialVoters.title')}</h1>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Select value={acFilter} onValueChange={setAcFilter}>
-                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
-                                <SelectValue placeholder={t('placeholder.allACNumbers')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">{t('placeholder.allACNumbers')}</SelectItem>
-                                {uniqueACs.map(ac => (
-                                    <SelectItem key={ac} value={ac as string}>AC {ac}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                    <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-start md:justify-end">
 
                         <Select value={partFilter} onValueChange={setPartFilter}>
-                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
+                            <SelectTrigger className="w-full md:w-[140px] h-9 bg-white text-primary border-none">
                                 <SelectValue placeholder={t('placeholder.allParts')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -152,7 +136,7 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         </Select>
 
                         <Select value={filterStatus} onValueChange={setFilterStatus}>
-                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
+                            <SelectTrigger className="w-full md:w-[140px] h-9 bg-white text-primary border-none">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -190,7 +174,7 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                                 const { status } = getVotingStatus(voter);
                                 if (status !== filterStatus) return false;
                             }
-                            if (acFilter !== 'all' && voter.ac_no !== acFilter) return false;
+
                             if (partFilter !== 'all' && voter.part_no !== partFilter) return false;
                             return true;
                         });
