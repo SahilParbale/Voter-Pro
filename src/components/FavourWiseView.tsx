@@ -65,7 +65,7 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
           // Fallback: limited direct query
           const { data: fallbackData, error: fallbackError } = await supabase
             .from('voters')
-            .select('favor_status, part_no')
+            .select('party, part_no')
             .limit(5000);
 
           if (fallbackError) throw fallbackError;
@@ -73,15 +73,13 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
           // Process fallback data
           const favourGroups: { [key: string]: { favour: string; count: number } } = {};
           (fallbackData || []).forEach((voter: any) => {
-            const favour = (voter.favor_status || '').trim();
-            const favourKey = favour || 'Unknown';
+            const favour = (voter.party || '').trim();
+            const favourKey = favour || 'Others';
             const key = favourKey.toLowerCase();
-            if (key !== 'voted') {
-              if (!favourGroups[key]) {
-                favourGroups[key] = { favour: favourKey, count: 0 };
-              }
-              favourGroups[key].count++;
+            if (!favourGroups[key]) {
+              favourGroups[key] = { favour: favourKey, count: 0 };
             }
+            favourGroups[key].count++;
           });
 
           const sortedFavours = Object.values(favourGroups).sort((a, b) => b.count - a.count);
@@ -186,18 +184,18 @@ const FavourWiseView = ({ onBack, onFavourSelect }: FavourWiseViewProps) => {
         let query;
 
         if (favourData.favour === 'Others' || favourData.favour === 'Unknown') {
-          // For 'Others'/'Unknown', query for NULL or empty favor_status
+          // For 'Others'/'Unknown', query for NULL or empty party
           query = supabase
             .from('voters')
             .select('*')
-            .or('favor_status.is.null,favor_status.eq.""')
+            .or('party.is.null,party.eq.""')
             .range(page * pageSize, (page + 1) * pageSize - 1);
         } else {
-          // For specific favour, exact match
+          // For specific party, exact match
           query = supabase
             .from('voters')
             .select('*')
-            .eq('favor_status', favourData.favour)
+            .eq('party', favourData.favour)
             .range(page * pageSize, (page + 1) * pageSize - 1);
         }
 

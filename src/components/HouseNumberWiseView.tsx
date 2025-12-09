@@ -22,8 +22,14 @@ const HouseNumberWiseView = ({ onBack, onHouseNumberSelect }: HouseNumberWiseVie
   const [loading, setLoading] = useState(false);
   const [initialLoad, setInitialLoad] = useState(true);
   const [allVoters, setAllVoters] = useState<any[]>([]);
-  const [selectedAcNo, setSelectedAcNo] = useState('1');
+  const [selectedAcNo, setSelectedAcNo] = useState(() => {
+    return localStorage.getItem('house_number_view_ac_no') || '1';
+  });
   const [acNumbers, setAcNumbers] = useState<string[]>([]);
+
+  useEffect(() => {
+    localStorage.setItem('house_number_view_ac_no', selectedAcNo);
+  }, [selectedAcNo]);
 
   const extractAcNumbers = (voters: any[]) => {
     try {

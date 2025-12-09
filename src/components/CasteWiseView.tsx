@@ -273,11 +273,17 @@ const CasteWiseView = ({ onBack, onCasteSelect }: CasteWiseViewProps) => {
           ))
         ) : (
           filteredCastes.map((c, index) => {
-            // Translate known caste names
-            const casteName = c.caste.toLowerCase() === 'others' ? t('caste.others') :
-              c.caste.toLowerCase() === 'muslim' ? t('caste.muslim') :
-                c.caste.toLowerCase() === 'brahmin' ? t('caste.brahmin') :
-                  c.caste;
+            // Translate caste names dynamically
+            // Try to look up 'caste.name.lowerCaseCaste', if not found, it returns the key.
+            // We check if the result starts with 'caste.name.', if so, we fall back to the original caste name.
+            // Or simpler: just use the t() function's fallback behavior if we implemented it, 
+            // but here we know LanguageContext.t returns the key if missing.
+
+            const casteKey = `caste.name.${c.caste.toLowerCase()}`;
+            const translatedCaste = t(casteKey);
+
+            // If the translation returns the key itself (meaning missing), use the original caste name
+            const casteName = translatedCaste === casteKey ? c.caste : translatedCaste;
 
             return (
               <Card key={c.caste} className="card-elevated p-4 border-border cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handleCasteClick(c)}>

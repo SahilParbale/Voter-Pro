@@ -246,6 +246,7 @@ const translations = {
     'placeholder.searchProfession': 'Search by profession...',
     'placeholder.searchEducation': 'Search by education level...',
     'placeholder.allACNumbers': 'All AC Numbers',
+    'placeholder.allParts': 'All Parts',
     'placeholder.writeMessage': 'Write your message here...',
     'placeholder.selectFavourStatus': 'Select Favour Status for Selected',
     'placeholder.lastNameFirstName': 'Last Name First Name',
@@ -761,8 +762,9 @@ const translations = {
     'specialVoters.voting': 'Voting',
     'specialVoters.votingCompleted': 'Completed',
     'specialVoters.votingPending': 'Pending',
-    'specialVoters.successRemoved': 'Voter removed from special list',
+    'specialVoters.successRemoved': 'Voter removed from special list successfully.',
     'specialVoters.errorRemove': 'Failed to remove voter',
+    'specialVoters.noMatchingVoters': 'No voters found matching the criteria',
     'specialVoters.errorLoad': 'Failed to load special voters',
 
     // Party Workers
@@ -1081,6 +1083,7 @@ const translations = {
     'placeholder.searchProfession': 'व्यवसाय शोधा...',
     'placeholder.searchEducation': 'शिक्षण शोधा...',
     'placeholder.allACNumbers': 'सर्व AC नंबर',
+    'placeholder.allParts': 'सर्व भाग',
     'placeholder.writeMessage': 'तुमचा संदेश येथे लिहा...',
     'placeholder.selectFavourStatus': 'निवडलेल्यांसाठी पक्ष स्थिती निवडा',
     'placeholder.lastNameFirstName': 'आडनाव नाव',
@@ -1401,6 +1404,8 @@ const translations = {
     'caste.name.parsi': 'पारशी',
     'caste.name.mali': 'माळी',
     'caste.name.sc/st': 'अ.ज./अ.ज.जा.',
+    'caste.name.marwadi': 'मारवाड़ी',
+    'caste.name.gujarati': 'गुजराती',
 
     // Search Party Allocation
     'searchParty.saveParty': 'पक्ष जतन करा',
@@ -1597,6 +1602,7 @@ const translations = {
     'specialVoters.votingPending': 'प्रलंबित',
     'specialVoters.successRemoved': 'मतदार विशेष यादीतून काढला',
     'specialVoters.errorRemove': 'मतदार काढण्यात अयशस्वी',
+    'specialVoters.noMatchingVoters': 'निकषांशी जुळणारे कोणतेही मतदार सापडले नाहीत',
     'specialVoters.errorLoad': 'विशेष मतदार लोड करण्यात अयशस्वी',
 
     // Party Workers

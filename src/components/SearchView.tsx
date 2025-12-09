@@ -100,7 +100,7 @@ interface SearchViewProps {
   onFamilyChange?: (updatedVoters: any[]) => void;
   onDeleteMembers?: (voterIds: string[]) => void;
   onSpecialVoterAdd?: (voter: any) => void;
-  onAssignPartyWorker?: (voter: any) => void;
+  onAssignPartyWorker?: (voter: any | any[]) => void;
 }
 
 const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onAddMember, onFamilyChange, onDeleteMembers, onSpecialVoterAdd, onAssignPartyWorker }: SearchViewProps) => {
@@ -569,7 +569,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
 
     const { term, lastName, firstName, middleName, cardNo, boothNo, srNo, ageFrom, ageTo, gender, caste, society, nagar, favour, address } = activeSearch;
 
-    if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'assign-party-worker', 'special-voter-selection', 'voting-pending'].includes(searchType)) {
+    if (applyAdvancedSearch || ['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'favour', 'favour-voters', 'castallocation-voters', 'caste-voters', 'caste', 'society-voters', 'nagar-voters', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'assign-party-worker', 'special-voter-selection', 'voting-pending', 'add-family-member'].includes(searchType)) {
       if (term) {
         const st = term.toLowerCase();
         filtered = filtered.filter(voter =>
@@ -1295,10 +1295,27 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           </div>
         )}
 
+        {searchType === 'assign-party-worker' && (
+          <div className="flex gap-2 mb-4">
+            <Button
+              onClick={() => {
+                if (onAssignPartyWorker && selectedVoterIds.length > 0) {
+                  const selectedVotersData = fetchedVoters.filter(v => selectedVoterIds.includes(v.id));
+                  if (selectedVotersData.length > 0) onAssignPartyWorker(selectedVotersData);
+                }
+              }}
+              disabled={selectedVoterIds.length === 0}
+              className="w-full"
+            >
+              {t('action.assign')} ({selectedVoterIds.length})
+            </Button>
+          </div>
+        )}
+
         {/* Search Controls */}
         <div className="space-y-3">
           {/* Main Search Bar */}
-          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag', 'add-family-member'].includes(searchType)) && (
+          {(['name', 'alphabetical', 'booth-voters', 'address-voters', 'familyslip', 'voting-complete', 'education-voters', 'profession-voters', 'advanced-search', 'sendMessage', 'duplicate', 'mobile', 'housenumber-voters', 'lastname-voters', 'caste-voters', 'favourwise', 'favour-voters', 'nagar-voters', 'society-voters', 'dead', 'birthday', 'role', 'non-voters', 'survey', 'survey-completed', 'prabhag', 'add-family-member', 'assign-party-worker'].includes(searchType)) && (
             <div className="space-y-2">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-primary-foreground/60 z-10" />
@@ -1533,7 +1550,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               const handleCardClick = async (e: React.MouseEvent) => {
                 if (isEditMode && searchType === 'family-voters') {
                   handleVoterSelectionToggle(voter.id);
-                } else if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'voting-pending', 'add-family-member'].includes(searchType)) {
+                } else if (['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'voting-pending', 'add-family-member', 'assign-party-worker'].includes(searchType)) {
                   handleVoterSelectionToggle(voter.id);
                 } else if (onVoterSelect && voterData) {
                   // Fetch latest details on demand to avoid loading everything upfront
@@ -1579,7 +1596,7 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${isSelected ? 'bg-primary border-primary' : 'border-gray-300'}`}>
                               {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
                             </div>
-                          ) : ['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'add-family-member'].includes(searchType) ? (
+                          ) : ['familyslip', 'favour', 'name-wise-selection', 'sendMessage', 'add-family-member', 'assign-party-worker'].includes(searchType) ? (
                             <div className={`w-6 h-6 rounded-md flex items-center justify-center border-2 ${isSelected ? 'bg-primary border-primary' : 'border-gray-300'}`}>
                               {isSelected && <CheckCircle className="w-4 h-4 text-white" />}
                             </div>
@@ -1707,13 +1724,13 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
           </div>
         )}
 
-        {!loading && filteredVoters.length === 0 && (
+        {!loading && filteredVoters.length === 0 ? (
           <div className="text-center py-12">
             <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-foreground mb-2">{t('search.noResults')}</h3>
             <p className="text-muted-foreground">{t('search.adjustCriteria')}</p>
           </div>
-        )}
+        ) : propVoters ? null : null}
       </div>
 
       {/* QR Scanner Modal */}

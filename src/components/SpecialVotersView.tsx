@@ -6,6 +6,13 @@ import { ArrowLeft, Trash2, UserPlus, Phone, AlertCircle, CheckCircle, Clock } f
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 interface SpecialVotersViewProps {
     onBack: () => void;
@@ -23,6 +30,7 @@ interface Voter {
     mobile_number?: string;
     is_special: boolean;
     favor_status?: string;
+    ac_no?: string;
 }
 
 const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
@@ -30,6 +38,17 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [voters, setVoters] = useState<Voter[]>([]);
+    const [filterStatus, setFilterStatus] = useState<string>('all');
+    const [acFilter, setAcFilter] = useState<string>('all');
+    const [partFilter, setPartFilter] = useState<string>('all');
+
+    const uniqueACs = Array.from(new Set(voters.map(v => v.ac_no).filter(Boolean))).sort((a, b) => {
+        return parseInt(a as string) - parseInt(b as string);
+    });
+
+    const uniqueParts = Array.from(new Set(voters.map(v => v.part_no).filter(Boolean))).sort((a, b) => {
+        return parseInt(a as string) - parseInt(b as string);
+    });
 
     useEffect(() => {
         fetchSpecialVoters();
@@ -107,15 +126,51 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         </Button>
                         <h1 className="text-lg font-semibold">{t('specialVoters.title')}</h1>
                     </div>
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        className="bg-white text-primary hover:bg-gray-100 flex items-center gap-2"
-                        onClick={onAddVoter}
-                    >
-                        <UserPlus className="w-4 h-4" />
-                        {t('specialVoters.addVoter')}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                        <Select value={acFilter} onValueChange={setAcFilter}>
+                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
+                                <SelectValue placeholder={t('placeholder.allACNumbers')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('placeholder.allACNumbers')}</SelectItem>
+                                {uniqueACs.map(ac => (
+                                    <SelectItem key={ac} value={ac as string}>AC {ac}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        <Select value={partFilter} onValueChange={setPartFilter}>
+                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
+                                <SelectValue placeholder={t('placeholder.allParts')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('placeholder.allParts')}</SelectItem>
+                                {uniqueParts.map(part => (
+                                    <SelectItem key={part} value={part as string}>{t('specialVoters.part')} {part}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+
+                        <Select value={filterStatus} onValueChange={setFilterStatus}>
+                            <SelectTrigger className="w-[140px] h-9 bg-white text-primary border-none">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('placeholder.allStatus')}</SelectItem>
+                                <SelectItem value="pending">{t('specialVoters.votingPending')}</SelectItem>
+                                <SelectItem value="completed">{t('specialVoters.votingCompleted')}</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            className="bg-white text-primary hover:bg-gray-100 flex items-center gap-2"
+                            onClick={onAddVoter}
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            <span className="hidden sm:inline">{t('specialVoters.addVoter')}</span>
+                        </Button>
+                    </div>
                 </div>
             </div>
 
@@ -129,58 +184,79 @@ const SpecialVotersView = ({ onBack, onAddVoter }: SpecialVotersViewProps) => {
                         <p className="text-sm">{t('specialVoters.clickToAdd')}</p>
                     </div>
                 ) : (
-                    voters.map((voter) => (
-                        <Card key={voter.id} className="p-4 border-l-4 border-l-primary shadow-sm">
-                            <div className="flex justify-between items-start">
-                                <div className="flex-1">
-                                    <h3 className="font-bold text-lg text-gray-800">{voter.applicant_full_name}</h3>
-                                    <div className="flex flex-wrap gap-2 mt-2">
-                                        <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
-                                            {t('specialVoters.serial')}: {voter.slnoinpart}
-                                        </span>
-                                        <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
-                                            {t('specialVoters.part')}: {voter.part_no}
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-gray-600 mt-2">{voter.v_address}</p>
-                                    <div className="flex gap-3 text-xs text-gray-500 mt-1">
-                                        <span>{t('specialVoters.age')}: {voter.age}</span>
-                                        <span>•</span>
-                                        <span>{t('specialVoters.gender')}: {voter.gender}</span>
-                                        {voter.mobile_number && (
-                                            <>
-                                                <span>•</span>
-                                                <span className="flex items-center gap-1">
-                                                    <Phone className="w-3 h-3" />
-                                                    {voter.mobile_number}
-                                                </span>
-                                            </>
-                                        )}
-                                    </div>
-                                    <div className="mt-2 flex items-center gap-2">
-                                        {(() => {
-                                            const status = getVotingStatus(voter);
-                                            const StatusIcon = status.icon;
-                                            return (
-                                                <div className={`flex items-center gap-1 text-xs font-medium ${status.color}`}>
-                                                    <StatusIcon className="w-3 h-3" />
-                                                    {t('specialVoters.voting')}: {status.label}
-                                                </div>
-                                            );
-                                        })()}
-                                    </div>
+                    (() => {
+                        const filteredVoters = voters.filter(voter => {
+                            if (filterStatus !== 'all') {
+                                const { status } = getVotingStatus(voter);
+                                if (status !== filterStatus) return false;
+                            }
+                            if (acFilter !== 'all' && voter.ac_no !== acFilter) return false;
+                            if (partFilter !== 'all' && voter.part_no !== partFilter) return false;
+                            return true;
+                        });
+
+                        if (filteredVoters.length === 0) {
+                            return (
+                                <div className="flex flex-col items-center justify-center py-10 text-gray-500 gap-2">
+                                    <AlertCircle className="w-10 h-10 text-gray-300" />
+                                    <p>{t('specialVoters.noMatchingVoters')}</p>
                                 </div>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                                    onClick={() => handleRemoveVoter(voter.id)}
-                                >
-                                    <Trash2 className="w-5 h-5" />
-                                </Button>
-                            </div>
-                        </Card>
-                    ))
+                            );
+                        }
+
+                        return filteredVoters.map((voter) => (
+                            <Card key={voter.id} className="p-4 border-l-4 border-l-primary shadow-sm">
+                                <div className="flex justify-between items-start">
+                                    <div className="flex-1">
+                                        <h3 className="font-bold text-lg text-gray-800">{voter.applicant_full_name}</h3>
+                                        <div className="flex flex-wrap gap-2 mt-2">
+                                            <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
+                                                {t('specialVoters.serial')}: {voter.slnoinpart}
+                                            </span>
+                                            <span className="inline-block px-2 py-0.5 bg-gray-100 text-gray-700 text-xs rounded-full font-medium">
+                                                {t('specialVoters.part')}: {voter.part_no}
+                                            </span>
+                                        </div>
+                                        <p className="text-sm text-gray-600 mt-2">{voter.v_address}</p>
+                                        <div className="flex gap-3 text-xs text-gray-500 mt-1">
+                                            <span>{t('specialVoters.age')}: {voter.age}</span>
+                                            <span>•</span>
+                                            <span>{t('specialVoters.gender')}: {voter.gender}</span>
+                                            {voter.mobile_number && (
+                                                <>
+                                                    <span>•</span>
+                                                    <span className="flex items-center gap-1">
+                                                        <Phone className="w-3 h-3" />
+                                                        {voter.mobile_number}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </div>
+                                        <div className="mt-2 flex items-center gap-2">
+                                            {(() => {
+                                                const status = getVotingStatus(voter);
+                                                const StatusIcon = status.icon;
+                                                return (
+                                                    <div className={`flex items-center gap-1 text-xs font-medium ${status.color}`}>
+                                                        <StatusIcon className="w-3 h-3" />
+                                                        {t('specialVoters.voting')}: {status.label}
+                                                    </div>
+                                                );
+                                            })()}
+                                        </div>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                        onClick={() => handleRemoveVoter(voter.id)}
+                                    >
+                                        <Trash2 className="w-5 h-5" />
+                                    </Button>
+                                </div>
+                            </Card>
+                        ));
+                    })()
                 )}
             </div>
         </div >

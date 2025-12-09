@@ -437,17 +437,20 @@ const AppContent = () => {
             }}
             onAssignPartyWorker={async (voter) => {
               if (!selectedPartyWorker) return;
+              const voters = Array.isArray(voter) ? voter : [voter];
+              if (voters.length === 0) return;
+
               try {
                 const { error } = await supabase
                   .from('voters')
                   .update({ party_worker: selectedPartyWorker.name } as any)
-                  .eq('id', voter.id);
+                  .in('id', voters.map(v => v.id));
 
                 if (error) throw error;
 
                 toast({
                   title: "Success",
-                  description: `Voter assigned to ${selectedPartyWorker.name}`,
+                  description: `${voters.length} voter(s) assigned to ${selectedPartyWorker.name}`,
                 });
                 goBack(); // Go back to Party Worker Detail
               } catch (err) {
