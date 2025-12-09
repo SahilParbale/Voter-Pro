@@ -42,6 +42,8 @@ export default defineConfig(({ mode }) => ({
       'react-router-dom',
       '@clerk/clerk-react',
       '@supabase/supabase-js',
+      'react-leaflet',
+      'leaflet',
     ],
   },
 }));
