@@ -251,7 +251,11 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
               );
             }
           }
-          if (filters.lastName) query = query.or(`applicant_full_name.ilike.%${filters.lastName}%,applicant_full_name_l1.ilike.%${filters.lastName}%`);
+          if (filters.lastName) {
+            query = query.or(
+              `applicant_full_name.ilike.${filters.lastName}%,applicant_full_name.ilike.% ${filters.lastName}%,applicant_full_name_l1.ilike.${filters.lastName}%,applicant_full_name_l1.ilike.% ${filters.lastName}%`
+            );
+          }
           if (filters.firstName) {
             query = query.or(`applicant_full_name.ilike.${filters.firstName} %,applicant_full_name.ilike.${filters.firstName},applicant_full_name_l1.ilike.${filters.firstName} %,applicant_full_name_l1.ilike.${filters.firstName}`);
           }
@@ -587,9 +591,9 @@ const SearchView = ({ searchType, onBack, onVoterSelect, voters: propVoters, onA
       if (lastName) {
         const ln = lastName.toLowerCase();
         filtered = filtered.filter(voter =>
-          (voter.lastName || '').toLowerCase().includes(ln) ||
-          (voter.lastNameEn || '').toLowerCase().includes(ln) ||
-          (voter.lastNameMr || '').toLowerCase().includes(ln)
+          (voter.lastName || '').toLowerCase().startsWith(ln) ||
+          (voter.lastNameEn || '').toLowerCase().startsWith(ln) ||
+          (voter.lastNameMr || '').toLowerCase().startsWith(ln)
         );
       }
       if (firstName) {
