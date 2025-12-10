@@ -182,14 +182,14 @@ const WardMap = ({ onBack }: WardMapProps) => {
                     className="h-full w-full cursor-crosshair"
                 >
                     <LayersControl position="topright">
-                        <LayersControl.BaseLayer checked name="Street View">
+                        <LayersControl.BaseLayer name="Street View">
                             <TileLayer
                                 attribution='&copy; Google Maps'
                                 url="https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
                             />
                         </LayersControl.BaseLayer>
 
-                        <LayersControl.BaseLayer name="Satellite View">
+                        <LayersControl.BaseLayer checked name="Satellite View">
                             <TileLayer
                                 attribution='&copy; Google Maps'
                                 url="https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
