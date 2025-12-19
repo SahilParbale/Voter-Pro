@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Phone, CheckCircle2, AlertCircle, UserPlus } from 'lucide-react';
@@ -42,12 +42,61 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
     const [duplicateGroups, setDuplicateGroups] = useState<Record<string, Voter[]>>({});
     const [partyWorkers, setPartyWorkers] = useState<Record<string, string>>({});
 
+    // Lazy loading state
+    const [visibleCount, setVisibleCount] = useState(20);
+    const observerTarget = useRef(null);
+
     useEffect(() => {
         const init = async () => {
             await Promise.all([fetchDuplicateVoters(), fetchPartyWorkers()]);
         };
         init();
     }, []);
+
+    // Intersection Observer for lazy loading
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries[0].isIntersecting) {
+                    setVisibleCount(prev => prev + 20);
+                }
+            },
+            { threshold: 0.1 }
+        );
+
+        if (observerTarget.current) {
+            observer.observe(observerTarget.current);
+        }
+
+        return () => {
+            if (observerTarget.current) {
+                observer.unobserve(observerTarget.current);
+            }
+        };
+    }, [observerTarget.current]); // Depend on ref current change (though usually stable) or better, just run once and handle re-observation if needed but simple ref dependency is tricky in effect.
+    // Actually, safer to rely on the element existing. The element exists when data is loaded.
+    // Let's attach observer when duplicateGroups changes or just keep it active.
+
+    // Better effect dependency:
+    useEffect(() => {
+        const currentTarget = observerTarget.current;
+        if (!currentTarget) return;
+
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries[0].isIntersecting) {
+                    setVisibleCount(prev => prev + 20);
+                }
+            },
+            { threshold: 0.1 }
+        );
+
+        observer.observe(currentTarget);
+
+        return () => {
+            if (currentTarget) observer.unobserve(currentTarget);
+        };
+    }, [loading, duplicateGroups]); // Re-attach when data loads so ref is available
 
     const fetchPartyWorkers = async () => {
         const { data, error } = await (supabase.from('party_workers') as any).select('name, mobile');
@@ -199,6 +248,9 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
         }
     };
 
+    const allGroups = Object.entries(duplicateGroups);
+    const visibleGroups = allGroups.slice(0, visibleCount);
+
     return (
         <div className="min-h-screen bg-background pb-20">
             {/* Header */}
@@ -227,83 +279,91 @@ const DuplicateVotersView = ({ onBack, onViewVotingComplete }: DuplicateVotersVi
             <div className="p-4 space-y-6">
                 {loading ? (
                     <div className="text-center py-10">{t('duplicateVoters.loading')}</div>
-                ) : Object.keys(duplicateGroups).length === 0 ? (
+                ) : allGroups.length === 0 ? (
                     <div className="text-center py-10 text-gray-500">{t('duplicateVoters.noDuplicates')}</div>
                 ) : (
-                    Object.entries(duplicateGroups).map(([key, voters]) => (
-                        <Card key={key} className="p-4 border-l-4 border-l-primary shadow-sm">
-                            <div className="mb-3 pb-2 border-b">
-                                <h3 className="font-bold text-lg text-gray-800">{voters[0].applicant_full_name}</h3>
-                                <p className="text-sm text-gray-600">{t('voter.relation')} {voters[0].relation_full_name}</p>
-                            </div>
+                    <>
+                        {visibleGroups.map(([key, voters]) => (
+                            <Card key={key} className="p-4 border-l-4 border-l-primary shadow-sm">
+                                <div className="mb-3 pb-2 border-b">
+                                    <h3 className="font-bold text-lg text-gray-800">{voters[0].applicant_full_name}</h3>
+                                    <p className="text-sm text-gray-600">{t('voter.relation')} {voters[0].relation_full_name}</p>
+                                </div>
 
-                            <div className="space-y-3">
-                                {voters.map((voter) => (
-                                    <div key={voter.id} className={`p - 3 rounded - lg border ${voter.has_voted ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'} `}>
-                                        <div className="flex justify-between items-start mb-2">
-                                            <div className="flex-1">
-                                                <span className="inline-block px-2 py-0.5 bg-gray-200 text-gray-700 text-xs rounded-full font-medium mb-1">
-                                                    {t('duplicateVoters.serial')}: {voter.slnoinpart}
-                                                </span>
-                                                <p className="text-sm text-gray-700">{voter.v_address}</p>
-                                                <div className="flex gap-2 text-xs text-gray-500 mt-1">
-                                                    <span>{t('duplicateVoters.age')}: {voter.age}</span>
-                                                    <span>•</span>
-                                                    <span>{t('duplicateVoters.gender')}: {voter.gender}</span>
-                                                </div>
+                                <div className="space-y-3">
+                                    {voters.map((voter) => (
+                                        <div key={voter.id} className={`p-3 rounded-lg border ${voter.has_voted ? 'bg-green-50 border-green-200' : 'bg-gray-50 border-gray-200'}`}>
+                                            <div className="flex justify-between items-start mb-2">
+                                                <div className="flex-1">
+                                                    <span className="inline-block px-2 py-0.5 bg-gray-200 text-gray-700 text-xs rounded-full font-medium mb-1">
+                                                        {t('duplicateVoters.serial')}: {voter.slnoinpart}
+                                                    </span>
+                                                    <p className="text-sm text-gray-700">{voter.v_address}</p>
+                                                    <div className="flex gap-2 text-xs text-gray-500 mt-1">
+                                                        <span>{t('duplicateVoters.age')}: {voter.age}</span>
+                                                        <span>•</span>
+                                                        <span>{t('duplicateVoters.gender')}: {voter.gender}</span>
+                                                    </div>
 
-                                                {/* Party Worker Assignment */}
-                                                <div className="mt-2">
-                                                    {(voter.party_worker_mobile || (voter.party_worker && partyWorkers[voter.party_worker])) ? (
-                                                        <div className="flex items-center gap-1 text-xs text-blue-600">
-                                                            <Phone className="w-3 h-3" />
-                                                            <span>{t('duplicateVoters.worker')}: {voter.party_worker} ({voter.party_worker_mobile || partyWorkers[voter.party_worker!]})</span>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="text-xs text-red-500 flex items-center gap-1">
-                                                                <AlertCircle className="w-3 h-3" />
-                                                                {t('duplicateVoters.noWorker')}
-                                                            </span>
-                                                            <Select onValueChange={(value) => handleAssignWorker(voter.id, value, key)}>
-                                                                <SelectTrigger className="h-7 text-xs w-[140px]">
-                                                                    <SelectValue placeholder={t('duplicateVoters.assignWorker')} />
-                                                                </SelectTrigger>
-                                                                <SelectContent>
-                                                                    {Object.keys(partyWorkers).map(name => (
-                                                                        <SelectItem key={name} value={name}>{name}</SelectItem>
-                                                                    ))}
-                                                                </SelectContent>
-                                                            </Select>
-                                                        </div>
-                                                    )}
+                                                    {/* Party Worker Assignment */}
+                                                    <div className="mt-2">
+                                                        {(voter.party_worker_mobile || (voter.party_worker && partyWorkers[voter.party_worker])) ? (
+                                                            <div className="flex items-center gap-1 text-xs text-blue-600">
+                                                                <Phone className="w-3 h-3" />
+                                                                <span>{t('duplicateVoters.worker')}: {voter.party_worker} ({voter.party_worker_mobile || partyWorkers[voter.party_worker!]})</span>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex items-center gap-2 mt-1">
+                                                                <span className="text-xs text-red-500 flex items-center gap-1">
+                                                                    <AlertCircle className="w-3 h-3" />
+                                                                    {t('duplicateVoters.noWorker')}
+                                                                </span>
+                                                                <Select onValueChange={(value) => handleAssignWorker(voter.id, value, key)}>
+                                                                    <SelectTrigger className="h-7 text-xs w-[140px]">
+                                                                        <SelectValue placeholder={t('duplicateVoters.assignWorker')} />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        {Object.keys(partyWorkers).map(name => (
+                                                                            <SelectItem key={name} value={name}>{name}</SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                 </div>
+                                                {voter.has_voted ? (
+                                                    <div className="flex items-center text-green-600 gap-1 ml-2">
+                                                        <CheckCircle2 className="w-5 h-5" />
+                                                        <span className="text-xs font-bold">{t('duplicateVoters.voted')}</span>
+                                                    </div>
+                                                ) : (
+                                                    <Button
+                                                        size="sm"
+                                                        className="bg-primary hover:bg-primary-dark text-white h-8 ml-2"
+                                                        onClick={() => handleMarkVoted(voter, key)}
+                                                    >
+                                                        {t('duplicateVoters.markVoted')}
+                                                    </Button>
+                                                )}
                                             </div>
-                                            {voter.has_voted ? (
-                                                <div className="flex items-center text-green-600 gap-1 ml-2">
-                                                    <CheckCircle2 className="w-5 h-5" />
-                                                    <span className="text-xs font-bold">{t('duplicateVoters.voted')}</span>
-                                                </div>
-                                            ) : (
-                                                <Button
-                                                    size="sm"
-                                                    className="bg-primary hover:bg-primary-dark text-white h-8 ml-2"
-                                                    onClick={() => handleMarkVoted(voter, key)}
-                                                >
-                                                    {t('duplicateVoters.markVoted')}
-                                                </Button>
-                                            )}
                                         </div>
-                                    </div>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
 
-                            <div className="mt-3 bg-yellow-50 p-2 rounded text-xs text-yellow-800 flex items-start gap-2">
-                                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                                <p>{t('duplicateVoters.warningMessage')}</p>
+                                <div className="mt-3 bg-yellow-50 p-2 rounded text-xs text-yellow-800 flex items-start gap-2">
+                                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                    <p>{t('duplicateVoters.warningMessage')}</p>
+                                </div>
+                            </Card>
+                        ))}
+                        {/* Sentinel for infinite scrolling */}
+                        {visibleCount < allGroups.length && (
+                            <div ref={observerTarget} className="h-10 flex items-center justify-center p-4">
+                                <span className="text-sm text-gray-500">{t('common.loading')}...</span>
                             </div>
-                        </Card>
-                    ))
+                        )}
+                    </>
                 )}
             </div>
         </div>
