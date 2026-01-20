@@ -13,35 +13,32 @@ export type ViewType =
     | 'settings'
     | 'query'
     | 'about'
-    | 'electionMgt'
-    | 'boothMgt'
+
     | 'surveyForm'
-    | 'boothwise'
     | 'addresswise'
     | 'lastnamewise'
-    | 'partyworker'
-    | 'castallocation'
-    | 'educationallocation'
-    | 'professionallocation'
+
+
+
+
     | 'castewise'
-    | 'favourwise'
+
     | 'societywise'
     | 'nagarwise'
     | 'housenumberwise'
     | 'educationwise'
     | 'professionwise'
-    | 'sendMessage'
-    | 'prabhagProblems'
+
+
     | 'familywise'
     | 'familyVotingList'
     | 'familySlip'
     | 'familymemberslip'
     | 'specialVotersList'
-    | 'partyWorkerList'
-    | 'partyWorkerDetail'
-    | 'favourallocation'
-    | 'caste-favour-allocation'
-    | 'vote-completion-stats'
+
+
+
+
     | 'map';
 
 export interface NavigationState {

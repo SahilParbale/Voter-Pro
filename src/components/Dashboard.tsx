@@ -28,7 +28,6 @@ interface DashboardProps {
 }
 
 const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardProps) => {
-  const [showSettings, setShowSettings] = useState(false);
   const [showReportOptions, setShowReportOptions] = useState(false);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const { language, setLanguage, t } = useLanguage();
@@ -82,13 +81,13 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
 
   const mainOptions = [
     { id: 'report', label: t('dashboard.report'), icon: FileSpreadsheet },
+    { id: 'search-voter', label: 'Search Voter', icon: Search },
     { id: 'userMgt', label: t('dashboard.userMgt'), icon: UserCheck },
     { id: 'statistics', label: t('dashboard.statistics'), icon: BarChart },
-    { id: 'boothMgt', label: t('dashboard.boothMgt'), icon: Building },
+
     { id: 'survey', label: t('dashboard.survey'), icon: List },
-    { id: 'electionMgt', label: t('dashboard.electionMgt'), icon: Vote },
+
     { id: 'query', label: t('dashboard.query'), icon: HelpCircle },
-    { id: 'settings', label: t('dashboard.settings'), icon: Settings },
     { id: 'about', label: t('dashboard.about'), icon: Info },
     { id: 'map', label: t('dashboard.map'), icon: MapPin }
   ];
@@ -96,7 +95,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
   const reportOptions = [
     { id: 'name', label: t('search.nameWise'), icon: Users, color: 'bg-primary' },
     { id: 'alphabetical', label: t('search.alphabetical'), icon: Search, color: 'bg-accent' },
-    { id: 'booth', label: t('search.boothWise'), icon: MapPin, color: 'bg-success' },
+
     { id: 'age', label: t('search.ageWise'), icon: Hash, color: 'bg-warning' },
     { id: 'address', label: t('search.addressWise'), icon: Home, color: 'bg-primary' },
     { id: 'lastname', label: t('search.lastNameWise'), icon: Users, color: 'bg-accent' },
@@ -136,13 +135,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                   <SelectItem value="mr">{t('language.marathi')}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button
-                variant="glass"
-                size="icon-sm"
-                onClick={() => setShowSettings(!showSettings)}
-              >
-                <Settings className="w-4 h-4" />
-              </Button>
+
               <Button
                 variant="glass"
                 size="icon-sm"
@@ -154,49 +147,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
           </div>
         </div>
 
-        {/* Quick Actions Drawer */}
-        {showSettings && (
-          <div className="bg-white/10 backdrop-blur-md border-t border-white/20 p-4 animate-slide-in-down">
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={() => onSearchSelect('import')}
-                className="justify-start"
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                {t('action.importData')}
-              </Button>
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={() => onSearchSelect('export')}
-                className="justify-start"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                {t('action.exportData')}
-              </Button>
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={() => onSearchSelect('about')}
-                className="justify-start"
-              >
-                <Info className="w-4 h-4 mr-2" />
-                {t('action.about')}
-              </Button>
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={onLogout}
-                className="justify-start"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                {t('action.logout')}
-              </Button>
-            </div>
-          </div>
-        )}
+
       </div>
 
       {/* Auto-Scrolling Banner Section */}
@@ -268,6 +219,8 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
             <div className="mb-4 animate-fade-in">
               <h2 className="text-2xl font-black text-foreground mb-2">{t('dashboard.mainDashboard')}</h2>
               <p className="text-base font-semibold text-muted-foreground">{t('dashboard.selectOption')}</p>
+              
+
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -280,6 +233,8 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                     onClick={() => {
                       if (option.id === 'report') {
                         onViewSelect('reports');
+                      } else if (option.id === 'search-voter') {
+                        onSearchSelect('name');
                       } else {
                         onViewSelect(option.id);
                       }
@@ -299,8 +254,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                           <img src="/Setting logo.jpeg" alt="Settings" className="shadow-lg" />
                         ) : option.id === 'about' ? (
                           <img src="/about us logo .png" alt="About Us" className="shadow-lg" />
-                        ) : option.id === 'boothMgt' ? (
-                          <img src="/booth mgt.jpeg" alt="Booth Management" className="shadow-lg" />
                         ) : option.id === 'survey' ? (
                           <img src="/survey logo .png" alt="Survey" className="shadow-lg" />
                         ) : option.id === 'query' ? (

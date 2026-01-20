@@ -27,13 +27,12 @@ const SurveyView = lazy(() => import("@/components/SurveyView"));
 const SettingsView = lazy(() => import("@/components/SettingsView"));
 const QueryView = lazy(() => import("@/components/QueryView"));
 const AboutView = lazy(() => import("@/components/AboutView"));
-const BoothWiseView = lazy(() => import("@/components/BoothWiseView"));
 const AddressWiseView = lazy(() => import("@/components/AddressWiseView"));
 const HouseNumberWiseView = lazy(() => import("@/components/HouseNumberWiseView"));
 const LastNameWiseView = lazy(() => import("@/components/LastNameWiseView"));
-const PartyWorkerView = lazy(() => import("@/components/PartyWorkerView"));
+
 const CasteWiseView = lazy(() => import("@/components/CasteWiseView"));
-const FavourWiseView = lazy(() => import("@/components/FavourWiseView"));
+
 const SocietyWiseView = lazy(() => import("@/components/SocietyWiseView"));
 const NagarWiseView = lazy(() => import("@/components/NagarWiseView"));
 const EducationWiseView = lazy(() => import("@/components/EducationWiseView"));
@@ -42,26 +41,11 @@ const FamilyWiseView = lazy(() => import("@/components/FamilyWiseView"));
 const FamilySlipView = lazy(() => import("@/components/FamilySlipView"));
 const FamilyVotingListView = lazy(() => import("@/components/FamilyVotingListView"));
 const FamilyMemberSlipView = lazy(() => import("@/components/FamilyMemberSlipView"));
-const BoothManagementView = lazy(() => import("@/components/BoothManagementView"));
 const DuplicateVotersView = lazy(() => import("@/components/DuplicateVotersView"));
 const SpecialVotersView = lazy(() => import("@/components/SpecialVotersView"));
-const PartyWorkerListView = lazy(() => import("@/components/PartyWorkerListView"));
-const PartyWorkerDetailView = lazy(() => import("@/components/PartyWorkerDetailView"));
-const CasteAllocationView = lazy(() => import('./components/CasteAllocationView'));
-const FavourAllocationView = lazy(() => import('./components/FavourAllocationView'));
-const CasteFavourAllocationView = lazy(() => import('./components/CasteFavourAllocationView'));
-const VoteCompletionStatsView = lazy(() => import('./components/VoteCompletionStatsView'));
-
-// ... (inside App component)
-
-// ... (inside AppContent)
 
 
-const EducationAllocationView = lazy(() => import('./components/EducationAllocationView'));
-const ProfessionAllocationView = lazy(() => import('./components/ProfessionAllocationView'));
-const ElectionManagementView = lazy(() => import('./components/ElectionManagementView'));
-const SendMessageView = lazy(() => import('./components/SendMessageView'));
-const PrabhagProblemsView = lazy(() => import('./components/PrabhagProblemsView'));
+
 const AddFamilyMemberModal = lazy(() => import('./components/AddFamilyMemberModal').then(module => ({ default: module.AddFamilyMemberModal })));
 const WardMap = lazy(() => import('./components/WardMap'));
 
@@ -94,7 +78,7 @@ const AppContent = () => {
 
   const [selectedSearch, setSelectedSearch] = useState<string>('');
   const [selectedVotersForSurvey, setSelectedVotersForSurvey] = useState<any[]>([]);
-  const [selectedPartyWorker, setSelectedPartyWorker] = useState<any>(null);
+
   const [contextualVoters, setContextualVoters] = useState<any[] | null>(null);
   const [isAddMemberMode, setIsAddMemberMode] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -210,10 +194,6 @@ const AppContent = () => {
       navigate('housenumberwise');
       return;
     }
-    if (searchType === 'booth') {
-      navigate('boothwise');
-      return;
-    }
     if (searchType === 'caste') {
       navigate('castewise');
       return;
@@ -222,10 +202,7 @@ const AppContent = () => {
       navigate('nagarwise');
       return;
     }
-    if (searchType === 'favourwise') {
-      navigate('favourwise');
-      return;
-    }
+
     if (searchType === 'society') {
       navigate('societywise');
       return;
@@ -263,76 +240,33 @@ const AppContent = () => {
       navigate('search');
       return;
     }
-    if (searchType === 'party-worker-list') {
-      navigate('partyWorkerList');
-      return;
-    }
-    if (searchType === 'assign-party-worker') {
-      setSelectedSearch(searchType);
-      navigate('search');
-      return;
-    }
+
+
 
     if (searchType === 'familymemberslip') {
       navigate('familymemberslip');
       return;
     }
-    if (searchType === 'partyworker') {
-      navigate('partyworker');
-      return;
-    }
+
     if (searchType === 'userMgt') {
       navigate('userMgt');
       return;
     }
-    if (searchType === 'castallocation') {
-      navigate('castallocation');
-      return;
-    }
-    if (searchType === 'educationallocation') {
-      navigate('educationallocation');
-      return;
-    }
-    if (searchType === 'professionallocation') {
-      navigate('professionallocation');
-      return;
-    }
-    if (searchType === 'sendMessage') {
-      navigate('search');
-      setSelectedSearch(searchType);
-      return;
-    }
-    if (searchType === 'prabhagProblems') {
-      navigate('prabhagProblems');
-      return;
-    }
+
+
+
+
+
     if (searchType === 'advanced-search') {
       setSelectedSearch(searchType);
       navigate('search');
       return;
     }
-    if (searchType === 'favour') {
-      navigate('search');
-      setSelectedSearch(searchType);
-      return;
-    }
-    if (searchType === 'favourallocation') {
-      navigate('favourallocation');
-      return;
-    }
-    if (searchType === 'caste-favour') {
-      navigate('caste-favour-allocation');
-      return;
-    }
-    if (searchType === 'search-favour') {
-      setSelectedSearch('favour');
-      navigate('search');
-      return;
-    }
-    if (searchType === 'vote-completion-stats') {
-      navigate('vote-completion-stats');
-      return;
-    }
+
+
+
+
+
     if (searchType === 'name-wise-selection') {
       navigate('search');
       setSelectedSearch(searchType);
@@ -375,14 +309,16 @@ const AppContent = () => {
     <>
       {showSplash && <SplashScreen />}
       <Suspense fallback={<LoadingFallback />}>
-        {currentView === 'dashboard' && user && (
-          <Dashboard
-            user={{ name: user.name || 'Admin', mobile: user.mobile_number || '' }}
-            onSearchSelect={handleSearchSelect}
-            onViewSelect={handleViewSelect}
-            onLogout={handleLogout}
-          />
-        )}
+        {/* Main Content Area */}
+        <div className="pb-20">
+          {currentView === 'dashboard' && user && (
+            <Dashboard
+              user={{ name: user.name || 'Admin', mobile: user.mobile_number || '' }}
+              onSearchSelect={handleSearchSelect}
+              onViewSelect={handleViewSelect}
+              onLogout={handleLogout}
+            />
+          )}
 
         {currentView === 'reports' && (
           <ReportsView
@@ -440,49 +376,14 @@ const AppContent = () => {
                 });
               }
             }}
-            onAssignPartyWorker={async (voter) => {
-              if (!selectedPartyWorker) return;
-              const voters = Array.isArray(voter) ? voter : [voter];
-              if (voters.length === 0) return;
 
-              try {
-                const { error } = await supabase
-                  .from('voters')
-                  .update({ party_worker: selectedPartyWorker.name } as any)
-                  .in('id', voters.map(v => v.id));
-
-                if (error) throw error;
-
-                toast({
-                  title: "Success",
-                  description: `${voters.length} voter(s) assigned to ${selectedPartyWorker.name}`,
-                });
-                goBack(); // Go back to Party Worker Detail
-              } catch (err) {
-                console.error('Error assigning voter:', err);
-                toast({
-                  title: "Error",
-                  description: "Failed to assign voter",
-                  variant: "destructive"
-                });
-              }
-            }}
             onAddMember={() => setIsAddMemberMode(true)}
             onFamilyChange={(updatedVoters) => setContextualVoters(updatedVoters)}
             onDeleteMembers={handleDeleteMembersFromFamily}
           />
         )}
 
-        {currentView === 'boothwise' && (
-          <BoothWiseView
-            onBack={handleBackToReports}
-            onBoothSelect={(_boothId, voters) => {
-              setContextualVoters(voters);
-              setSelectedSearch('booth-voters');
-              navigate('search');
-            }}
-          />
-        )}
+
 
         {currentView === 'addresswise' && (
           <AddressWiseView
@@ -529,16 +430,7 @@ const AppContent = () => {
           />
         )}
 
-        {currentView === 'favourwise' && (
-          <FavourWiseView
-            onBack={handleBackToReports}
-            onFavourSelect={(_favour, voters) => {
-              setContextualVoters(voters);
-              setSelectedSearch('favour-voters');
-              navigate('search');
-            }}
-          />
-        )}
+
 
         {currentView === 'societywise' && (
           <SocietyWiseView
@@ -620,30 +512,9 @@ const AppContent = () => {
         )}
 
 
-        {currentView === 'castallocation' && (
-          <CasteAllocationView
-            onBack={handleBackToDashboard}
-          />
-        )}
 
-        {currentView === 'educationallocation' && (
-          <EducationAllocationView
-            onBack={handleBackToDashboard}
-          />
-        )}
 
-        {currentView === 'professionallocation' && (
-          <ProfessionAllocationView
-            onBack={handleBackToDashboard}
-          />
-        )}
 
-        {currentView === 'boothMgt' && (
-          <BoothManagementView
-            onBack={handleBackToDashboard}
-            onSelect={handleSearchSelect}
-          />
-        )}
 
         {currentView === 'duplicateVotersList' && (
           <DuplicateVotersView
@@ -665,65 +536,17 @@ const AppContent = () => {
           />
         )}
 
-        {currentView === 'partyWorkerList' && (
-          <PartyWorkerListView
-            onBack={() => goBack()}
-            onSelectWorker={(worker) => {
-              setSelectedPartyWorker(worker);
-              navigate('partyWorkerDetail');
-            }}
-          />
-        )}
 
-        {currentView === 'partyWorkerDetail' && selectedPartyWorker && (
-          <PartyWorkerDetailView
-            worker={selectedPartyWorker}
-            onBack={() => goBack()}
-            onAddVoter={() => {
-              setSelectedSearch('assign-party-worker');
-              navigate('search');
-            }}
-          />
-        )}
 
-        {currentView === 'electionMgt' && (
-          <ElectionManagementView
-            onBack={handleBackToDashboard}
-            onSelect={handleSearchSelect}
-          />
-        )}
 
-        {currentView === 'favourallocation' && (
-          <FavourAllocationView
-            onBack={() => goBack()}
-            onSelect={(option) => handleSearchSelect(option)}
-          />
-        )}
 
-        {currentView === 'caste-favour-allocation' && (
-          <CasteFavourAllocationView
-            onBack={() => goBack()}
-          />
-        )}
 
-        {currentView === 'prabhagProblems' && (
-          <PrabhagProblemsView
-            onBack={handleBackToDashboard}
-          />
-        )}
 
-        {currentView === 'vote-completion-stats' && (
-          <VoteCompletionStatsView
-            onBack={() => goBack()}
-            onSelect={(route) => handleSearchSelect(route)}
-          />
-        )}
 
-        {currentView === 'partyworker' && (
-          <PartyWorkerView
-            onBack={handleBackToReports}
-          />
-        )}
+
+
+
+
 
         {currentView === 'userDetail' && selectedVotersForSurvey.length > 0 && (
           <UserDetailView
@@ -799,6 +622,42 @@ const AppContent = () => {
           onClose={() => setIsAddMemberMode(false)}
           onAddMembers={handleAddMembersToFamily}
         />
+        </div>
+        
+        {/* Bottom Navigation Bar */}
+        <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50">
+          <div className="flex justify-around items-center p-2 bg-white/90 backdrop-blur-md">
+            {[
+              { id: 'dashboard', icon: '/brand logo.png', label: 'Home' },
+              { id: 'reports', icon: '/report.png', label: 'Reports' },
+              { id: 'statistics', icon: '/Statistic logo.png', label: 'Stats' },
+              { id: 'userMgt', icon: '/user%20mgt%20logo.png', label: 'Users' },
+              { id: 'settings', icon: '/Setting logo.jpeg', label: 'Settings' }
+            ].map((item) => {
+              const isActive = currentView === item.id;
+              
+              return (
+                <button
+                  key={item.id}
+                  className={`flex flex-col items-center justify-center h-14 w-16 rounded-xl ${
+                    isActive 
+                      ? 'bg-primary text-white' 
+                      : 'text-muted-foreground hover:bg-secondary'
+                  }`}
+                  onClick={() => navigate(item.id as ViewType)}
+                >
+                  <img 
+                    src={item.icon} 
+                    alt={item.label}
+                    className="w-6 h-6 mb-1 object-contain"
+                    style={{ filter: item.id === 'dashboard' && isActive ? 'brightness(0) invert(1)' : 'none' }}
+                  />
+                  <span className="text-xs font-medium">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </Suspense>
     </>
   );

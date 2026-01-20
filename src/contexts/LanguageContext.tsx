@@ -22,7 +22,8 @@ const translations = {
     'dashboard.report': 'Report',
     'dashboard.userMgt': 'User Management',
     'dashboard.stats': 'Statistics',
-    'dashboard.boothMgt': 'Booth Management',
+    'dashboard.statistics': 'Dashboard Statistics',
+
     'dashboard.votingCompleteList': 'Voting Complete List',
     'dashboard.pendingVotingList': 'Pending Voting List',
     'dashboard.familyMemberVotingList': 'Family Member Voting List',
@@ -31,16 +32,16 @@ const translations = {
     'dashboard.partyWorkerVotersList': 'Party Worker Voters List',
     'dashboard.voteCompletionStats': 'Vote Completion Statistics',
     'dashboard.survey': 'Survey',
-    'dashboard.settings': 'Setting',
+    'dashboard.settings': 'Settings',
     'dashboard.sync': 'Sync',
-    'dashboard.educationAllocation': 'Education Allocation',
-    'dashboard.professionAllocation': 'Profession Allocation',
-    'dashboard.favourAllocation': 'Favour wise Allocation',
-    'dashboard.sendMessage': 'Send Message to Voters',
-    'dashboard.createPoster': 'Create Poster',
-    'dashboard.prabhagProblems': 'Prabhag Problems',
+
+
+
+
+
+
     'dashboard.about': 'About Us',
-    'dashboard.electionMgt': 'Election Management',
+
     'dashboard.query': 'Query',
     'dashboard.logout': 'Logout',
     'dashboard.map': 'Ward Map',
@@ -71,13 +72,13 @@ const translations = {
     'reports.profession': 'Profession',
     'reports.prabhag': 'Prabhag',
     'reports.familyslip': 'Namewise Slip',
-    'reports.castallocation': 'Caste Allocation',
+
     'reports.housenumber': 'House Number Wise',
-    'reports.favourwise': 'Favour Wise',
+
     'reports.family': 'Family Members',
     'reports.familymemberslip': 'Family Member Slip',
-    'reports.educationallocation': 'Education Allocation',
-    'reports.professionallocation': 'Profession Allocation',
+
+
     'reports.partyworkermanagement': 'Party Worker Management',
     'reports.prabhagproblems': 'Prabhag Problems',
 
@@ -85,7 +86,7 @@ const translations = {
     'main.report': 'Report',
     'main.userMgt': 'User Mgt',
     'main.statistics': 'Statistics',
-    'main.boothMgt': 'Booth Mgt',
+
     'main.survey': 'Survey',
     'main.setting': 'Setting',
     'main.election': 'Election Management',
@@ -96,7 +97,7 @@ const translations = {
     // Search Options
     'search.nameWise': 'Name wise',
     'search.alphabetical': 'Alphabetical',
-    'search.boothWise': 'Booth wise',
+
     'search.ageWise': 'Age wise',
     'search.addressWise': 'Address wise',
     'search.lastNameWise': 'Last Name wise',
@@ -534,7 +535,6 @@ const translations = {
     'favourStatus.voted': 'Voted',
 
     // Political Parties
-    'party.bjp': 'BJP',
     'party.congress': 'Congress',
     'party.ncp_sp': 'Rashtravadi Congress (SP)',
     'party.ncp_ap': 'Rashtravadi Congress (AP)',
@@ -585,7 +585,7 @@ const translations = {
     'search.votingPending': 'Voting Pending',
     'search.votedVoters': 'Voted Voters',
     'search.familyMembers': 'Family Members',
-    'search.boothVoters': 'Booth Voters',
+
     'search.addressVoters': 'Address Voters',
     'search.houseNumberVoters': 'House Number Voters',
     'search.lastNameVoters': 'Last Name Voters',
@@ -858,8 +858,8 @@ const translations = {
     'dashboard.backToMain': '← मुख्य वर परत',
     'dashboard.report': 'यादी',
     'dashboard.userMgt': 'वापरकर्ता व्यवस्थापन',
-    'dashboard.statistics': 'आकडेवारी',
-    'dashboard.boothMgt': 'बूथ व्यवस्थापन',
+    'dashboard.statistics': 'डॅशबोर्ड आकडेवारी',
+
     'dashboard.votingCompleteList': 'मतदान पूर्ण यादी',
     'dashboard.pendingVotingList': 'प्रलंबित मतदान यादी',
     'dashboard.familyMemberVotingList': 'कुटुंब सदस्य मतदान यादी',
@@ -870,14 +870,14 @@ const translations = {
     'dashboard.survey': 'सर्वेक्षण',
     'dashboard.settings': 'सेटिंग्ज',
     'dashboard.sync': 'सिंक',
-    'dashboard.educationAllocation': 'शिक्षण वाटप',
-    'dashboard.professionAllocation': 'व्यवसाय वाटप',
-    'dashboard.favourAllocation': 'पक्ष वाटप',
-    'dashboard.sendMessage': 'मतदारांना संदेश पाठवा',
-    'dashboard.createPoster': 'पोस्टर तयार करा',
-    'dashboard.prabhagProblems': 'प्रभाग समस्या',
+
+
+
+
+
+
     'dashboard.about': 'आमच्याबद्दल',
-    'dashboard.electionMgt': 'निवडणूक व्यवस्थापन',
+
     'dashboard.query': 'क्वेरी ',
     'dashboard.logout': 'लॉग आउट',
     'dashboard.map': 'प्रभाग नकाशा',
@@ -908,13 +908,13 @@ const translations = {
     'reports.profession': 'व्यवसाय',
     'reports.prabhag': 'प्रभाग',
     'reports.familyslip': 'नावानुसार स्लिप',
-    'reports.castallocation': 'जात वाटप',
+
     'reports.housenumber': 'घर क्र. नुसार',
-    'reports.favourwise': 'पार्टी नुसार',
+
     'reports.family': 'कुटूंबातील सदस्य',
     'reports.familymemberslip': 'कौटुंबिक स्लिप',
-    'reports.educationallocation': 'शिक्षण वाटप',
-    'reports.professionallocation': 'व्यवसाय वाटप',
+
+
     'reports.partyworkermanagement': 'पक्षीय कार्यकर्ता व्यवस्थापन',
     'reports.prabhagproblems': 'प्रभाग समस्या',
 
@@ -922,7 +922,7 @@ const translations = {
     'main.report': 'अहवाल',
     'main.userMgt': 'कार्यकर्ता नियोजन',
     'main.statistics': 'आकडेवारी',
-    'main.boothMgt': 'बूथ नियोजन',
+
     'main.survey': 'सर्वे',
     'main.setting': 'सेटिंग',
     'main.election': 'निवडणूक व्यवस्थापन',
@@ -933,7 +933,7 @@ const translations = {
     // Search Options
     'search.nameWise': 'नावानुसार',
     'search.alphabetical': 'वर्णमालेनुसार',
-    'search.boothWise': 'बूथनुसार',
+
     'search.ageWise': 'वयानुसार',
     'search.addressWise': 'पत्त्यानुसार',
     'search.lastNameWise': 'आडनावानुसार',
@@ -1371,7 +1371,6 @@ const translations = {
     'favourStatus.voted': 'मतदान केले',
 
     // Political Parties
-    'party.bjp': 'भाजपा',
     'party.congress': 'काँग्रेस',
     'party.ncp_sp': 'राष्ट्रवादी काँग्रेस (एसपी)',
     'party.ncp_ap': 'राष्ट्रवादी काँग्रेस (एपी)',
@@ -1424,7 +1423,7 @@ const translations = {
     'search.votingPending': 'मतदान बाकी',
     'search.votedVoters': 'मतदान केलेले मतदार',
     'search.familyMembers': 'कुटुंब सदस्य',
-    'search.boothVoters': 'बूथ मतदार',
+
     'search.addressVoters': 'पत्ता मतदार',
     'search.houseNumberVoters': 'घर क्रमांक मतदार',
     'search.lastNameVoters': 'आडनाव मतदार',
