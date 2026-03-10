@@ -55,7 +55,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
     });
   };
 
-  const handleLanguageChange = (newLanguage: 'en' | 'mr') => {
+  const handleLanguageChange = (newLanguage: 'en' | 'mr' | 'ta') => {
     setLanguage(newLanguage);
     setSettings({ ...settings, defaultLanguage: newLanguage });
   };
@@ -140,6 +140,7 @@ const SettingsView = ({ onBack }: SettingsViewProps) => {
                     <SelectContent>
                       <SelectItem value="en">English</SelectItem>
                       <SelectItem value="mr">मराठी (Marathi)</SelectItem>
+                      <SelectItem value="ta">தமிழ் (Tamil)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

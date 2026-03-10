@@ -49,6 +49,9 @@ const Login = () => {
             <DropdownMenuItem onClick={() => setLanguage('mr')} className={language === 'mr' ? 'bg-accent' : ''}>
               मराठी
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setLanguage('ta')} className={language === 'ta' ? 'bg-accent' : ''}>
+              தமிழ்
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

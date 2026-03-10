@@ -124,15 +124,16 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
               <p className="text-white/90 text-xs">{t('dashboard.welcome')}, {user.name}</p>
             </div>
             <div className="flex items-center gap-2">
-              <Select value={language} onValueChange={(value: 'en' | 'mr') => setLanguage(value)}>
+              <Select value={language} onValueChange={(value: 'en' | 'mr' | 'ta') => setLanguage(value)}>
                 <SelectTrigger className="w-auto h-9 bg-white/10 border-white/20 text-white backdrop-blur-md hover:bg-white/20">
                   <SelectValue>
-                    {language === 'en' ? t('language.english') : t('language.marathi')}
+                    {language === 'en' ? t('language.english') : language === 'mr' ? t('language.marathi') : 'தமிழ்'}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">{t('language.english')}</SelectItem>
                   <SelectItem value="mr">{t('language.marathi')}</SelectItem>
+                  <SelectItem value="ta">தமிழ்</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -219,7 +220,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
             <div className="mb-4 animate-fade-in">
               <h2 className="text-2xl font-black text-foreground mb-2">{t('dashboard.mainDashboard')}</h2>
               <p className="text-base font-semibold text-muted-foreground">{t('dashboard.selectOption')}</p>
-              
+
 
             </div>
 
