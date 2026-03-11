@@ -1,0 +1,71 @@
+name: voter_pro_flutter
+description: "Voter Pro - Voter Management Application"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Backend
+  supabase_flutter: ^2.8.4
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+
+  # Navigation
+  go_router: ^14.6.2
+
+  # UI / Fonts
+  google_fonts: ^6.2.1
+  flutter_svg: ^2.0.16
+  cached_network_image: ^3.4.1
+  shimmer: ^3.0.0
+
+  # Charts (replaces Recharts)
+  fl_chart: ^0.70.2
+
+  # Maps (replaces Leaflet)
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+  # QR Scanner (replaces html5-qrcode)
+  mobile_scanner: ^5.2.3
+
+  # Excel Export (replaces xlsx)
+  excel: ^4.0.6
+  path_provider: ^2.1.5
+  share_plus: ^10.0.3
+
+  # Persistent storage (replaces localStorage / sessionStorage)
+  shared_preferences: ^2.3.3
+
+  # Fuzzy search (replaces Fuse.js)
+  fuzzy: ^0.5.1
+
+  # Permissions
+  permission_handler: ^11.3.1
+
+  # Intl
+  intl: ^0.20.2
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/images/
+    - assets/icons/
+
+flutter_gen:
+  output: lib/gen/
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
