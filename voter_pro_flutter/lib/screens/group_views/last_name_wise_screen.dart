@@ -14,7 +14,7 @@ class LastNameWiseScreen extends StatelessWidget {
       rpcFunction: 'get_lastname_counts',
       itemKey: 'last_name',
       searchHint: 'Search Last Name...',
-      dbFilterColumn: 'v_name', 
+      dbFilterColumn: 'applicant_full_name',  
       isIlikeFilter: true,
     );
   }

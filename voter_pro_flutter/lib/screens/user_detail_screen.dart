@@ -7,7 +7,7 @@ class UserDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name    = voter['v_name'] as String? ?? 'Unknown';
+    final name    = voter['applicant_full_name'] as String? ?? voter['applicant_full_name_l1'] as String? ?? 'Unknown';
     final voterId = voter['voter_id'] as String? ?? '';
     final mobile  = voter['mobile_no'] as String? ?? '';
     final age     = voter['age']?.toString() ?? '';

@@ -40,7 +40,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       final response = await _supabase
           .from('voters')
           .select()
-          .order('v_name', ascending: true)
+          .order('applicant_full_name', ascending: true)
           .limit(200);
       _voters = List<Map<String, dynamic>>.from(response as List);
       _filtered = _voters;
@@ -55,7 +55,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final q = query.toLowerCase();
     setState(() {
       _filtered = _voters.where((v) {
-        final name    = (v['v_name'] as String? ?? '').toLowerCase();
+        final name    = ((v['applicant_full_name'] as String?) ?? (v['applicant_full_name_l1'] as String?) ?? '').toLowerCase();
         final voterId = (v['voter_id'] as String? ?? '').toLowerCase();
         final mobile  = (v['mobile_no'] as String? ?? '').toLowerCase();
         return name.contains(q) || voterId.contains(q) || mobile.contains(q);
@@ -168,7 +168,7 @@ class _VoterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name    = voter['v_name'] as String? ?? 'Unknown';
+    final name    = voter['applicant_full_name'] as String? ?? voter['applicant_full_name_l1'] as String? ?? 'Unknown';
     final voterId = voter['voter_id'] as String? ?? '';
     final mobile  = voter['mobile_no'] as String? ?? '';
     final age     = voter['age']?.toString() ?? '';
