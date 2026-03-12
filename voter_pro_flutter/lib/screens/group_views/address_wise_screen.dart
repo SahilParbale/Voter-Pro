@@ -15,7 +15,6 @@ class AddressWiseScreen extends StatelessWidget {
       itemKey: 'address',
       countKey: 'count', // the RPC returns 'count'
       searchHint: 'Search Address...',
-      dbFilterColumn: 'v_address',
-    );
+      dbFilterColumn: 'v_address');
   }
 }

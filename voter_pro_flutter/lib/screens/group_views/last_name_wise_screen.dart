@@ -15,7 +15,6 @@ class LastNameWiseScreen extends StatelessWidget {
       itemKey: 'last_name',
       searchHint: 'Search Last Name...',
       dbFilterColumn: 'applicant_full_name',  
-      isIlikeFilter: true,
-    );
+      isIlikeFilter: true);
   }
 }

@@ -37,8 +37,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+          SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -48,8 +47,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
         return DraggableScrollableSheet(
           expand: false,
@@ -67,23 +65,18 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     children: [
                       const Text(
                         'User Permissions',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                       IconButton(
                         icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
+                        onPressed: () => Navigator.pop(context)),
+                    ]),
                   const SizedBox(height: 16),
                   Text(
                     user['name']?.toString() ?? 'Unknown User',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   Text(
                     user['mobile_number']?.toString() ?? '',
-                    style: const TextStyle(color: Colors.grey),
-                  ),
+                    style: const TextStyle(color: Colors.grey)),
                   const SizedBox(height: 24),
                   const Text('Available Permissions', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -102,8 +95,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       onChanged: (v) {},
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
-                      dense: true,
-                    );
+                      dense: true);
                   }),
                   
                   const SizedBox(height: 32),
@@ -112,34 +104,23 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
-                        ),
-                      ),
+                          child: const Text('Cancel'))),
                       const SizedBox(width: 16),
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryColor,
-                            foregroundColor: Colors.white,
-                          ),
+                            foregroundColor: Colors.white),
                           onPressed: () {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Permissions saved')),
-                            );
+                              const SnackBar(content: Text('Permissions saved')));
                           },
-                          child: const Text('Save Changes'),
-                        ),
-                      ),
-                    ],
-                  )
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
+                          child: const Text('Save Changes'))),
+                    ])
+                ]));
+          });
+      });
   }
 
   @override
@@ -170,17 +151,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                 fillColor: Colors.white.withValues(alpha: 0.2),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
+                  borderSide: BorderSide.none),
                 hintStyle: const TextStyle(color: Colors.white70),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0)),
               style: const TextStyle(color: Colors.white),
-              onChanged: (val) => setState(() => _searchQuery = val),
-            ),
-          ),
-        ),
-      ),
+              onChanged: (val) => setState(() => _searchQuery = val))))),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : filteredAdmins.isEmpty
@@ -193,9 +168,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       const Text('No Users Found', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
                       Text('Adjust your search query', style: TextStyle(color: Colors.grey.shade600)),
-                    ],
-                  ),
-                )
+                    ]))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: filteredAdmins.length,
@@ -230,28 +203,22 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     CircleAvatar(
                                       backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                                       foregroundColor: AppTheme.primaryColor,
-                                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?'),
-                                    ),
+                                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?')),
                                     const SizedBox(width: 12),
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                                         Text(mobile, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                      ]),
+                                  ]),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: Colors.green.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Text('Active', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold)),
-                                ),
-                              ],
-                            ),
+                                    borderRadius: BorderRadius.circular(12)),
+                                  child: const Text('Active', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold))),
+                              ]),
                             const SizedBox(height: 16),
                             Row(
                               children: [
@@ -259,8 +226,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 const SizedBox(width: 8),
                                 const Text('Email: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
                                 Expanded(child: Text(email, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13), overflow: TextOverflow.ellipsis)),
-                              ],
-                            ),
+                              ]),
                             const SizedBox(height: 8),
                             Row(
                               children: [
@@ -268,8 +234,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 const SizedBox(width: 8),
                                 const Text('Last Login: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
                                 Text(formattedDate, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
-                              ],
-                            ),
+                              ]),
                             const Divider(height: 24),
                             Row(
                               children: [
@@ -278,35 +243,23 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     onPressed: () => _showPermissionsDialog(admin),
                                     icon: const Icon(Icons.settings, size: 16),
                                     label: const Text('Access', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
-                                  ),
-                                ),
+                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: OutlinedButton.icon(
                                     onPressed: () {},
                                     icon: const Icon(Icons.local_activity_outlined, size: 16),
                                     label: const Text('Activity', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
-                                  ),
-                                ),
+                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: OutlinedButton.icon(
                                     onPressed: () {},
                                     icon: const Icon(Icons.assignment_outlined, size: 16),
                                     label: const Text('Survey', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-    );
+                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
+                              ]),
+                          ])));
+                  }));
   }
 }

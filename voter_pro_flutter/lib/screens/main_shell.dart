@@ -41,8 +41,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
-        children: _pages,
-      ),
+        children: _pages),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -50,10 +49,8 @@ class _MainShellState extends ConsumerState<MainShell> {
             BoxShadow(
               color: Colors.black.withOpacity(0.08),
               blurRadius: 16,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
+              offset: const Offset(0, -4)),
+          ]),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -71,35 +68,23 @@ class _MainShellState extends ConsumerState<MainShell> {
                       color: isActive
                           ? AppTheme.primaryColor
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                      borderRadius: BorderRadius.circular(14)),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           item.icon,
                           color: isActive ? Colors.white : const Color(0xFF94A3B8),
-                          size: 22,
-                        ),
+                          size: 22),
                         const SizedBox(height: 3),
                         Text(
                           item.label,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: isActive ? Colors.white : const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
+                            color: isActive ? Colors.white : const Color(0xFF94A3B8))),
+                      ])));
+              }))))));
   }
 }
 

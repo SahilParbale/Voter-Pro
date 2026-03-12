@@ -92,8 +92,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (c) => const Center(child: CircularProgressIndicator()),
-    );
+      builder: (c) => const Center(child: CircularProgressIndicator()));
 
     try {
       // Fetch voters for this specific group
@@ -124,8 +123,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading voters: $e')),
-        );
+          SnackBar(content: Text('Error loading voters: $e')));
       }
     }
   }
@@ -136,8 +134,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(widget.title),
-        elevation: 0,
-      ),
+        elevation: 0),
       body: Column(
         children: [
           // Search Bar
@@ -155,12 +152,8 @@ class _GroupWiseListState extends State<GroupWiseList> {
                 fillColor: Colors.white.withValues(alpha: 0.1),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0),
-              ),
-            ),
-          ),
+                  borderSide: BorderSide.none),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0)))),
           
           // Count header
           Container(
@@ -170,11 +163,8 @@ class _GroupWiseListState extends State<GroupWiseList> {
             child: Text(
               'Total: ${_isLoading ? "..." : _filteredGroups.length}',
               style: const TextStyle(
-                color: Color(0xFF64748B),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
+                color: Colors.grey,
+                fontWeight: FontWeight.bold))),
           
           // List
           Expanded(
@@ -203,40 +193,25 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
                                           color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
+                                          borderRadius: BorderRadius.circular(8)),
                                         child: Text(
                                           '${index + 1}',
                                           style: const TextStyle(
                                             color: AppTheme.primaryColor,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
+                                            fontWeight: FontWeight.bold))),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Text(
                                           itemName,
-                                          style: const TextStyle(fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
+                                          style: const TextStyle(fontWeight: FontWeight.w600))),
                                       Text(
                                         count,
                                         style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.bold,
-                                          color: AppTheme.primaryColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-          ),
-        ],
-      ),
-    );
+                                          color: AppTheme.primaryColor)),
+                                    ])));
+                            })),
+        ]));
   }
 }

@@ -14,7 +14,6 @@ class SocietyWiseScreen extends StatelessWidget {
       rpcFunction: 'get_society_counts',
       itemKey: 'society',
       searchHint: 'Search Society...',
-      dbFilterColumn: 'society',
-    );
+      dbFilterColumn: 'society');
   }
 }

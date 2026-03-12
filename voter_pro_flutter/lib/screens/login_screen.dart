@@ -39,8 +39,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         name: _nameCtrl.text.trim(),
         mobile: _mobileCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-        activationKey: _keyCtrl.text.trim(),
-      );
+        activationKey: _keyCtrl.text.trim());
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
@@ -49,9 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             content: Text(e.toString().replaceAll('Exception: ', '')),
             backgroundColor: AppTheme.errorColor,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -81,9 +78,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               AppTheme.primaryColor.withOpacity(0.08),
               Colors.white,
               AppTheme.accentColor.withOpacity(0.05),
-            ],
-          ),
-        ),
+            ])),
         child: SafeArea(
           child: Stack(
             children: [
@@ -96,8 +91,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onSelected: (code) =>
                       ref.read(languageProvider.notifier).setLanguage(code),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                    borderRadius: BorderRadius.circular(12)),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
@@ -108,10 +102,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         BoxShadow(
                           color: Colors.black.withOpacity(0.06),
                           blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
+                          offset: const Offset(0, 2)),
+                      ]),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -122,20 +114,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            color: AppTheme.primaryColor,
-                          ),
-                        ),
+                            color: AppTheme.primaryColor)),
                         const Icon(Icons.arrow_drop_down, size: 18, color: AppTheme.primaryColor),
-                      ],
-                    ),
-                  ),
+                      ])),
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'en',  child: Text('English')),
                     const PopupMenuItem(value: 'mr',  child: Text('मराठी')),
                     const PopupMenuItem(value: 'ta',  child: Text('தமிழ்')),
-                  ],
-                ),
-              ),
+                  ])),
 
               // Main login card
               Center(
@@ -145,8 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     elevation: 12,
                     shadowColor: AppTheme.primaryColor.withOpacity(0.15),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
+                      borderRadius: BorderRadius.circular(24)),
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: Form(
@@ -162,34 +147,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 height: 72,
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
-                                    colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                                  ),
+                                    colors: [AppTheme.primaryColor, AppTheme.accentColor]),
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
                                       color: AppTheme.primaryColor.withOpacity(0.3),
                                       blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(Icons.lock_rounded, size: 34, color: Colors.white),
-                              ),
-                            ),
+                                      offset: const Offset(0, 6)),
+                                  ]),
+                                child: const Icon(Icons.lock_rounded, size: 34, color: Colors.white))),
                             const SizedBox(height: 20),
 
                             // Title
                             const Text(
                               'Welcome Back',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                            ),
+                              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 4),
                             Text(
                               'Sign in to continue to Voter Pro',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                            ),
+                              style: TextStyle(fontSize: 14, color: Colors.grey[600])),
                             const SizedBox(height: 28),
 
                             // Full Name
@@ -199,11 +177,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Full Name',
                                 prefixIcon: Icon(Icons.person_outline),
-                                hintText: 'Enter your full name',
-                              ),
+                                hintText: 'Enter your full name'),
                               validator: (v) =>
-                                  (v == null || v.trim().isEmpty) ? 'Name is required' : null,
-                            ),
+                                  (v == null || v.trim().isEmpty) ? 'Name is required' : null),
                             const SizedBox(height: 16),
 
                             // Mobile
@@ -213,11 +189,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Mobile Number',
                                 prefixIcon: Icon(Icons.phone_outlined),
-                                hintText: 'Enter mobile number',
-                              ),
+                                hintText: 'Enter mobile number'),
                               validator: (v) =>
-                                  (v == null || v.trim().isEmpty) ? 'Mobile is required' : null,
-                            ),
+                                  (v == null || v.trim().isEmpty) ? 'Mobile is required' : null),
                             const SizedBox(height: 16),
 
                             // Email (optional)
@@ -227,9 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Email (optional)',
                                 prefixIcon: Icon(Icons.email_outlined),
-                                hintText: 'Enter email address',
-                              ),
-                            ),
+                                hintText: 'Enter email address')),
                             const SizedBox(height: 16),
 
                             // Activation Key
@@ -245,12 +217,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined),
                                   onPressed: () =>
-                                      setState(() => _keyObscured = !_keyObscured),
-                                ),
-                              ),
+                                      setState(() => _keyObscured = !_keyObscured))),
                               validator: (v) =>
-                                  (v == null || v.trim().isEmpty) ? 'Activation key is required' : null,
-                            ),
+                                  (v == null || v.trim().isEmpty) ? 'Activation key is required' : null),
                             const SizedBox(height: 28),
 
                             // Submit button
@@ -261,38 +230,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.primaryColor,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
+                                    borderRadius: BorderRadius.circular(14))),
                                 child: _isLoading
                                     ? const SizedBox(
                                         width: 22,
                                         height: 22,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2.5,
-                                          color: Colors.white,
-                                        ),
-                                      )
+                                          color: Colors.white))
                                     : const Text(
                                         'Sign In',
                                         style: TextStyle(
                                           fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                                          fontWeight: FontWeight.w600)))),
+                          ])))))),
+            ]))));
   }
 }

@@ -23,14 +23,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
+      duration: const Duration(milliseconds: 1200));
     _fadeAnim  = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeIn),
-    );
+      CurvedAnimation(parent: _ctrl, curve: Curves.easeIn));
     _scaleAnim = Tween<double>(begin: 0.7, end: 1).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut),
-    );
+      CurvedAnimation(parent: _ctrl, curve: Curves.elasticOut));
     _ctrl.forward();
     _navigate();
   }
@@ -64,9 +61,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               AppTheme.primaryColor,
               AppTheme.accentColor,
               AppTheme.primaryDark,
-            ],
-          ),
-        ),
+            ])),
         child: Center(
           child: FadeTransition(
             opacity: _fadeAnim,
@@ -81,14 +76,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     height: 100,
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
+                      shape: BoxShape.circle),
                     child: const Icon(
                       Icons.how_to_vote_rounded,
                       size: 56,
-                      color: Colors.white,
-                    ),
-                  ),
+                      color: Colors.white)),
                   const SizedBox(height: 24),
                   const Text(
                     'Voter Pro',
@@ -96,18 +88,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       fontSize: 36,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
+                      letterSpacing: 1.2)),
                   const SizedBox(height: 8),
                   Text(
                     'Voter Management System',
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.white.withOpacity(0.8),
-                      letterSpacing: 0.5,
-                    ),
-                  ),
+                      letterSpacing: 0.5)),
                   const SizedBox(height: 48),
                   SizedBox(
                     width: 32,
@@ -115,16 +103,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        Colors.white.withOpacity(0.8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+                        Colors.white.withOpacity(0.8)))),
+                ]))))));
   }
 }

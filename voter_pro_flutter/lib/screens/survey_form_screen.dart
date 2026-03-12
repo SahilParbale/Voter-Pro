@@ -8,7 +8,6 @@ class SurveyFormScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Survey Form'), leading: const BackButton()),
-      body: const Center(child: Text('Survey Form — coming soon')),
-    );
+      body: const Center(child: Text('Survey Form — coming soon')));
   }
 }

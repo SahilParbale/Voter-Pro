@@ -68,10 +68,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
           duration: const Duration(seconds: 2),
           action: SnackBarAction(
             label: 'Directions',
-            onPressed: () {},
-          ),
-        ),
-      );
+            onPressed: () {})));
     }
   }
 
@@ -82,8 +79,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.dashboard_map),
-        elevation: 0,
-      ),
+        elevation: 0),
       body: Stack(
         children: [
           FlutterMap(
@@ -91,13 +87,11 @@ class _WardMapScreenState extends State<WardMapScreen> {
             options: MapOptions(
               initialCenter: const LatLng(18.5011, 73.8428), // Center of Ward 27
               initialZoom: 15.0,
-              onTap: _handleMapTap,
-            ),
+              onTap: _handleMapTap),
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.voter_pro',
-              ),
+                userAgentPackageName: 'com.example.voter_pro'),
               PolygonLayer(
                 polygons: [
                   // Official ward boundary
@@ -106,8 +100,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                     color: Colors.red.withValues(alpha: 0.2),
                     borderColor: Colors.red,
                     borderStrokeWidth: 3,
-                    isFilled: true,
-                  ),
+                    isFilled: true),
                   // Custom user drawn boundary
                   if (_customBoundary.isNotEmpty && _customBoundary.length >= 3)
                     Polygon(
@@ -115,10 +108,8 @@ class _WardMapScreenState extends State<WardMapScreen> {
                       color: Colors.blue.withValues(alpha: 0.2),
                       borderColor: Colors.blue,
                       borderStrokeWidth: 2,
-                      isFilled: true,
-                    ),
-                ],
-              ),
+                      isFilled: true),
+                ]),
               MarkerLayer(
                 markers: _customBoundary.map((point) {
                   return Marker(
@@ -128,13 +119,9 @@ class _WardMapScreenState extends State<WardMapScreen> {
                     child: const Icon(
                       Icons.location_on,
                       color: Colors.blue,
-                      size: 24,
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
+                      size: 24));
+                }).toList()),
+            ]),
           
           // Floating Trace Tools UI
           Positioned(
@@ -148,8 +135,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10),
-                ],
-              ),
+                ]),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -165,11 +151,9 @@ class _WardMapScreenState extends State<WardMapScreen> {
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue.shade600,
-                        foregroundColor: Colors.white,
-                      ),
+                        foregroundColor: Colors.white),
                       onPressed: () => setState(() => _isTracing = true),
-                      child: const Text('Start Manual Tracing', style: TextStyle(fontSize: 12)),
-                    )
+                      child: const Text('Start Manual Tracing', style: TextStyle(fontSize: 12)))
                   else
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,15 +163,12 @@ class _WardMapScreenState extends State<WardMapScreen> {
                           color: Colors.orange.shade50,
                           child: Text(
                             'Click map to add points.\nPoints: ${_customBoundary.length}',
-                            style: TextStyle(color: Colors.orange.shade800, fontSize: 11),
-                          ),
-                        ),
+                            style: TextStyle(color: Colors.orange.shade800, fontSize: 11))),
                         const SizedBox(height: 8),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                           onPressed: () => setState(() => _isTracing = false),
-                          child: const Text('Stop Tracing', style: TextStyle(fontSize: 12)),
-                        ),
+                          child: const Text('Stop Tracing', style: TextStyle(fontSize: 12))),
                         const SizedBox(height: 4),
                         Row(
                           children: [
@@ -199,27 +180,16 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                     setState(() => _customBoundary.removeLast());
                                   }
                                 },
-                                child: const Text('Undo', style: TextStyle(fontSize: 11)),
-                              ),
-                            ),
+                                child: const Text('Undo', style: TextStyle(fontSize: 11)))),
                             const SizedBox(width: 4),
                             Expanded(
                               child: TextButton(
                                 style: TextButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
                                 onPressed: () => setState(() => _customBoundary.clear()),
-                                child: const Text('Clear', style: TextStyle(fontSize: 11)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                                child: const Text('Clear', style: TextStyle(fontSize: 11)))),
+                          ]),
+                      ]),
+                ]))),
+        ]));
   }
 }

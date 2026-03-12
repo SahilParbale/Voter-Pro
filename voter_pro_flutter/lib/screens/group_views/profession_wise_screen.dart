@@ -14,7 +14,6 @@ class ProfessionWiseScreen extends StatelessWidget {
       rpcFunction: 'get_profession_counts',
       itemKey: 'profession',
       searchHint: 'Search Profession...',
-      dbFilterColumn: 'profession',
-    );
+      dbFilterColumn: 'profession');
   }
 }

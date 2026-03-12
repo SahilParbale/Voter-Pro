@@ -36,8 +36,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+          SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -62,8 +61,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(l10n.reports_duplicate),
-      ),
+        title: Text(l10n.reports_duplicate)),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _voters.isEmpty
@@ -82,8 +80,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.red.withValues(alpha: 0.2), width: 1.5),
-                      ),
+                        side: BorderSide(color: Colors.red.withValues(alpha: 0.2), width: 1.5)),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -97,20 +94,14 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
                                   rootName,
                                   style: const TextStyle(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                                    fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Relation: $rootRelation',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: Colors.grey.shade700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                                    color: Colors.grey.shade700)),
+                              ])),
                           ...voters.map((voter) {
                             final serial = voter['slnoinpart']?.toString() ?? '-';
                             final partNo = voter['part_no']?.toString() ?? '-';
@@ -127,27 +118,17 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: Colors.grey.shade100,
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                        borderRadius: BorderRadius.circular(12)),
                                       child: Text(
                                         'Serial: $serial | Part: $partNo',
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                                      ),
-                                    ),
+                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                                     const SizedBox(height: 8),
                                     Text(address, style: const TextStyle(color: Color(0xFF475569), fontSize: 13)),
                                     const SizedBox(height: 4),
                                     Text('Age: $age', style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                                  ],
-                                ),
-                              ),
-                            );
+                                  ])));
                           }),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-    );
+                        ]));
+                  }));
   }
 }

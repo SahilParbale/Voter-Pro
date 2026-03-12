@@ -43,8 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
 
   void _handleSave() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Settings saved successfully')),
-    );
+      const SnackBar(content: Text('Settings saved successfully')));
   }
 
   @override
@@ -60,10 +59,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
           TextButton.icon(
             onPressed: _handleSave,
             icon: const Icon(Icons.save, color: Colors.white, size: 20),
-            label: Text(l10n.common_save, style: const TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+            label: Text(l10n.common_save, style: const TextStyle(color: Colors.white))),
+        ]),
       body: Column(
         children: [
           Container(
@@ -79,9 +76,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 Tab(text: 'Notifications'),
                 Tab(text: 'Security'),
                 Tab(text: 'Data'),
-              ],
-            ),
-          ),
+              ])),
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -90,12 +85,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 _buildNotificationsTab(l10n),
                 _buildSecurityTab(l10n),
                 _buildDataTab(l10n),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+              ])),
+        ]));
   }
 
   Widget _buildGeneralTab(AppLocalizations l10n) {
@@ -117,8 +108,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     Icon(Icons.settings, color: Colors.blue),
                     SizedBox(width: 8),
                     Text('General Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  ],
-                ),
+                  ]),
                 const Divider(height: 32),
                 _buildTextField('App Name', 'Voter Management System'),
                 const SizedBox(height: 16),
@@ -132,8 +122,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   value: currentLocale.languageCode,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                  ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)),
                   items: const [
                     DropdownMenuItem(value: 'en', child: Text('English')),
                     DropdownMenuItem(value: 'mr', child: Text('मराठी (Marathi)')),
@@ -143,8 +132,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     if (val != null) {
                       ref.read(languageProvider.notifier).setLanguage(val);
                     }
-                  },
-                ),
+                  }),
                 
                 const SizedBox(height: 16),
                 
@@ -155,8 +143,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   value: currentTheme,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                  ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)),
                   items: const [
                     DropdownMenuItem(value: ThemeMode.light, child: Text('Light Theme')),
                     DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark Theme')),
@@ -166,14 +153,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     if (val != null) {
                       ref.read(themeProvider.notifier).setTheme(val);
                     }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+                  }),
+              ]))),
+      ]);
   }
 
   Widget _buildNotificationsTab(AppLocalizations l10n) {
@@ -192,8 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     Icon(Icons.notifications, color: Colors.blue),
                     SizedBox(width: 8),
                     Text('Notifications', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  ],
-                ),
+                  ]),
                 const Divider(height: 32),
                 _buildSwitch('Push Notifications', 'Receive push alerts on device', _pushNotifications, (v) => setState(() => _pushNotifications = v)),
                 const Divider(),
@@ -202,12 +183,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 _buildSwitch('SMS Notifications', 'Receive critical alerts via SMS', _smsNotifications, (v) => setState(() => _smsNotifications = v)),
                 const Divider(),
                 _buildSwitch('Survey Reminders', 'Get notified about pending surveys', _surveyReminders, (v) => setState(() => _surveyReminders = v)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+              ]))),
+      ]);
   }
 
   Widget _buildSecurityTab(AppLocalizations l10n) {
@@ -226,8 +203,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     Icon(Icons.security, color: Colors.blue),
                     SizedBox(width: 8),
                     Text('Security', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  ],
-                ),
+                  ]),
                 const Divider(height: 32),
                 _buildSwitch('Auto Logout', 'Automatically logout after inactivity', _autoLogout, (v) => setState(() => _autoLogout = v)),
                 if (_autoLogout) ...[
@@ -238,8 +214,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     value: _logoutTime,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                    ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)),
                     items: const [
                       DropdownMenuItem(value: '15', child: Text('15 Minutes')),
                       DropdownMenuItem(value: '30', child: Text('30 Minutes')),
@@ -248,20 +223,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _logoutTime = val);
-                    },
-                  ),
+                    }),
                   const SizedBox(height: 16),
                 ],
                 const Divider(),
                 _buildSwitch('Two-Factor Authentication', 'Require OTP for login', _twoFactorAuth, (v) => setState(() => _twoFactorAuth = v)),
                 const Divider(),
                 _buildSwitch('Biometric Authentication', 'Use fingerprint/face ID', _biometricAuth, (v) => setState(() => _biometricAuth = v)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+              ]))),
+      ]);
   }
 
   Widget _buildDataTab(AppLocalizations l10n) {
@@ -280,8 +250,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     Icon(Icons.storage, color: Colors.blue),
                     SizedBox(width: 8),
                     Text('Data & Backup', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  ],
-                ),
+                  ]),
                 const Divider(height: 32),
                 _buildSwitch('Auto Backup', 'Automatically backup data to cloud', _autoBackup, (v) => setState(() => _autoBackup = v)),
                 if (_autoBackup) ...[
@@ -292,8 +261,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     value: _backupFrequency,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                    ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)),
                     items: const [
                       DropdownMenuItem(value: 'hourly', child: Text('Hourly')),
                       DropdownMenuItem(value: 'daily', child: Text('Daily')),
@@ -302,8 +270,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _backupFrequency = val);
-                    },
-                  ),
+                    }),
                   const SizedBox(height: 16),
                 ],
                 _buildTextField('Data Retention (Days)', _dataRetention, isNumber: true, onChanged: (v) => _dataRetention = v),
@@ -314,8 +281,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   value: _exportFormat,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                  ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)),
                   items: const [
                     DropdownMenuItem(value: 'excel', child: Text('Excel (.xlsx)')),
                     DropdownMenuItem(value: 'csv', child: Text('CSV')),
@@ -324,27 +290,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _exportFormat = val);
-                  },
-                ),
+                  }),
                 const SizedBox(height: 24),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Syncing data with cloud...')),
-                      );
+                        const SnackBar(content: Text('Syncing data with cloud...')));
                     },
                     icon: const Icon(Icons.sync),
-                    label: const Text('Sync Now'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+                    label: const Text('Sync Now'))),
+              ]))),
+      ]);
   }
 
   Widget _buildTextField(String label, String initialValue, {bool isNumber = false, ValueChanged<String>? onChanged}) {
@@ -359,11 +317,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          ),
-        ),
-      ],
-    );
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
+      ]);
   }
 
   Widget _buildSwitch(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
@@ -373,7 +328,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       value: value,
       onChanged: onChanged,
       contentPadding: EdgeInsets.zero,
-      activeColor: Theme.of(context).primaryColor,
-    );
+      activeColor: Theme.of(context).primaryColor);
   }
 }

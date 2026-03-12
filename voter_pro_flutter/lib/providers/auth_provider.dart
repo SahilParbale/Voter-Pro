@@ -26,8 +26,7 @@ class AppUser {
         name: json['name'] as String,
         mobileNumber: json['mobile_number'] as String,
         email: json['email'] as String?,
-        role: json['role'] as String? ?? 'admin',
-      );
+        role: json['role'] as String? ?? 'admin');
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -52,8 +51,7 @@ class AuthState {
       AuthState(
         user: user ?? this.user,
         isLoading: isLoading ?? this.isLoading,
-        error: error,
-      );
+        error: error);
 }
 
 // ───────────────────────────────────────────────
@@ -100,8 +98,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         name: name.trim(),
         mobileNumber: mobile.trim(),
         email: email?.trim().isEmpty == true ? null : email?.trim(),
-        role: 'admin',
-      );
+        role: 'admin');
 
       // 3. Persist locally
       final prefs = await SharedPreferences.getInstance();
@@ -196,5 +193,4 @@ class _SupabaseHelper {
 // Provider
 // ───────────────────────────────────────────────
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>(
-  (_) => AuthNotifier(),
-);
+  (_) => AuthNotifier());

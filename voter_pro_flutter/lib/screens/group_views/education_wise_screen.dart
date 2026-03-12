@@ -14,7 +14,6 @@ class EducationWiseScreen extends StatelessWidget {
       rpcFunction: 'get_education_counts',
       itemKey: 'education',
       searchHint: 'Search Education...',
-      dbFilterColumn: 'education',
-    );
+      dbFilterColumn: 'education');
   }
 }

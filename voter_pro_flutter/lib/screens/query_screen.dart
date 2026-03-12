@@ -74,8 +74,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error fetching queries: $e'), backgroundColor: Colors.red),
-        );
+          SnackBar(content: Text('Error fetching queries: $e'), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -89,9 +88,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please fill all required fields'),
-          backgroundColor: Colors.red,
-        ),
-      );
+          backgroundColor: Colors.red));
       return;
     }
 
@@ -117,9 +114,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Query submitted successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+            backgroundColor: Colors.green));
         // Clear form
         _titleController.clear();
         _descriptionController.clear();
@@ -131,8 +126,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error submitting query: $e'), backgroundColor: Colors.red),
-        );
+          SnackBar(content: Text('Error submitting query: $e'), backgroundColor: Colors.red));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -190,13 +184,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
+                        borderRadius: BorderRadius.circular(8))),
                     onPressed: () => setState(() => _activeView = 'submit'),
-                    child: const Text('Submit Query'),
-                  ),
-                ),
+                    child: const Text('Submit Query'))),
                 const SizedBox(width: 8),
                 Expanded(
                   child: ElevatedButton(
@@ -207,31 +197,20 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
+                        borderRadius: BorderRadius.circular(8))),
                     onPressed: () {
                       setState(() => _activeView = 'list');
                       _fetchQueries();
                     },
-                    child: const Text('My Queries'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      body: _activeView == 'submit' ? _buildSubmitView() : _buildListView(),
-    );
+                    child: const Text('My Queries'))),
+              ])))),
+      body: _activeView == 'submit' ? _buildSubmitView() : _buildListView());
   }
 
   Widget _buildSubmitView() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Card(
-        color: Colors.white,
-        elevation: 2,
+      child: Card(elevation: 2,
         shadowColor: Colors.black.withOpacity(0.05),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
@@ -245,10 +224,8 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   const SizedBox(width: 8),
                   const Text(
                     'Submit New Query',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                ]),
               const SizedBox(height: 24),
 
               // Title
@@ -259,9 +236,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 decoration: InputDecoration(
                   hintText: 'Brief title for your query',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-              ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12))),
               const SizedBox(height: 16),
 
               // Category and Priority Row
@@ -278,18 +253,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                           isExpanded: true,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
                           hint: const Text('Select'),
                           items: _categories.map((c) => DropdownMenuItem(
                             value: c,
-                            child: Text(c[0].toUpperCase() + c.substring(1)),
-                          )).toList(),
-                          onChanged: (v) => setState(() => _category = v),
-                        ),
-                      ],
-                    ),
-                  ),
+                            child: Text(c[0].toUpperCase() + c.substring(1)))).toList(),
+                          onChanged: (v) => setState(() => _category = v)),
+                      ])),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -302,20 +272,14 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                           isExpanded: true,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
                           hint: const Text('Select'),
                           items: _priorities.map((p) => DropdownMenuItem(
                             value: p,
-                            child: Text(p[0].toUpperCase() + p.substring(1)),
-                          )).toList(),
-                          onChanged: (v) => setState(() => _priority = v),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                            child: Text(p[0].toUpperCase() + p.substring(1)))).toList(),
+                          onChanged: (v) => setState(() => _priority = v)),
+                      ])),
+                ]),
               const SizedBox(height: 16),
 
               // Description
@@ -327,9 +291,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 decoration: InputDecoration(
                   hintText: 'Please describe your query in detail...',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                ),
-              ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
               const SizedBox(height: 24),
 
               SizedBox(
@@ -339,20 +301,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                     backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: _isLoading ? null : _submitQuery,
                   icon: _isLoading 
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.send_rounded),
-                  label: Text(_isLoading ? 'Submitting...' : 'Submit Query', style: const TextStyle(fontSize: 16)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                  label: Text(_isLoading ? 'Submitting...' : 'Submit Query', style: const TextStyle(fontSize: 16)))),
+            ]))));
   }
 
   Widget _buildListView() {
@@ -375,13 +330,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               onPressed: () => setState(() => _activeView = 'submit'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryColor,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Submit First Query'),
-            ),
-          ],
-        ),
-      );
+                foregroundColor: Colors.white),
+              child: const Text('Submit First Query')),
+          ]));
     }
 
     return ListView.builder(
@@ -396,9 +347,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             ? '${createdAt.day}/${createdAt.month}/${createdAt.year} ${createdAt.hour}:${createdAt.minute.toString().padLeft(2, '0')}'
             : '';
 
-        return Card(
-          color: Colors.white,
-          margin: const EdgeInsets.only(bottom: 16),
+        return Card(margin: const EdgeInsets.only(bottom: 16),
           elevation: 2,
           shadowColor: Colors.black.withOpacity(0.05),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -413,15 +362,12 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                     Expanded(
                       child: Text(
                         query['title'] ?? 'No Title',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: _getStatusColor(status).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                        borderRadius: BorderRadius.circular(12)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -432,19 +378,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: _getStatusColor(status),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                              color: _getStatusColor(status))),
+                        ])),
+                  ]),
                 const SizedBox(height: 8),
                 Text(
                   query['description'] ?? '',
-                  style: TextStyle(color: Colors.grey[700], fontSize: 14),
-                ),
+                  style: TextStyle(color: Colors.grey[700], fontSize: 14)),
                 const SizedBox(height: 16),
                 
                 // Meta info row
@@ -459,8 +399,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                         const Icon(Icons.person, size: 14, color: Colors.grey),
                         const SizedBox(width: 4),
                         Text(query['user_name'] ?? 'Unknown', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                      ],
-                    ),
+                      ]),
                     if (dateString.isNotEmpty)
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -468,32 +407,24 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                           const Icon(Icons.event, size: 14, color: Colors.grey),
                           const SizedBox(width: 4),
                           Text(dateString, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        ],
-                      ),
+                        ]),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         border: Border.all(color: _getPriorityColor(priority).withOpacity(0.5)),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                        borderRadius: BorderRadius.circular(4)),
                       child: Text(
                         priority.toUpperCase(),
-                        style: TextStyle(fontSize: 10, color: _getPriorityColor(priority)),
-                      ),
-                    ),
+                        style: TextStyle(fontSize: 10, color: _getPriorityColor(priority)))),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.withOpacity(0.5)),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                        borderRadius: BorderRadius.circular(4)),
                       child: Text(
                         (query['category'] ?? 'General').toUpperCase(),
-                        style: const TextStyle(fontSize: 10, color: Colors.grey),
-                      ),
-                    ),
-                  ],
-                ),
+                        style: const TextStyle(fontSize: 10, color: Colors.grey))),
+                  ]),
                 
                 // Response block
                 if (query['response'] != null && query['response'].toString().isNotEmpty)
@@ -503,23 +434,16 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                      borderRadius: BorderRadius.circular(8)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('Response', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                         const SizedBox(height: 4),
-                        Text(query['response'], style: TextStyle(color: Colors.grey[800], fontSize: 13)),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+                        Text(query['response'], style: const TextStyle(fontSize: 13)),
+                      ])),
+              ])));
+      });
   }
 }
 

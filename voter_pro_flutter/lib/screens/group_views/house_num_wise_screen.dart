@@ -14,7 +14,6 @@ class HouseNumWiseScreen extends StatelessWidget {
       rpcFunction: 'get_house_number_counts',
       itemKey: 'house_number',
       searchHint: 'Search House Number...',
-      dbFilterColumn: 'house_number',
-    );
+      dbFilterColumn: 'house_number');
   }
 }

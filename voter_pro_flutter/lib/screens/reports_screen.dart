@@ -77,13 +77,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                ),
+                  colors: [AppTheme.primaryColor, AppTheme.accentColor]),
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28),
-                ),
-              ),
+                  bottomRight: Radius.circular(28))),
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,25 +90,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       if (Navigator.canPop(context))
                         IconButton(
                           icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => context.pop(),
-                        ),
+                          onPressed: () => context.pop()),
                       Expanded(
                         child: Text(
                           l10n.reports_title,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                            fontWeight: FontWeight.bold))),
+                    ]),
                   const SizedBox(height: 4),
                   const Text(
                     'Browse all available reports',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
+                    style: TextStyle(color: Colors.white70, fontSize: 13)),
                   const SizedBox(height: 16),
                   
                   // Search Bar
@@ -129,29 +120,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() => _searchQuery = '');
-                              },
-                            )
+                              })
                           : null,
                       filled: true,
                       fillColor: Colors.white.withValues(alpha: 0.1),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white24),
-                      ),
+                        borderSide: const BorderSide(color: Colors.white24)),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white24),
-                      ),
+                        borderSide: const BorderSide(color: Colors.white24)),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white, width: 1.5),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                        borderSide: const BorderSide(color: Colors.white, width: 1.5)),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0))),
+                ])),
             
             // Grid
             Expanded(
@@ -162,10 +145,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.grey[500],
-                        ),
-                      ),
-                    )
+                          color: Colors.grey[500])))
                   : GridView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: filteredOptions.length,
@@ -173,18 +153,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 2.2,
-                      ),
+                        childAspectRatio: 2.2),
                       itemBuilder: (context, index) {
                         final option = filteredOptions[index];
                         return _ReportCard(option: option);
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
+                      })),
+          ])));
   }
 }
 
@@ -211,12 +185,9 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
+    return Material(shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200, width: 1.5),
-      ),
+        side: BorderSide(color: Colors.grey.shade200, width: 1.5)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
@@ -235,10 +206,8 @@ class _ReportCard extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: option.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(option.icon, color: option.color, size: 20),
-              ),
+                  borderRadius: BorderRadius.circular(8)),
+                child: Icon(option.icon, color: option.color, size: 20)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -246,17 +215,10 @@ class _ReportCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
-                    height: 1.1,
-                  ),
+                    
+                    height: 1.1),
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                  overflow: TextOverflow.ellipsis)),
+            ]))));
   }
 }

@@ -51,7 +51,6 @@ class VoterProApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      routerConfig: router,
-    );
+      routerConfig: router);
   }
 }

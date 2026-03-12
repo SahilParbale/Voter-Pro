@@ -36,9 +36,7 @@ class UserDetailScreen extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                  ),
-                ),
+                    colors: [AppTheme.primaryColor, AppTheme.accentColor])),
                 child: SafeArea(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -52,33 +50,21 @@ class UserDetailScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                            color: Colors.white))),
                       const SizedBox(height: 10),
                       Text(
                         name,
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                          color: Colors.white)),
                       if (voterId.isNotEmpty)
                         Text(
                           'ID: $voterId',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white.withOpacity(0.8),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+                            color: Colors.white.withOpacity(0.8))),
+                    ]))))),
 
           // ─── Detail fields ───
           SliverToBoxAdapter(
@@ -97,8 +83,7 @@ class UserDetailScreen extends StatelessWidget {
                       _FieldRow('Caste', caste),
                       _FieldRow('Education', education),
                       _FieldRow('Profession', profession),
-                    ],
-                  ),
+                    ]),
                   const SizedBox(height: 12),
                   _SectionCard(
                     title: 'Address',
@@ -108,8 +93,7 @@ class UserDetailScreen extends StatelessWidget {
                       _FieldRow('House No.', houseNo),
                       _FieldRow('Nagar', nagar),
                       _FieldRow('Society', society),
-                    ],
-                  ),
+                    ]),
                   const SizedBox(height: 12),
                   _SectionCard(
                     title: 'Voter Details',
@@ -118,16 +102,10 @@ class UserDetailScreen extends StatelessWidget {
                       _FieldRow('Voter ID', voterId),
                       _FieldRow('Part No.', partNo),
                       _FieldRow('Booth Address', boothAddr),
-                    ],
-                  ),
+                    ]),
                   const SizedBox(height: 24),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                ]))),
+        ]));
   }
 }
 
@@ -153,14 +131,10 @@ class _SectionCard extends StatelessWidget {
                 Icon(icon, color: AppTheme.primaryColor, size: 18),
                 const SizedBox(width: 8),
                 Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              ],
-            ),
+              ]),
             const Divider(height: 20),
             ...nonEmpty,
-          ],
-        ),
-      ),
-    );
+          ])));
   }
 }
 
@@ -181,21 +155,13 @@ class _FieldRow extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-            ),
-          ),
+              style: const TextStyle(fontSize: 13, color: Colors.grey))),
           Expanded(
             child: Text(
               value,
               style: const TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                fontWeight: FontWeight.w600))),
+        ]));
   }
 }

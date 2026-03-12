@@ -32,8 +32,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     if (_formKey.currentState?.validate() ?? false) {
       _formKey.currentState?.save();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Survey submitted successfully!')),
-      );
+        SnackBar(content: Text('Survey submitted successfully!')));
       setState(() {
         _showForm = false;
         _surveyData.clear();
@@ -55,12 +54,9 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             TextButton.icon(
               onPressed: () => setState(() => _showForm = true),
               icon: const Icon(Icons.add, color: Colors.white, size: 20),
-              label: const Text('New', style: TextStyle(color: Colors.white)),
-            ),
-        ],
-      ),
-      body: _showForm ? _buildSurveyForm(l10n) : _buildSurveyDashboard(l10n),
-    );
+              label: const Text('New', style: TextStyle(color: Colors.white))),
+        ]),
+      body: _showForm ? _buildSurveyForm(l10n) : _buildSurveyDashboard(l10n));
   }
 
   Widget _buildSurveyDashboard(AppLocalizations l10n) {
@@ -77,9 +73,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
               Tab(text: 'Non Voter'),
               Tab(text: 'Name Wise'),
               Tab(text: 'Society Wise'),
-            ],
-          ),
-        ),
+            ])),
         Expanded(
           child: TabBarView(
             controller: _tabController,
@@ -87,11 +81,8 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
               _buildNonVoterTab(l10n),
               _buildComingSoonTab('Name Wise Survey', Icons.people_outline),
               _buildComingSoonTab('Society Wise Survey', Icons.business),
-            ],
-          ),
-        ),
-      ],
-    );
+            ])),
+      ]);
   }
 
   Widget _buildNonVoterTab(AppLocalizations l10n) {
@@ -108,13 +99,11 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                 const SizedBox(height: 16),
                 const Text(
                   'No Surveys Available',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 const Text(
                   'Click the Add button to create a new survey',
-                  style: TextStyle(color: Colors.grey),
-                ),
+                  style: TextStyle(color: Colors.grey)),
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
                   onPressed: () => setState(() => _showForm = true),
@@ -122,21 +111,15 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                   label: const Text('Create Survey'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+                    foregroundColor: Colors.white)),
+              ]))),
         const SizedBox(height: 24),
         const Text('Recent Survey Activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         _buildRecentActivityItem('राज कुमार शर्मा', '2 hours ago', 'Completed by Volunteer'),
         _buildRecentActivityItem('सुनीता देवी', '1 day ago', 'Completed by Field Worker'),
         _buildRecentActivityItem('अमित वर्मा', '2 days ago', 'Pending', isPending: true),
-      ],
-    );
+      ]);
   }
 
   Widget _buildRecentActivityItem(String name, String time, String status, {bool isPending = false}) {
@@ -146,8 +129,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-          child: const Icon(Icons.person, color: AppTheme.primaryColor),
-        ),
+          child: const Icon(Icons.person, color: AppTheme.primaryColor)),
         title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(status),
         trailing: Column(
@@ -159,12 +141,8 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             Icon(
               isPending ? Icons.schedule : Icons.check_circle,
               color: isPending ? Colors.orange : Colors.green,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
+              size: 20),
+          ])));
   }
 
   Widget _buildComingSoonTab(String title, IconData icon) {
@@ -177,9 +155,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
           Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           const Text('This feature is coming soon.', style: TextStyle(color: Colors.grey)),
-        ],
-      ),
-    );
+        ]));
   }
 
   Widget _buildSurveyForm(AppLocalizations l10n) {
@@ -192,10 +168,8 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             const Text('Non-Voter Survey Form', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             TextButton(
               onPressed: () => setState(() => _showForm = false),
-              child: const Text('Cancel'),
-            ),
-          ],
-        ),
+              child: const Text('Cancel')),
+          ]),
         const SizedBox(height: 16),
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -227,19 +201,12 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                       backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                     onPressed: _submitSurvey,
                     icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Submit Survey', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+                    label: const Text('Submit Survey', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                ])))),
+      ]);
   }
 
   Widget _buildTextField(String label, String key, {bool required = false, bool isPhone = false, int maxLines = 1}) {
@@ -247,15 +214,13 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16)),
       keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
       maxLines: maxLines,
       validator: required
           ? (v) => v == null || v.isEmpty ? 'This field is required' : null
           : null,
-      onSaved: (v) => _surveyData[key] = v,
-    );
+      onSaved: (v) => _surveyData[key] = v);
   }
 
   Widget _buildDropdown(String label, String key, List<String> options) {
@@ -263,13 +228,11 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
       decoration: InputDecoration(
         labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16)),
       items: options
           .map((e) => DropdownMenuItem(value: e, child: Text(e)))
           .toList(),
       onChanged: (v) {},
-      onSaved: (v) => _surveyData[key] = v,
-    );
+      onSaved: (v) => _surveyData[key] = v);
   }
 }

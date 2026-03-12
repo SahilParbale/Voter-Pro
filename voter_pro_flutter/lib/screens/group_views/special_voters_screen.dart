@@ -39,8 +39,7 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+          SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -58,14 +57,12 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Removed successfully')),
-        );
+          const SnackBar(content: Text('Removed successfully')));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error removing: $e')),
-        );
+          SnackBar(content: Text('Error removing: $e')));
       }
     }
   }
@@ -77,8 +74,7 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(l10n.reports_special),
-      ),
+        title: Text(l10n.reports_special)),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _voters.isEmpty
@@ -101,8 +97,7 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 1.5, strokeAlign: BorderSide.strokeAlignInside),
-                      ),
+                        side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 1.5, strokeAlign: BorderSide.strokeAlignInside)),
                       child: InkWell(
                         onTap: () => context.push(AppRoutes.userDetail, extra: voter),
                         borderRadius: BorderRadius.circular(12),
@@ -119,18 +114,12 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
                                       name,
                                       style: const TextStyle(
                                         fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF1E293B),
-                                      ),
-                                    ),
-                                  ),
+                                        fontWeight: FontWeight.bold))),
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline, color: Colors.red),
                                     onPressed: () => _removeSpecialStatus(voter['id'].toString()),
-                                    tooltip: 'Remove Special Status',
-                                  ),
-                                ],
-                              ),
+                                    tooltip: 'Remove Special Status'),
+                                ]),
                               const SizedBox(height: 8),
                               Wrap(
                                 spacing: 8,
@@ -138,48 +127,35 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
                                 children: [
                                   _buildChip('Serial: $serial'),
                                   _buildChip('Part: $partNo'),
-                                ],
-                              ),
+                                ]),
                               const SizedBox(height: 12),
                               Text(address, style: const TextStyle(color: Color(0xFF475569))),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  Text('Age: $age', style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                                  Text('Age: $age', style: const TextStyle(color: Colors.grey, fontSize: 13)),
                                   const Padding(
                                     padding: EdgeInsets.symmetric(horizontal: 8),
-                                    child: Text('•', style: TextStyle(color: Colors.grey)),
-                                  ),
-                                  Text('Gender: $gender', style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
-                                ],
-                              ),
+                                    child: Text('•', style: TextStyle(color: Colors.grey))),
+                                  Text('Gender: $gender', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                                ]),
                               const SizedBox(height: 12),
                               Row(
                                 children: [
                                   Icon(
                                     isVoted ? Icons.check_circle : Icons.schedule,
                                     size: 16,
-                                    color: isVoted ? Colors.green : Colors.orange,
-                                  ),
+                                    color: isVoted ? Colors.green : Colors.orange),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Voting: $status',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
-                                      color: isVoted ? Colors.green : Colors.orange,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-    );
+                                      color: isVoted ? Colors.green : Colors.orange)),
+                                ]),
+                            ]))));
+                  }));
   }
 
   Widget _buildChip(String label) {
@@ -187,12 +163,9 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
+        borderRadius: BorderRadius.circular(12)),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
-      ),
-    );
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155))));
   }
 }

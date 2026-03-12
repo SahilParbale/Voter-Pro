@@ -27,13 +27,10 @@ class DashboardScreen extends ConsumerWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [AppTheme.primaryColor, AppTheme.accentColor],
-                  ),
+                    colors: [AppTheme.primaryColor, AppTheme.accentColor]),
                   borderRadius: const BorderRadius.only(
                     bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
-                  ),
-                ),
+                    bottomRight: Radius.circular(28))),
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
                 child: Row(
                   children: [
@@ -45,10 +42,7 @@ class DashboardScreen extends ConsumerWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                          fontWeight: FontWeight.bold))),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -56,30 +50,21 @@ class DashboardScreen extends ConsumerWidget {
                         children: [
                           const Text(
                             'Welcome back,',
-                            style: TextStyle(color: Colors.white70, fontSize: 13),
-                          ),
+                            style: TextStyle(color: Colors.white70, fontSize: 13)),
                           Text(
                             name,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                              fontWeight: FontWeight.bold)),
+                        ])),
                     IconButton(
                       icon: const Icon(Icons.logout_rounded, color: Colors.white),
                       onPressed: () async {
                         await ref.read(authProvider.notifier).logout();
                         if (context.mounted) context.go(AppRoutes.login);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                      }),
+                  ]))),
 
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
@@ -87,9 +72,7 @@ class DashboardScreen extends ConsumerWidget {
             const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _BannerCarousel(),
-              ),
-            ),
+                child: _BannerCarousel())),
 
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
@@ -102,11 +85,7 @@ class DashboardScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.grey[800],
-                  ),
-                ),
-              ),
-            ),
+                    )))),
             const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
             // ─── Grid of action cards ───
@@ -115,21 +94,14 @@ class DashboardScreen extends ConsumerWidget {
               sliver: SliverGrid(
                 delegate: SliverChildBuilderDelegate(
                   (context, i) => _DashboardCard(item: _actions[i]),
-                  childCount: _actions.length,
-                ),
+                  childCount: _actions.length),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
-                  childAspectRatio: 1.2,
-                ),
-              ),
-            ),
+                  childAspectRatio: 1.2))),
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
-          ],
-        ),
-      ),
-    );
+          ])));
   }
 }
 
@@ -139,9 +111,7 @@ class _DashboardCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+    return Material(borderRadius: BorderRadius.circular(18),
       elevation: 2,
       shadowColor: item.color.withOpacity(0.15),
       child: InkWell(
@@ -167,12 +137,9 @@ class _DashboardCard extends ConsumerWidget {
                   gradient: LinearGradient(
                     colors: [item.color.withOpacity(0.8), item.color],
                     begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(item.icon, color: Colors.white, size: 22),
-              ),
+                    end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(12)),
+                child: Icon(item.icon, color: Colors.white, size: 22)),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -180,22 +147,13 @@ class _DashboardCard extends ConsumerWidget {
                     item.label,
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
-                    ),
-                  ),
+                      fontWeight: FontWeight.bold)),
                   if (item.subtitle != null)
                     Text(
                       item.subtitle!,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                ]),
+            ]))));
   }
 }
 
@@ -220,57 +178,49 @@ const List<_ActionItem> _actions = [
     subtitle: 'All reports',
     icon: Icons.insert_chart_rounded,
     color: AppTheme.primaryColor,
-    route: 'tab:1:${AppRoutes.reports}',
-  ),
+    route: 'tab:1:${AppRoutes.reports}'),
   _ActionItem(
     label: 'Search Voter',
     subtitle: 'Find by name/ID',
     icon: Icons.search_rounded,
     color: Color(0xFF10B981),
-    route: AppRoutes.search,
-  ),
+    route: AppRoutes.search),
   _ActionItem(
     label: 'User Mgt',
     subtitle: 'Manage users',
     icon: Icons.group_rounded,
     color: Color(0xFFF59E0B),
-    route: 'tab:3:${AppRoutes.userManagement}',
-  ),
+    route: 'tab:3:${AppRoutes.userManagement}'),
   _ActionItem(
     label: 'Statistics',
     subtitle: 'View stats',
     icon: Icons.pie_chart_rounded,
     color: Color(0xFFEF4444),
-    route: 'tab:2:${AppRoutes.statistics}',
-  ),
+    route: 'tab:2:${AppRoutes.statistics}'),
   _ActionItem(
     label: 'Survey',
     subtitle: 'Conduct survey',
     icon: Icons.assignment_rounded,
     color: Color(0xFF8B5CF6),
-    route: AppRoutes.survey,
-  ),
+    route: AppRoutes.survey),
   _ActionItem(
     label: 'Query',
     subtitle: 'Custom queries',
     icon: Icons.help_outline_rounded,
     color: Color(0xFF06B6D4),
-    route: AppRoutes.query,
-  ),
+    route: AppRoutes.query),
   _ActionItem(
     label: 'About',
     subtitle: 'App info',
     icon: Icons.info_outline_rounded,
     color: Color(0xFFF97316),
-    route: AppRoutes.about,
-  ),
+    route: AppRoutes.about),
   _ActionItem(
     label: 'Ward Map',
     subtitle: 'View on map',
     icon: Icons.map_rounded,
     color: Color(0xFFEC4899),
-    route: AppRoutes.wardMap,
-  ),
+    route: AppRoutes.wardMap),
 ];
 
 // ───────────────────────────────────────────────
@@ -310,8 +260,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         _pageController.animateToPage(
           nextPage,
           duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOut,
-        );
+          curve: Curves.easeOut);
       }
       _startAutoScroll();
     });
@@ -350,26 +299,16 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                           colors: [
                             AppTheme.primaryColor.withOpacity(0.6), 
                             AppTheme.accentColor.withOpacity(0.6)
-                          ],
-                        ),
-                      ),
+                          ])),
                       child: Center(
                         child: Text(
                           'Banner ${index + 1}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ),
+                            fontWeight: FontWeight.bold))));
+                  });
+              }))),
         const SizedBox(height: 12),
         // Dots indicator
         Row(
@@ -385,13 +324,8 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                 color: _currentIndex == index 
                     ? AppTheme.primaryColor 
                     : Colors.grey.withOpacity(0.4),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+                borderRadius: BorderRadius.circular(4))))),
+      ]);
   }
 }
 

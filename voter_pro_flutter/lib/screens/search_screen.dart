@@ -96,8 +96,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Search Voters'),
-        leading: const BackButton(),
-      ),
+        leading: const BackButton()),
       body: Column(
         children: [
           // Search bar
@@ -116,12 +115,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         onPressed: () {
                           _searchCtrl.clear();
                           _onSearch('');
-                        },
-                      )
-                    : null,
-              ),
-            ),
-          ),
+                        })
+                    : null))),
 
           // Count bar
           Padding(
@@ -132,20 +127,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+                    borderRadius: BorderRadius.circular(20)),
                   child: Text(
                     '${_filtered.length} voters',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+                      color: AppTheme.primaryColor))),
+              ])),
           const SizedBox(height: 8),
 
           // List
@@ -162,9 +151,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                 Icon(Icons.search_off_rounded, size: 48, color: Colors.grey),
                                 SizedBox(height: 12),
                                 Text('No voters found', style: TextStyle(color: Colors.grey)),
-                              ],
-                            ),
-                          )
+                              ]))
                         : ListView.builder(
                             itemCount: _filtered.length,
                             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -172,14 +159,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               voter: _filtered[i],
                               onTap: () => context.push(
                                 AppRoutes.userDetail,
-                                extra: _filtered[i],
-                              ),
-                            ),
-                          ),
-          ),
-        ],
-      ),
-    );
+                                extra: _filtered[i])))),
+        ]));
   }
 }
 
@@ -216,10 +197,7 @@ class _VoterCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppTheme.primaryColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
+                    fontSize: 16))),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -229,10 +207,7 @@ class _VoterCard extends StatelessWidget {
                       name,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
-                      ),
-                    ),
+                        fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 8,
@@ -241,8 +216,7 @@ class _VoterCard extends StatelessWidget {
                         if (age.isNotEmpty) _Chip('$age yrs'),
                         if (gender.isNotEmpty) _Chip(gender),
                         if (partNo.isNotEmpty) _Chip('Part $partNo'),
-                      ],
-                    ),
+                      ]),
                     if (mobile.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 4),
@@ -251,18 +225,10 @@ class _VoterCard extends StatelessWidget {
                             const Icon(Icons.phone, size: 12, color: Colors.grey),
                             const SizedBox(width: 4),
                             Text(mobile, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                          ])),
+                  ])),
               const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-            ],
-          ),
-        ),
-      ),
-    );
+            ]))));
   }
 }
 
@@ -276,9 +242,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-    );
+        borderRadius: BorderRadius.circular(6)),
+      child: Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)));
   }
 }

@@ -127,12 +127,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
             tooltip: 'Export',
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Export coming soon')),
-              );
-            },
-          ),
-        ],
-      ),
+                const SnackBar(content: Text('Export coming soon')));
+            }),
+        ]),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -147,9 +144,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           _buildSummaryCard('Total Voters', _totalVoters.toString(), AppTheme.primaryColor),
                           const SizedBox(width: 12),
                           _buildSummaryCard('Total Booths', _totalBooths.toString(), const Color(0xFFF59E0B)),
-                        ],
-                      ),
-                    ),
+                        ])),
                     
                     // Tabs
                     Container(
@@ -164,9 +159,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           Tab(text: 'Age Count'),
                           Tab(text: 'Gender Count'),
                           Tab(text: 'Voter Counter'),
-                        ],
-                      ),
-                    ),
+                        ])),
                     
                     // Tab Content
                     Expanded(
@@ -176,20 +169,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           _buildAgeTab(),
                           _buildGenderTab(),
                           _buildComingSoonTab(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-    );
+                        ])),
+                  ]));
   }
 
   Widget _buildSummaryCard(String title, String value, Color color) {
     return Expanded(
       child: Card(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+          borderRadius: BorderRadius.circular(16)),
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.1),
         child: Padding(
@@ -201,24 +189,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
+                  color: color)),
               const SizedBox(height: 4),
               Text(
                 title,
                 style: const TextStyle(
                   fontSize: 12,
-                  color: Color(0xFF64748B),
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center),
+            ]))));
   }
 
   Widget _buildAgeTab() {
@@ -241,8 +221,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                     children: [
                       Text('Age Distribution', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       Icon(Icons.bar_chart, color: Colors.grey),
-                    ],
-                  ),
+                    ]),
                   const SizedBox(height: 24),
                   
                   // Linear Progress Bars
@@ -259,8 +238,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             children: [
                               Text('${item['range']} years', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                               Text('${item['count']} (${item['percentage']}%)', style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                            ],
-                          ),
+                            ]),
                           const SizedBox(height: 8),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
@@ -268,12 +246,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               value: item['percentage'] / 100,
                               backgroundColor: Colors.grey.shade200,
                               valueColor: AlwaysStoppedAnimation<Color>(color),
-                              minHeight: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
+                              minHeight: 12)),
+                        ]));
                   }),
                   
                   const SizedBox(height: 32),
@@ -296,27 +270,19 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                                 value: (item['count'] as num).toDouble(),
                                 title: '${item['percentage']}%',
                                 radius: 40,
-                                titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                              );
-                            }).toList(),
-                          ),
-                        ),
+                                titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white));
+                            }).toList())),
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               '$_totalVoters',
-                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                            ),
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                             const Text(
                               'Total',
-                              style: TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                              style: TextStyle(fontSize: 12, color: Colors.grey)),
+                          ]),
+                      ])),
                   
                   const SizedBox(height: 16),
                   
@@ -336,22 +302,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             height: 12,
                             decoration: BoxDecoration(
                               color: _chartColors[index % _chartColors.length],
-                              shape: BoxShape.circle,
-                            ),
-                          ),
+                              shape: BoxShape.circle)),
                           const SizedBox(width: 8),
                           Text('${item['range']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        ],
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                        ]);
+                    }).toList()),
+                ]))),
+        ]));
   }
 
   Widget _buildGenderTab() {
@@ -374,8 +331,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                     children: [
                       Text('Gender Distribution', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       Icon(Icons.pie_chart, color: Colors.grey),
-                    ],
-                  ),
+                    ]),
                   const SizedBox(height: 24),
                   
                   // Linear Progress Bars
@@ -392,8 +348,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             children: [
                               Text('${item['gender']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                               Text('${item['count']} (${item['percentage']}%)', style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                            ],
-                          ),
+                            ]),
                           const SizedBox(height: 8),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(8),
@@ -401,12 +356,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               value: item['percentage'] / 100,
                               backgroundColor: Colors.grey.shade200,
                               valueColor: AlwaysStoppedAnimation<Color>(color),
-                              minHeight: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
+                              minHeight: 16)),
+                        ]));
                   }),
                   
                   const SizedBox(height: 32),
@@ -428,21 +379,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                                   value: (_genderData[0]['count'] as num).toDouble(),
                                   title: '${_genderData[0]['percentage']}%',
                                   radius: 35,
-                                  titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
+                                  titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
                                 PieChartSectionData(
                                   color: const Color(0xFFF472B6),
                                   value: (_genderData[1]['count'] as num).toDouble(),
                                   title: '${_genderData[1]['percentage']}%',
                                   radius: 35,
-                                  titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                                  titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                              ])),
+                        ])),
                     
                   // Legend
                   const SizedBox(height: 24),
@@ -452,15 +397,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                       _buildLegendItem(const Color(0xFF3B82F6), 'Male'),
                       const SizedBox(width: 24),
                       _buildLegendItem(const Color(0xFFF472B6), 'Female'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+                    ]),
+                ]))),
+        ]));
   }
 
   Widget _buildLegendItem(Color color, String label) {
@@ -469,12 +408,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 8),
         Text(label, style: const TextStyle(fontSize: 13, color: Colors.grey)),
-      ],
-    );
+      ]);
   }
 
   Widget _buildComingSoonTab() {
@@ -487,16 +424,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
           SizedBox(height: 16),
           Text(
             'Coming Soon',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
           Text(
             'Advanced analytics and voter counter will be available in the next update.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey),
-          ),
-        ],
-      ),
-    );
+            style: TextStyle(color: Colors.grey)),
+        ]));
   }
 }

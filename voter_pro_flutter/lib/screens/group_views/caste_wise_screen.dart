@@ -15,7 +15,6 @@ class CasteWiseScreen extends StatelessWidget {
       itemKey: 'caste_name',
       countKey: 'voter_count',
       searchHint: 'Search Caste...',
-      dbFilterColumn: 'caste_name',
-    );
+      dbFilterColumn: 'caste_name');
   }
 }

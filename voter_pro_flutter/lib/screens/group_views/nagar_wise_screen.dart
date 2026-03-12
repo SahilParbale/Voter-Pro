@@ -14,7 +14,6 @@ class NagarWiseScreen extends StatelessWidget {
       rpcFunction: 'get_nagar_counts',
       itemKey: 'nagar',
       searchHint: 'Search Nagar...',
-      dbFilterColumn: 'nagar',
-    );
+      dbFilterColumn: 'nagar');
   }
 }

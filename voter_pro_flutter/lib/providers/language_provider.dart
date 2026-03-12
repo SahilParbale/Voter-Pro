@@ -27,5 +27,4 @@ class LanguageNotifier extends StateNotifier<Locale> {
 }
 
 final languageProvider = StateNotifierProvider<LanguageNotifier, Locale>(
-  (_) => LanguageNotifier(),
-);
+  (_) => LanguageNotifier());

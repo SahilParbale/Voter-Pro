@@ -94,37 +94,31 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.login,      builder: (_, __) => const LoginScreen()),
       GoRoute(
         path: AppRoutes.home,
-        builder: (_, __) => const MainShell(),
-      ),
+        builder: (_, __) => const MainShell()),
       GoRoute(
         path: AppRoutes.search,
         builder: (_, state) {
           final extra = state.extra as Map<String, dynamic>?;
           return SearchScreen(
             searchType: extra?['searchType'] as String? ?? '',
-            voters: extra?['voters'] as List<Map<String, dynamic>>?,
-          );
-        },
-      ),
+            voters: extra?['voters'] as List<Map<String, dynamic>>?);
+        }),
       GoRoute(
         path: AppRoutes.reports,
-        builder: (_, __) => const ReportsScreen(),
-      ),
+        builder: (_, __) => const ReportsScreen()),
       GoRoute(
         path: AppRoutes.userDetail,
         builder: (_, state) {
           final voter = state.extra as Map<String, dynamic>;
           return UserDetailScreen(voter: voter);
-        },
-      ),
+        }),
       GoRoute(path: AppRoutes.survey,         builder: (_, __) => const SurveyScreen()),
       GoRoute(
         path: AppRoutes.surveyForm,
         builder: (_, state) {
           final voters = state.extra as List<Map<String, dynamic>>? ?? [];
           return SurveyFormScreen(voters: voters);
-        },
-      ),
+        }),
       GoRoute(path: AppRoutes.wardMap,        builder: (_, __) => const WardMapScreen()),
       GoRoute(path: AppRoutes.query,          builder: (_, __) => const QueryScreen()),
       GoRoute(path: AppRoutes.about,          builder: (_, __) => const AboutScreen()),
@@ -145,6 +139,5 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.statistics,     builder: (_, __) => const StatisticsScreen()),
       GoRoute(path: AppRoutes.settings,       builder: (_, __) => const SettingsScreen()),
       GoRoute(path: AppRoutes.userManagement, builder: (_, __) => const UserManagementScreen()),
-    ],
-  );
+    ]);
 });
