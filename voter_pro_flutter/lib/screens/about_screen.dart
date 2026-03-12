@@ -40,7 +40,7 @@ class AboutScreen extends ConsumerWidget {
             // Company Info Card
             Card(elevation: 2,
               shadowColor: Colors.black.withOpacity(0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
@@ -81,7 +81,7 @@ class AboutScreen extends ConsumerWidget {
             // Main Description Card
             Card(elevation: 2,
               shadowColor: Colors.black.withOpacity(0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -107,7 +107,7 @@ class AboutScreen extends ConsumerWidget {
             // Software Solutions Card
             Card(elevation: 2,
               shadowColor: Colors.black.withOpacity(0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -153,7 +153,7 @@ class AboutScreen extends ConsumerWidget {
             // Services Card
             Card(elevation: 2,
               shadowColor: Colors.black.withOpacity(0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -179,7 +179,7 @@ class AboutScreen extends ConsumerWidget {
             // Contact Card
             Card(elevation: 2,
               shadowColor: Colors.black.withOpacity(0.05),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(

@@ -27,24 +27,21 @@ class UserDetailScreen extends StatelessWidget {
         slivers: [
           // ─── Hero header ───
           SliverAppBar(
-            expandedHeight: 180,
+            expandedHeight: 160,
             pinned: true,
+            backgroundColor: AppTheme.primaryColor,
             leading: const BackButton(color: Colors.white),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppTheme.primaryColor, AppTheme.accentColor])),
+                color: AppTheme.primaryColor,
                 child: SafeArea(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 20),
                       CircleAvatar(
                         radius: 36,
-                        backgroundColor: Colors.white.withOpacity(0.25),
+                        backgroundColor: Colors.white.withOpacity(0.2),
                         child: Text(
                           name.isNotEmpty ? name[0].toUpperCase() : '?',
                           style: const TextStyle(
@@ -64,7 +61,8 @@ class UserDetailScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.white.withOpacity(0.8))),
-                    ]))))),
+                    ])))),
+          ),
 
           // ─── Detail fields ───
           SliverToBoxAdapter(
@@ -120,7 +118,7 @@ class _SectionCard extends StatelessWidget {
     final nonEmpty = children.whereType<_FieldRow>().where((w) => w.value.isNotEmpty).toList();
     if (nonEmpty.isEmpty) return const SizedBox.shrink();
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

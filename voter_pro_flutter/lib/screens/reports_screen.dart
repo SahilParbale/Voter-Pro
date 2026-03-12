@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
@@ -40,7 +41,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _ReportOption(id: AppRoutes.search, searchType: 'birthday', label: l10n.reports_birthday, icon: Icons.cake, color: const Color(0xFF7C3AED)),
       _ReportOption(id: AppRoutes.search, searchType: 'role', label: l10n.reports_roleWise, icon: Icons.how_to_reg, color: const Color(0xFF0284C7)),
       _ReportOption(id: AppRoutes.search, searchType: 'nonvoters', label: l10n.reports_nonVoters, icon: Icons.person_off_outlined, color: const Color(0xFF475569)),
-      _ReportOption(id: AppRoutes.survey, label: 'Survey', icon: Icons.assignment, color: const Color(0xFF52525B)), // Not localized in React, keeps 'Survey' in English mostly
+      _ReportOption(id: AppRoutes.survey, label: 'Survey', icon: Icons.assignment, color: const Color(0xFF52525B)),
       _ReportOption(id: AppRoutes.search, searchType: 'visited', label: l10n.reports_visited, icon: Icons.visibility, color: const Color(0xFFC026D3)),
       _ReportOption(id: AppRoutes.search, searchType: 'partyworker', label: l10n.reports_partyWorker, icon: Icons.group_work, color: const Color(0xFF57534E)),
       _ReportOption(id: AppRoutes.educationWise, label: l10n.reports_educationWise, icon: Icons.school, color: const Color(0xFF2563EB)),
@@ -67,98 +68,148 @@ class _ReportsScreenState extends State<ReportsScreen> {
         option.label.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppTheme.primaryColor, AppTheme.accentColor]),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28))),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      backgroundColor: AppTheme.lightBg,
+      body: Stack(
+        children: [
+          // Background Curve Header
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 240,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppTheme.primaryColor,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+            ),
+          ),
+          
+          SafeArea(
+            child: Column(
+              children: [
+                // Header Content
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (Navigator.canPop(context))
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => context.pop()),
-                      Expanded(
-                        child: Text(
-                          l10n.reports_title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold))),
-                    ]),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Browse all available reports',
-                    style: TextStyle(color: Colors.white70, fontSize: 13)),
-                  const SizedBox(height: 16),
-                  
-                  // Search Bar
-                  TextField(
-                    controller: _searchCtrl,
-                    onChanged: (val) => setState(() => _searchQuery = val),
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: 'Search reports...',
-                      hintStyle: const TextStyle(color: Colors.white60),
-                      prefixIcon: const Icon(Icons.search, color: Colors.white60),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear, color: Colors.white60),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _searchQuery = '');
-                              })
-                          : null,
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.1),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white24)),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white24)),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.white, width: 1.5)),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 0))),
-                ])),
-            
-            // Grid
-            Expanded(
-              child: filteredOptions.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No reports found',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[500])))
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: filteredOptions.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 2.2),
-                      itemBuilder: (context, index) {
-                        final option = filteredOptions[index];
-                        return _ReportCard(option: option);
-                      })),
-          ])));
+                      Row(
+                        children: [
+                          if (Navigator.canPop(context))
+                            IconButton(
+                              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                              onPressed: () => context.pop(),
+                            ),
+                          Expanded(
+                            child: Text(
+                              l10n.reports_title.toUpperCase(),
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Browse Available Reports',
+                        style: GoogleFonts.inter(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Generate powerful insights and analytics.',
+                        style: GoogleFonts.inter(color: Colors.white.withOpacity(0.9), fontSize: 13, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 24),
+                      
+                      // Search Bar
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 16,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: (val) => setState(() => _searchQuery = val),
+                          style: GoogleFonts.inter(color: Colors.black87, fontWeight: FontWeight.w500),
+                          decoration: InputDecoration(
+                            hintText: 'Search for a report...',
+                            hintStyle: GoogleFonts.inter(color: Colors.black38),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryColor),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear_rounded, color: Colors.black38),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() => _searchQuery = '');
+                                    })
+                                : null,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                // Grid
+                Expanded(
+                  child: filteredOptions.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.insert_chart_outlined, size: 64, color: Colors.black12),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No reports found.',
+                                style: GoogleFonts.inter(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black38,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          itemCount: filteredOptions.length,
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            childAspectRatio: 1.15,
+                          ),
+                          itemBuilder: (context, index) {
+                            final option = filteredOptions[index];
+                            return _ReportCard(option: option);
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -185,40 +236,60 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade200, width: 1.5)),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          if (option.searchType != null) {
-            context.push(option.id, extra: {'searchType': option.searchType});
-          } else {
-            context.push(option.id);
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: option.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8)),
-                child: Icon(option.icon, color: option.color, size: 20)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            if (option.searchType != null) {
+              context.push(option.id, extra: {'searchType': option.searchType});
+            } else {
+              context.push(option.id);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: option.color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(option.icon, color: option.color, size: 24),
+                ),
+                Text(
                   option.label,
-                  style: const TextStyle(
+                  style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    
-                    height: 1.1),
+                    color: Colors.black87,
+                    height: 1.2,
+                  ),
                   maxLines: 2,
-                  overflow: TextOverflow.ellipsis)),
-            ]))));
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

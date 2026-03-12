@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class QueryScreen extends ConsumerStatefulWidget {
   const QueryScreen({super.key});
@@ -74,7 +75,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error fetching queries: $e'), backgroundColor: Colors.red));
+          SnackBar(content: Text('Error fetching queries: $e'), backgroundColor: AppTheme.errorColor));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -86,9 +87,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         _category == null ||
         _descriptionController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill all required fields'),
-          backgroundColor: Colors.red));
+        SnackBar(
+          content: const Text('Please fill all required fields'),
+          backgroundColor: AppTheme.errorColor));
       return;
     }
 
@@ -112,9 +113,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Query submitted successfully!'),
-            backgroundColor: Colors.green));
+          SnackBar(
+            content: const Text('Query submitted successfully!'),
+            backgroundColor: AppTheme.successColor));
         // Clear form
         _titleController.clear();
         _descriptionController.clear();
@@ -126,7 +127,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error submitting query: $e'), backgroundColor: Colors.red));
+          SnackBar(content: Text('Error submitting query: $e'), backgroundColor: AppTheme.errorColor));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -134,8 +135,8 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   }
 
   Color _getStatusColor(String status) {
-    if (status.toLowerCase() == 'completed') return Colors.green;
-    if (status.toLowerCase() == 'in progress') return Colors.orange;
+    if (status.toLowerCase() == 'completed') return AppTheme.successColor;
+    if (status.toLowerCase() == 'in progress') return AppTheme.warningColor;
     return AppTheme.primaryColor;
   }
 
@@ -149,11 +150,11 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     switch (priority.toLowerCase()) {
       case 'high':
       case 'critical':
-        return Colors.red;
+        return AppTheme.errorColor;
       case 'medium':
-        return Colors.orange;
+        return AppTheme.warningColor;
       case 'low':
-        return Colors.green;
+        return AppTheme.successColor;
       default:
         return Colors.grey;
     }
@@ -162,157 +163,279 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text('Query'),
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: AppTheme.primaryColor,
-            child: Row(
+      backgroundColor: AppTheme.lightBg,
+      body: Stack(
+        children: [
+          // Curved Orange Background
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 200,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppTheme.primaryColor,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+            ),
+          ),
+          
+          SafeArea(
+            child: Column(
               children: [
+                // AppBar area
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'SUPPORT & QUERIES',
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Custom Tab Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _activeView = 'submit'),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _activeView == 'submit' ? Colors.white : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: _activeView == 'submit' 
+                                    ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                                    : [],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Submit Query',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.bold,
+                                  color: _activeView == 'submit' ? AppTheme.primaryColor : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => _activeView = 'list');
+                              if (_queries.isEmpty) _fetchQueries();
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _activeView == 'list' ? Colors.white : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: _activeView == 'list' 
+                                    ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                                    : [],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'My Queries',
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.bold,
+                                  color: _activeView == 'list' ? AppTheme.primaryColor : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
                 Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _activeView == 'submit' 
-                          ? Colors.white.withOpacity(0.2) 
-                          : Colors.transparent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8))),
-                    onPressed: () => setState(() => _activeView = 'submit'),
-                    child: const Text('Submit Query'))),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _activeView == 'list' 
-                          ? Colors.white.withOpacity(0.2) 
-                          : Colors.transparent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8))),
-                    onPressed: () {
-                      setState(() => _activeView = 'list');
-                      _fetchQueries();
-                    },
-                    child: const Text('My Queries'))),
-              ])))),
-      body: _activeView == 'submit' ? _buildSubmitView() : _buildListView());
+                  child: _activeView == 'submit' ? _buildSubmitView() : _buildListView(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildSubmitView() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Card(elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.05),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.help_outline_rounded, color: AppTheme.primaryColor),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Submit New Query',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                ]),
-              const SizedBox(height: 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.help_outline_rounded, color: AppTheme.primaryColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Submit New Query',
+                  style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
 
-              // Title
-              const Text('Query Title *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _titleController,
-                decoration: InputDecoration(
-                  hintText: 'Brief title for your query',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12))),
-              const SizedBox(height: 16),
+            // Title
+            Text('Query Title', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _titleController,
+              decoration: InputDecoration(
+                hintText: 'Brief title for your query',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              ),
+            ),
+            const SizedBox(height: 20),
 
-              // Category and Priority Row
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Category *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          value: _category,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-                          hint: const Text('Select'),
-                          items: _categories.map((c) => DropdownMenuItem(
-                            value: c,
-                            child: Text(c[0].toUpperCase() + c.substring(1)))).toList(),
-                          onChanged: (v) => setState(() => _category = v)),
-                      ])),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Priority', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          value: _priority,
-                          isExpanded: true,
-                          decoration: InputDecoration(
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-                          hint: const Text('Select'),
-                          items: _priorities.map((p) => DropdownMenuItem(
-                            value: p,
-                            child: Text(p[0].toUpperCase() + p.substring(1)))).toList(),
-                          onChanged: (v) => setState(() => _priority = v)),
-                      ])),
-                ]),
-              const SizedBox(height: 16),
+            // Category and Priority Row
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Category', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        value: _category,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        ),
+                        hint: const Text('Select'),
+                        items: _categories.map((c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c[0].toUpperCase() + c.substring(1)))).toList(),
+                        onChanged: (v) => setState(() => _category = v),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Priority', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        value: _priority,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        ),
+                        hint: const Text('Select'),
+                        items: _priorities.map((p) => DropdownMenuItem(
+                          value: p,
+                          child: Text(p[0].toUpperCase() + p.substring(1)))).toList(),
+                        onChanged: (v) => setState(() => _priority = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
 
-              // Description
-              const Text('Detailed Description *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _descriptionController,
-                maxLines: 6,
-                decoration: InputDecoration(
-                  hintText: 'Please describe your query in detail...',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
-              const SizedBox(height: 24),
+            // Description
+            Text('Detailed Description', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _descriptionController,
+              maxLines: 6,
+              decoration: InputDecoration(
+                hintText: 'Please describe your query in detail...',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              ),
+            ),
+            const SizedBox(height: 32),
 
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: _isLoading ? null : _submitQuery,
-                  icon: _isLoading 
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send_rounded),
-                  label: Text(_isLoading ? 'Submitting...' : 'Submit Query', style: const TextStyle(fontSize: 16)))),
-            ]))));
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                onPressed: _isLoading ? null : _submitQuery,
+                icon: _isLoading 
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.send_rounded),
+                label: Text(
+                  _isLoading ? 'Submitting...' : 'Submit Query', 
+                  style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildListView() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor));
     }
 
     if (_queries.isEmpty) {
@@ -320,23 +443,39 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.message_rounded, size: 64, color: Colors.grey),
-            const SizedBox(height: 16),
-            const Text('No Queries Found', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text('You have not submitted any queries yet.', style: TextStyle(color: Colors.grey)),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))],
+              ),
+              child: const Icon(Icons.mark_chat_read_rounded, size: 64, color: Colors.black12),
+            ),
             const SizedBox(height: 24),
+            Text('No Queries Found', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            const SizedBox(height: 8),
+            Text('You have not submitted any queries yet.', style: GoogleFonts.inter(color: Colors.black45)),
+            const SizedBox(height: 32),
             ElevatedButton(
               onPressed: () => setState(() => _activeView = 'submit'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: Colors.white),
-              child: const Text('Submit First Query')),
-          ]));
+                backgroundColor: Colors.white,
+                foregroundColor: AppTheme.primaryColor,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppTheme.primaryColor)
+                )),
+              child: Text('Submit First Query', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       itemCount: _queries.length,
       itemBuilder: (context, index) {
         final query = _queries[index];
@@ -344,106 +483,139 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         final priority = query['priority'] ?? 'Low';
         final createdAt = DateTime.tryParse(query['created_at'].toString())?.toLocal();
         final dateString = createdAt != null 
-            ? '${createdAt.day}/${createdAt.month}/${createdAt.year} ${createdAt.hour}:${createdAt.minute.toString().padLeft(2, '0')}'
+            ? '${createdAt.day.toString().padLeft(2, '0')}/${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year}'
             : '';
 
-        return Card(margin: const EdgeInsets.only(bottom: 16),
-          elevation: 2,
-          shadowColor: Colors.black.withOpacity(0.05),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        query['title'] ?? 'No Title',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _getStatusColor(status).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(_getStatusIcon(status), size: 14, color: _getStatusColor(status)),
-                          const SizedBox(width: 4),
-                          Text(
-                            status,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: _getStatusColor(status))),
-                        ])),
-                  ]),
-                const SizedBox(height: 8),
-                Text(
-                  query['description'] ?? '',
-                  style: TextStyle(color: Colors.grey[700], fontSize: 14)),
-                const SizedBox(height: 16),
-                
-                // Meta info row
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 16,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      query['title'] ?? 'No Title',
+                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _getStatusColor(status).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(_getStatusIcon(status), size: 14, color: _getStatusColor(status)),
+                        const SizedBox(width: 4),
+                        Text(
+                          status,
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: _getStatusColor(status),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                query['description'] ?? '',
+                style: GoogleFonts.inter(color: Colors.black54, fontSize: 13, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              
+              const Divider(color: AppTheme.lightBorder),
+              const SizedBox(height: 12),
+
+              // Meta info row
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (dateString.isNotEmpty)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.person, size: 14, color: Colors.grey),
+                        const Icon(Icons.event, size: 14, color: Colors.black38),
                         const SizedBox(width: 4),
-                        Text(query['user_name'] ?? 'Unknown', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                      ]),
-                    if (dateString.isNotEmpty)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.event, size: 14, color: Colors.grey),
-                          const SizedBox(width: 4),
-                          Text(dateString, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        ]),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: _getPriorityColor(priority).withOpacity(0.5)),
-                        borderRadius: BorderRadius.circular(4)),
-                      child: Text(
-                        priority.toUpperCase(),
-                        style: TextStyle(fontSize: 10, color: _getPriorityColor(priority)))),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.withOpacity(0.5)),
-                        borderRadius: BorderRadius.circular(4)),
-                      child: Text(
-                        (query['category'] ?? 'General').toUpperCase(),
-                        style: const TextStyle(fontSize: 10, color: Colors.grey))),
-                  ]),
-                
-                // Response block
-                if (query['response'] != null && query['response'].toString().isNotEmpty)
+                        Text(dateString, style: GoogleFonts.inter(fontSize: 12, color: Colors.black45, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
                   Container(
-                    margin: const EdgeInsets.only(top: 16),
-                    padding: const EdgeInsets.all(12),
-                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Response', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        const SizedBox(height: 4),
-                        Text(query['response'], style: const TextStyle(fontSize: 13)),
-                      ])),
-              ])));
-      });
+                      border: Border.all(color: _getPriorityColor(priority).withOpacity(0.3)),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      priority.toUpperCase(),
+                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: _getPriorityColor(priority)),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.04),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      (query['category'] ?? 'General').toUpperCase(),
+                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
+                    ),
+                  ),
+                ],
+              ),
+              
+              // Response block
+              if (query['response'] != null && query['response'].toString().isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 16),
+                  padding: const EdgeInsets.all(16),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppTheme.successColor.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.successColor.withOpacity(0.2)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.support_agent_rounded, size: 16, color: AppTheme.successColor),
+                          const SizedBox(width: 6),
+                          Text('Official Response', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.successColor)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(query['response'], style: GoogleFonts.inter(fontSize: 13, color: Colors.black87, height: 1.4)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
-

@@ -39,50 +39,43 @@ class _MainShellState extends ConsumerState<MainShell> {
     final currentIndex = ref.watch(mainNavProvider);
 
     return Scaffold(
+      backgroundColor: AppTheme.lightBg,
       body: IndexedStack(
         index: currentIndex,
         children: _pages),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 16,
-              offset: const Offset(0, -4)),
-          ]),
+          border: const Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
+        ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: List.generate(_navItems.length, (i) {
                 final item = _navItems[i];
                 final isActive = currentIndex == i;
                 return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => ref.read(mainNavProvider.notifier).state = i,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? AppTheme.primaryColor
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(14)),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           item.icon,
-                          color: isActive ? Colors.white : const Color(0xFF94A3B8),
-                          size: 22),
-                        const SizedBox(height: 3),
+                          color: isActive ? AppTheme.primaryColor : Colors.black38,
+                          size: 26),
+                        const SizedBox(height: 4),
                         Text(
                           item.label,
                           style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: isActive ? Colors.white : const Color(0xFF94A3B8))),
+                            fontSize: 11,
+                            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                            color: isActive ? AppTheme.primaryColor : Colors.black45)),
                       ])));
               }))))));
   }

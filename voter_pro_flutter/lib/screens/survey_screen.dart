@@ -90,7 +90,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
       padding: const EdgeInsets.all(16),
       children: [
         Card(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(
@@ -172,7 +172,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
           ]),
         const SizedBox(height: 16),
         Card(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Form(

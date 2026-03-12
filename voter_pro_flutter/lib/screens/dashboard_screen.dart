@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:voter_pro_flutter/providers/language_provider.dart';
 
 import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -14,94 +18,312 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
     final name = user?.name ?? 'Admin';
+    final l10n = AppLocalizations.of(context)!;
+    final currentLocale = ref.watch(languageProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            // ─── Header ───
-            SliverToBoxAdapter(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppTheme.primaryColor, AppTheme.accentColor]),
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28))),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: Colors.white.withOpacity(0.25),
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold))),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Welcome back,',
-                            style: TextStyle(color: Colors.white70, fontSize: 13)),
-                          Text(
-                            name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold)),
-                        ])),
-                    IconButton(
-                      icon: const Icon(Icons.logout_rounded, color: Colors.white),
-                      onPressed: () async {
-                        await ref.read(authProvider.notifier).logout();
-                        if (context.mounted) context.go(AppRoutes.login);
-                      }),
-                  ]))),
+      backgroundColor: AppTheme.lightBg,
+      body: CustomScrollView(
+        slivers: [
+          // ─── Curved Executive Header ───
+          SliverToBoxAdapter(
+            child: Stack(
+              children: [
+                // Curved Background
+                Container(
+                  height: 200,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.primaryColor,
+                    borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(32),
+                      bottomRight: Radius.circular(32),
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                    child: Column(
+                      children: [
+                        // Top row with Language and Logout
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              l10n.dashboard_title,
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.language_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                  onPressed: () => _showLanguageSelector(
+                                    context,
+                                    ref,
+                                    currentLocale,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.logout_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                  onPressed: () async {
+                                    await ref.read(authProvider.notifier).logout();
+                                    if (context.mounted) context.go(AppRoutes.login);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        // Profile row
+                        Row(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.1),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              padding: const EdgeInsets.all(4),
+                              child: CircleAvatar(
+                                radius: 30,
+                                backgroundColor: AppTheme.lightBg,
+                                child: Text(
+                                  name.isNotEmpty ? name[0].toUpperCase() : 'A',
+                                  style: const TextStyle(
+                                    color: AppTheme.primaryColor,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Welcome,',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Hon. $name',
+                                    style: GoogleFonts.inter(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-            // ─── Banner Carousel ───
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: _BannerCarousel())),
+          // ─── Banner Carousel ───
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: _BannerCarousel(),
+            ),
+          ),
 
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-            // ─── Quick Actions heading ───
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  'Quick Actions',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    )))),
-            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          // ─── Quick Stats Section ───
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _QuickStatCard(
+                      icon: Icons.people_rounded,
+                      title: 'Total Voters',
+                      value: '12,458',
+                      color: AppTheme.primaryColor, // Orange
+                      change: '+2.3%',
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _QuickStatCard(
+                      icon: Icons.how_to_vote_rounded,
+                      title: 'Voted Today',
+                      value: '847',
+                      color: AppTheme.successColor, // Green
+                      change: '+12%',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
 
-            // ─── Grid of action cards ───
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => _DashboardCard(item: _actions[i]),
-                  childCount: _actions.length),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 1.2))),
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
-          ])));
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+          // ─── Quick Actions heading ───
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Administrative Actions',
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Manage your voter data efficiently',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+          // ─── Grid of action cards ───
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverGrid(
+              delegate: SliverChildBuilderDelegate(
+                (context, i) => _DashboardCard(item: _actions[i]),
+                childCount: _actions.length,
+              ),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 16,
+                crossAxisSpacing: 16,
+                childAspectRatio: 1.15,
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 48)),
+        ],
+      ),
+    );
+  }
+
+  void _showLanguageSelector(
+    BuildContext context,
+    WidgetRef ref,
+    Locale currentLocale,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(l10n.settings_language, style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLanguageOption(
+                context,
+                ref,
+                'English',
+                'en',
+                currentLocale.languageCode == 'en',
+              ),
+              _buildLanguageOption(
+                context,
+                ref,
+                'हिंदी (Hindi)',
+                'hi',
+                currentLocale.languageCode == 'hi',
+              ),
+              _buildLanguageOption(
+                context,
+                ref,
+                'தமிழ் (Tamil)',
+                'ta',
+                currentLocale.languageCode == 'ta',
+              ),
+              _buildLanguageOption(
+                context,
+                ref,
+                'मराठी (Marathi)',
+                'mr',
+                currentLocale.languageCode == 'mr',
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildLanguageOption(
+    BuildContext context,
+    WidgetRef ref,
+    String languageName,
+    String languageCode,
+    bool isSelected,
+  ) {
+    return ListTile(
+      title: Text(languageName, style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+      trailing: isSelected
+          ? const Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor)
+          : null,
+      onTap: () {
+        ref.read(languageProvider.notifier).setLanguage(languageCode);
+        Navigator.of(context).pop();
+      },
+    );
   }
 }
 
@@ -111,49 +333,173 @@ class _DashboardCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Material(borderRadius: BorderRadius.circular(18),
-      elevation: 2,
-      shadowColor: item.color.withOpacity(0.15),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          if (item.route.startsWith('tab:')) {
-            final tabIndex = int.parse(item.route.split(':')[1]);
-            ref.read(mainNavProvider.notifier).state = tabIndex;
-          } else {
-            context.push(item.route);
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            if (item.route.startsWith('tab:')) {
+              final tabIndex = int.parse(item.route.split(':')[1]);
+              ref.read(mainNavProvider.notifier).state = tabIndex;
+            } else {
+              context.push(item.route);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: item.color.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(item.icon, color: item.color, size: 24),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: Colors.black26,
+                    ),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.label,
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (item.subtitle != null)
+                      Text(
+                        item.subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: Colors.black54,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickStatCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final Color color;
+  final String change;
+
+  const _QuickStatCard({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.color,
+    required this.change,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [item.color.withOpacity(0.8), item.color],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight),
-                  borderRadius: BorderRadius.circular(12)),
-                child: Icon(item.icon, color: Colors.white, size: 22)),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.label,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold)),
-                  if (item.subtitle != null)
-                    Text(
-                      item.subtitle!,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
-                ]),
-            ]))));
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  change,
+                  style: GoogleFonts.inter(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            value,
+            style: GoogleFonts.inter(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: Colors.black54,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -177,50 +523,58 @@ const List<_ActionItem> _actions = [
     label: 'Report',
     subtitle: 'All reports',
     icon: Icons.insert_chart_rounded,
-    color: AppTheme.primaryColor,
-    route: 'tab:1:${AppRoutes.reports}'),
+    color: Color(0xFFF47C20), // Orange
+    route: 'tab:1:${AppRoutes.reports}',
+  ),
   _ActionItem(
     label: 'Search Voter',
     subtitle: 'Find by name/ID',
     icon: Icons.search_rounded,
-    color: Color(0xFF10B981),
-    route: AppRoutes.search),
+    color: Color(0xFF28A745), // Green
+    route: AppRoutes.search,
+  ),
   _ActionItem(
     label: 'User Mgt',
     subtitle: 'Manage users',
     icon: Icons.group_rounded,
-    color: Color(0xFFF59E0B),
-    route: 'tab:3:${AppRoutes.userManagement}'),
+    color: Color(0xFFE06B17), // Deep Orange
+    route: 'tab:3:${AppRoutes.userManagement}',
+  ),
   _ActionItem(
     label: 'Statistics',
     subtitle: 'View stats',
     icon: Icons.pie_chart_rounded,
-    color: Color(0xFFEF4444),
-    route: 'tab:2:${AppRoutes.statistics}'),
+    color: Color(0xFF20C997), // Teal Green
+    route: 'tab:2:${AppRoutes.statistics}',
+  ),
   _ActionItem(
     label: 'Survey',
     subtitle: 'Conduct survey',
     icon: Icons.assignment_rounded,
-    color: Color(0xFF8B5CF6),
-    route: AppRoutes.survey),
+    color: Color(0xFFFCA311), // Yellow Orange
+    route: AppRoutes.survey,
+  ),
   _ActionItem(
     label: 'Query',
     subtitle: 'Custom queries',
     icon: Icons.help_outline_rounded,
-    color: Color(0xFF06B6D4),
-    route: AppRoutes.query),
+    color: Color(0xFF38B000), // Mid Green
+    route: AppRoutes.query,
+  ),
   _ActionItem(
     label: 'About',
     subtitle: 'App info',
     icon: Icons.info_outline_rounded,
-    color: Color(0xFFF97316),
-    route: AppRoutes.about),
+    color: Color(0xFFD35400), // Darker Orange
+    route: AppRoutes.about,
+  ),
   _ActionItem(
     label: 'Ward Map',
     subtitle: 'View on map',
     icon: Icons.map_rounded,
-    color: Color(0xFFEC4899),
-    route: AppRoutes.wardMap),
+    color: Color(0xFF008000), // Classic Green
+    route: AppRoutes.wardMap,
+  ),
 ];
 
 // ───────────────────────────────────────────────
@@ -236,7 +590,7 @@ class _BannerCarousel extends StatefulWidget {
 class _BannerCarouselState extends State<_BannerCarousel> {
   late PageController _pageController;
   int _currentIndex = 0;
-  
+
   // Same banner names as the React project's public folder
   final List<String> _banners = [
     'assets/images/banner 1.jpeg',
@@ -260,7 +614,8 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         _pageController.animateToPage(
           nextPage,
           duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOut);
+          curve: Curves.easeOut,
+        );
       }
       _startAutoScroll();
     });
@@ -276,11 +631,21 @@ class _BannerCarouselState extends State<_BannerCarousel> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
+        Container(
           height: 160,
           width: double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             child: PageView.builder(
               controller: _pageController,
               onPageChanged: (index) {
@@ -292,23 +657,25 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                   _banners[index],
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
-                    // Fallback gradient if images are not yet placed in assets/images/
                     return Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppTheme.primaryColor.withOpacity(0.6), 
-                            AppTheme.accentColor.withOpacity(0.6)
-                          ])),
+                      decoration: const BoxDecoration(color: AppTheme.primaryDark),
                       child: Center(
                         child: Text(
                           'Banner ${index + 1}',
-                          style: const TextStyle(
+                          style: GoogleFonts.inter(
                             color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold))));
-                  });
-              }))),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         // Dots indicator
         Row(
@@ -318,14 +685,18 @@ class _BannerCarouselState extends State<_BannerCarousel> {
             (index) => AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               margin: const EdgeInsets.symmetric(horizontal: 4),
-              height: 8,
-              width: _currentIndex == index ? 24 : 8,
+              height: 6,
+              width: _currentIndex == index ? 24 : 6,
               decoration: BoxDecoration(
-                color: _currentIndex == index 
-                    ? AppTheme.primaryColor 
-                    : Colors.grey.withOpacity(0.4),
-                borderRadius: BorderRadius.circular(4))))),
-      ]);
+                color: _currentIndex == index
+                    ? AppTheme.primaryColor
+                    : Colors.grey.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
-
