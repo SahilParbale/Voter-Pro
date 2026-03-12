@@ -119,7 +119,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
             top: 0,
             left: 0,
             right: 0,
-            height: 250,
+            height: 180,
             child: Container(
               decoration: const BoxDecoration(
                 color: AppTheme.primaryColor,
@@ -147,15 +147,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
                               onPressed: () => context.pop(),
                             ),
-                          Text(
-                            l10n.dashboard_statistics.toUpperCase(),
-                            style: GoogleFonts.inter(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
                         ],
                       ),
                       IconButton(

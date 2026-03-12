@@ -14,6 +14,13 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good Morning,';
+    if (hour < 17) return 'Good Afternoon,';
+    return 'Good Evening,';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
@@ -23,15 +30,119 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
-      body: CustomScrollView(
-        slivers: [
-          // ─── Curved Executive Header ───
-          SliverToBoxAdapter(
+      body: Stack(
+        children: [
+          // ─── Scrolling Content ───
+          CustomScrollView(
+            slivers: [
+              // Padding to push content below the fixed header
+              const SliverToBoxAdapter(
+                child: SizedBox(height: 200),
+              ),
+
+              // ─── Banner Carousel ───
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: _BannerCarousel(),
+                ),
+              ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+              // ─── Quick Stats Section ───
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _QuickStatCard(
+                          icon: Icons.people_rounded,
+                          title: 'Total Voters',
+                          value: '12,458',
+                          color: AppTheme.primaryColor, // Orange
+                          change: '+2.3%',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _QuickStatCard(
+                          icon: Icons.how_to_vote_rounded,
+                          title: 'Voted Today',
+                          value: '847',
+                          color: AppTheme.successColor, // Green
+                          change: '+12%',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SliverToBoxAdapter(child: SizedBox(height: 32)),
+
+              // ─── Quick Actions heading ───
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Administrative Actions',
+                        style: GoogleFonts.inter(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Manage your voter data efficiently',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: Colors.black54,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+              // ─── Grid of action cards ───
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                sliver: SliverGrid(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => _DashboardCard(item: _actions[i]),
+                    childCount: _actions.length,
+                  ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
+                    childAspectRatio: 1.15,
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 48)),
+            ],
+          ),
+
+          // ─── Fixed Curved Executive Header ───
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
             child: Stack(
               children: [
                 // Curved Background
                 Container(
-                  height: 200,
+                  height: 180,
                   decoration: const BoxDecoration(
                     color: AppTheme.primaryColor,
                     borderRadius: BorderRadius.only(
@@ -49,101 +160,86 @@ class DashboardScreen extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              l10n.dashboard_title,
-                              style: GoogleFonts.inter(
+                            IconButton(
+                              icon: const Icon(
+                                Icons.language_rounded,
                                 color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.2,
+                                size: 22,
+                              ),
+                              onPressed: () => _showLanguageSelector(
+                                context,
+                                ref,
+                                currentLocale,
                               ),
                             ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.language_rounded,
-                                    color: Colors.white,
-                                    size: 22,
-                                  ),
-                                  onPressed: () => _showLanguageSelector(
-                                    context,
-                                    ref,
-                                    currentLocale,
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.logout_rounded,
-                                    color: Colors.white,
-                                    size: 22,
-                                  ),
-                                  onPressed: () async {
-                                    await ref.read(authProvider.notifier).logout();
-                                    if (context.mounted) context.go(AppRoutes.login);
-                                  },
-                                ),
-                              ],
+                            IconButton(
+                              icon: const Icon(
+                                Icons.logout_rounded,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                              onPressed: () async {
+                                await ref.read(authProvider.notifier).logout();
+                                if (context.mounted) context.go(AppRoutes.login);
+                              },
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
                         // Profile row
-                        Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              padding: const EdgeInsets.all(4),
-                              child: CircleAvatar(
-                                radius: 30,
-                                backgroundColor: AppTheme.lightBg,
-                                child: Text(
-                                  name.isNotEmpty ? name[0].toUpperCase() : 'A',
-                                  style: const TextStyle(
-                                    color: AppTheme.primaryColor,
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Welcome,',
+                                    _getGreeting(),
                                     style: GoogleFonts.inter(
-                                      color: Colors.white70,
+                                      color: Colors.white.withOpacity(0.9),
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Hon. $name',
+                                    user?.name ?? 'Official User',
                                     style: GoogleFonts.inter(
                                       color: Colors.white,
-                                      fontSize: 22,
+                                      fontSize: 24,
                                       fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.5,
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                              Row(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
+                                      onPressed: () {},
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+                                      onPressed: () {},
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -152,99 +248,6 @@ class DashboardScreen extends ConsumerWidget {
               ],
             ),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-          // ─── Banner Carousel ───
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: _BannerCarousel(),
-            ),
-          ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-          // ─── Quick Stats Section ───
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _QuickStatCard(
-                      icon: Icons.people_rounded,
-                      title: 'Total Voters',
-                      value: '12,458',
-                      color: AppTheme.primaryColor, // Orange
-                      change: '+2.3%',
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _QuickStatCard(
-                      icon: Icons.how_to_vote_rounded,
-                      title: 'Voted Today',
-                      value: '847',
-                      color: AppTheme.successColor, // Green
-                      change: '+12%',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
-
-          // ─── Quick Actions heading ───
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Administrative Actions',
-                    style: GoogleFonts.inter(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Manage your voter data efficiently',
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color: Colors.black54,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-          // ─── Grid of action cards ───
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => _DashboardCard(item: _actions[i]),
-                childCount: _actions.length,
-              ),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                childAspectRatio: 1.15,
-              ),
-            ),
-          ),
-          const SliverToBoxAdapter(child: SizedBox(height: 48)),
         ],
       ),
     );

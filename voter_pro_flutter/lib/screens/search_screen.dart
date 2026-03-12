@@ -175,7 +175,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             top: 0,
             left: 0,
             right: 0,
-            height: 220,
+            height: 160,
             child: Container(
               decoration: const BoxDecoration(
                 color: AppTheme.primaryColor,
@@ -198,16 +198,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'VOTER DIRECTORY',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
                       ),
                     ],
                   ),

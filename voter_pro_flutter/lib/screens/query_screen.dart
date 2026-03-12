@@ -171,7 +171,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             top: 0,
             left: 0,
             right: 0,
-            height: 200,
+            height: 140,
             child: Container(
               decoration: const BoxDecoration(
                 color: AppTheme.primaryColor,
@@ -194,16 +194,6 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       IconButton(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'SUPPORT & QUERIES',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
                       ),
                     ],
                   ),

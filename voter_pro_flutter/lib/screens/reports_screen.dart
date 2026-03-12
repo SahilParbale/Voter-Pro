@@ -73,20 +73,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
         children: [
           // Background Curve Header
           Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 240,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 180,
+          child: Container(
+            decoration: const BoxDecoration(
+              color: AppTheme.primaryColor,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(32),
+                bottomRight: Radius.circular(32),
               ),
             ),
           ),
+        ),
           
           SafeArea(
             child: Column(
@@ -104,17 +104,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
                               onPressed: () => context.pop(),
                             ),
-                          Expanded(
-                            child: Text(
-                              l10n.reports_title.toUpperCase(),
-                              style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                       const SizedBox(height: 16),
