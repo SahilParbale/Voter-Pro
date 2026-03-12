@@ -81,5 +81,18 @@
   "voter_society": "Society",
   "language_english": "English",
   "language_marathi": "मराठी",
-  "language_tamil": "தமிழ்"
+  "language_tamil": "தமிழ்",
+  "reports_nameWise": "Name Wise",
+  "reports_alphabetical": "Alphabetical",
+  "reports_boothWise": "Booth Wise",
+  "reports_ageWise": "Age Wise",
+  "reports_mobileWise": "Mobile Number Wise",
+  "reports_favourWise": "Favour Wise",
+  "reports_deadVoters": "Dead Voters",
+  "reports_birthday": "Birthday",
+  "reports_roleWise": "Role Wise",
+  "reports_nonVoters": "Non Voters",
+  "reports_visited": "Visited",
+  "reports_partyWorker": "Party Worker",
+  "reports_prabhagWise": "Prabhag Wise"
 }

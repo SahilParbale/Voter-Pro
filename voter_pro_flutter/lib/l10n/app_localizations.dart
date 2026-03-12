@@ -591,6 +591,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'தமிழ்'**
   String get language_tamil;
+
+  /// No description provided for @reports_nameWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Name Wise'**
+  String get reports_nameWise;
+
+  /// No description provided for @reports_alphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Alphabetical'**
+  String get reports_alphabetical;
+
+  /// No description provided for @reports_boothWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Booth Wise'**
+  String get reports_boothWise;
+
+  /// No description provided for @reports_ageWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Age Wise'**
+  String get reports_ageWise;
+
+  /// No description provided for @reports_mobileWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Number Wise'**
+  String get reports_mobileWise;
+
+  /// No description provided for @reports_favourWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Favour Wise'**
+  String get reports_favourWise;
+
+  /// No description provided for @reports_deadVoters.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead Voters'**
+  String get reports_deadVoters;
+
+  /// No description provided for @reports_birthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get reports_birthday;
+
+  /// No description provided for @reports_roleWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Role Wise'**
+  String get reports_roleWise;
+
+  /// No description provided for @reports_nonVoters.
+  ///
+  /// In en, this message translates to:
+  /// **'Non Voters'**
+  String get reports_nonVoters;
+
+  /// No description provided for @reports_visited.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited'**
+  String get reports_visited;
+
+  /// No description provided for @reports_partyWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Party Worker'**
+  String get reports_partyWorker;
+
+  /// No description provided for @reports_prabhagWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Prabhag Wise'**
+  String get reports_prabhagWise;
 }
 
 class _AppLocalizationsDelegate

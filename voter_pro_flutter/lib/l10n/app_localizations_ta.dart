@@ -254,4 +254,43 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get language_tamil => 'தமிழ்';
+
+  @override
+  String get reports_nameWise => 'பெயர் வாரியாக';
+
+  @override
+  String get reports_alphabetical => 'அகரவரிசைப்படி';
+
+  @override
+  String get reports_boothWise => 'சாவடி வாரியாக';
+
+  @override
+  String get reports_ageWise => 'வயது வாரியாக';
+
+  @override
+  String get reports_mobileWise => 'மொபைல் எண் வாரியாக';
+
+  @override
+  String get reports_favourWise => 'ஆதரவு வாரியாக';
+
+  @override
+  String get reports_deadVoters => 'இறந்த வாக்காளர்கள்';
+
+  @override
+  String get reports_birthday => 'பிறந்தநாள்';
+
+  @override
+  String get reports_roleWise => 'பங்கு வாரியாக';
+
+  @override
+  String get reports_nonVoters => 'வாக்களிக்காதவர்கள்';
+
+  @override
+  String get reports_visited => 'பார்வையிட்டவர்கள்';
+
+  @override
+  String get reports_partyWorker => 'கட்சி ஊழியர்';
+
+  @override
+  String get reports_prabhagWise => 'பிரபாக் வாரியாக';
 }

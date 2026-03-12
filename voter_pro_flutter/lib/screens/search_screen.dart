@@ -37,11 +37,33 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Future<void> _loadVoters() async {
     setState(() => _isLoading = true);
     try {
-      final response = await _supabase
-          .from('voters')
-          .select()
-          .order('applicant_full_name', ascending: true)
-          .limit(200);
+      dynamic query = _supabase.from('voters').select();
+
+      // Apply initial filters based on searchType (matching React logic)
+      if (widget.searchType == 'mobile') {
+        query = query.not('mobile_no', 'is', null).neq('mobile_no', ''); // Note: flutter uses mobile_no instead of mobile_number sometimes, let me check flutter card. It uses mobile_no.
+      } else if (widget.searchType == 'dead') {
+        query = query.eq('is_dead', true);
+      } else if (widget.searchType == 'birthday') {
+        query = query.not('birthday', 'is', null);
+      } else if (widget.searchType == 'visited') {
+        query = query.not('survey_status', 'is', null).neq('survey_status', '').neq('survey_status', 'pending');
+      } else if (widget.searchType == 'nonvoters' || widget.searchType == 'voting-pending') {
+        query = query.or('favor_status.is.null,favor_status.neq.voted');
+      } else if (widget.searchType == 'favourwise') {
+        query = query.not('favor_status', 'is', null).neq('favor_status', '');
+      } else if (widget.searchType == 'partyworker') {
+        query = query.not('party_worker', 'is', null).neq('party_worker', '');
+      }
+
+      // Order differently for 'name' / 'alphabetical' if we want, but alphabetical is usually by name.
+      if (widget.searchType == 'name' || widget.searchType == 'alphabetical') {
+        query = query.order('applicant_full_name', ascending: true);
+      } else {
+        query = query.order('applicant_full_name', ascending: true);
+      }
+      
+      final response = await query.limit(200);
       _voters = List<Map<String, dynamic>>.from(response as List);
       _filtered = _voters;
     } catch (e) {

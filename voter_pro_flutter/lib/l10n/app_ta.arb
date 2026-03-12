@@ -81,5 +81,18 @@
   "voter_society": "சொசைட்டி",
   "language_english": "English",
   "language_marathi": "मराठी",
-  "language_tamil": "தமிழ்"
+  "language_tamil": "தமிழ்",
+  "reports_nameWise": "பெயர் வாரியாக",
+  "reports_alphabetical": "அகரவரிசைப்படி",
+  "reports_boothWise": "சாவடி வாரியாக",
+  "reports_ageWise": "வயது வாரியாக",
+  "reports_mobileWise": "மொபைல் எண் வாரியாக",
+  "reports_favourWise": "ஆதரவு வாரியாக",
+  "reports_deadVoters": "இறந்த வாக்காளர்கள்",
+  "reports_birthday": "பிறந்தநாள்",
+  "reports_roleWise": "பங்கு வாரியாக",
+  "reports_nonVoters": "வாக்களிக்காதவர்கள்",
+  "reports_visited": "பார்வையிட்டவர்கள்",
+  "reports_partyWorker": "கட்சி ஊழியர்",
+  "reports_prabhagWise": "பிரபாக் வாரியாக"
 }

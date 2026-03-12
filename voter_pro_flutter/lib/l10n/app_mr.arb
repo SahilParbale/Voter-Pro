@@ -81,5 +81,18 @@
   "voter_society": "सोसायटी",
   "language_english": "English",
   "language_marathi": "मराठी",
-  "language_tamil": "தமிழ்"
+  "language_tamil": "தமிழ்",
+  "reports_nameWise": "नाव निहाय",
+  "reports_alphabetical": "वर्णक्रमानुसार",
+  "reports_boothWise": "बूथ निहाय",
+  "reports_ageWise": "वयानुसार",
+  "reports_mobileWise": "मोबाईल नंबर निहाय",
+  "reports_favourWise": "पसंती निहाय",
+  "reports_deadVoters": "मृत मतदार",
+  "reports_birthday": "वाढदिवस",
+  "reports_roleWise": "भूमिकेनुसार",
+  "reports_nonVoters": "मतदान न करणारे",
+  "reports_visited": "भेट दिलेले",
+  "reports_partyWorker": "पक्ष कार्यकर्ता",
+  "reports_prabhagWise": "प्रभाग निहाय"
 }

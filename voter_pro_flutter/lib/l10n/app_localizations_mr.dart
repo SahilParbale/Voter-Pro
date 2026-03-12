@@ -253,4 +253,43 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get language_tamil => 'தமிழ்';
+
+  @override
+  String get reports_nameWise => 'नाव निहाय';
+
+  @override
+  String get reports_alphabetical => 'वर्णक्रमानुसार';
+
+  @override
+  String get reports_boothWise => 'बूथ निहाय';
+
+  @override
+  String get reports_ageWise => 'वयानुसार';
+
+  @override
+  String get reports_mobileWise => 'मोबाईल नंबर निहाय';
+
+  @override
+  String get reports_favourWise => 'पसंती निहाय';
+
+  @override
+  String get reports_deadVoters => 'मृत मतदार';
+
+  @override
+  String get reports_birthday => 'वाढदिवस';
+
+  @override
+  String get reports_roleWise => 'भूमिकेनुसार';
+
+  @override
+  String get reports_nonVoters => 'मतदान न करणारे';
+
+  @override
+  String get reports_visited => 'भेट दिलेले';
+
+  @override
+  String get reports_partyWorker => 'पक्ष कार्यकर्ता';
+
+  @override
+  String get reports_prabhagWise => 'प्रभाग निहाय';
 }

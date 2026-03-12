@@ -81,6 +81,16 @@ class DashboardScreen extends ConsumerWidget {
 
             const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
+            // ─── Banner Carousel ───
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: _BannerCarousel(),
+              ),
+            ),
+
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+
             // ─── Quick Actions heading ───
             SliverToBoxAdapter(
               child: Padding(
@@ -309,3 +319,126 @@ const List<_ActionItem> _actions = [
     route: AppRoutes.query,
   ),
 ];
+
+// ───────────────────────────────────────────────
+// Banner Carousel
+// ───────────────────────────────────────────────
+class _BannerCarousel extends StatefulWidget {
+  const _BannerCarousel();
+
+  @override
+  State<_BannerCarousel> createState() => _BannerCarouselState();
+}
+
+class _BannerCarouselState extends State<_BannerCarousel> {
+  late PageController _pageController;
+  int _currentIndex = 0;
+  
+  // Same banner names as the React project's public folder
+  final List<String> _banners = [
+    'assets/images/banner 1.jpeg',
+    'assets/images/banner 2.jpeg',
+    'assets/images/banner 3.jpeg',
+    'assets/images/Banner 4.jpeg',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: 0);
+    _startAutoScroll();
+  }
+
+  void _startAutoScroll() {
+    Future.delayed(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      if (_pageController.hasClients) {
+        final nextPage = (_currentIndex + 1) % _banners.length;
+        _pageController.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOut,
+        );
+      }
+      _startAutoScroll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 160,
+          width: double.infinity,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: PageView.builder(
+              controller: _pageController,
+              onPageChanged: (index) {
+                setState(() => _currentIndex = index);
+              },
+              itemCount: _banners.length,
+              itemBuilder: (context, index) {
+                return Image.asset(
+                  _banners[index],
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    // Fallback gradient if images are not yet placed in assets/images/
+                    return Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppTheme.primaryColor.withOpacity(0.6), 
+                            AppTheme.accentColor.withOpacity(0.6)
+                          ],
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Banner ${index + 1}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Dots indicator
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            _banners.length,
+            (index) => AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              height: 8,
+              width: _currentIndex == index ? 24 : 8,
+              decoration: BoxDecoration(
+                color: _currentIndex == index 
+                    ? AppTheme.primaryColor 
+                    : Colors.grey.withOpacity(0.4),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+

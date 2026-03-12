@@ -253,4 +253,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language_tamil => 'தமிழ்';
+
+  @override
+  String get reports_nameWise => 'Name Wise';
+
+  @override
+  String get reports_alphabetical => 'Alphabetical';
+
+  @override
+  String get reports_boothWise => 'Booth Wise';
+
+  @override
+  String get reports_ageWise => 'Age Wise';
+
+  @override
+  String get reports_mobileWise => 'Mobile Number Wise';
+
+  @override
+  String get reports_favourWise => 'Favour Wise';
+
+  @override
+  String get reports_deadVoters => 'Dead Voters';
+
+  @override
+  String get reports_birthday => 'Birthday';
+
+  @override
+  String get reports_roleWise => 'Role Wise';
+
+  @override
+  String get reports_nonVoters => 'Non Voters';
+
+  @override
+  String get reports_visited => 'Visited';
+
+  @override
+  String get reports_partyWorker => 'Party Worker';
+
+  @override
+  String get reports_prabhagWise => 'Prabhag Wise';
 }
