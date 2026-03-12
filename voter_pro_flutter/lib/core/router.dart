@@ -5,6 +5,7 @@ import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/screens/splash_screen.dart';
 import 'package:voter_pro_flutter/screens/login_screen.dart';
 import 'package:voter_pro_flutter/screens/main_shell.dart';
+import 'package:voter_pro_flutter/screens/reports_screen.dart';
 import 'package:voter_pro_flutter/screens/search_screen.dart';
 import 'package:voter_pro_flutter/screens/user_detail_screen.dart';
 import 'package:voter_pro_flutter/screens/statistics_screen.dart';
@@ -37,6 +38,7 @@ class AppRoutes {
   static const splash         = '/';
   static const login          = '/login';
   static const home           = '/home';          // main shell with bottom nav
+  static const reports        = '/reports';
   static const search         = '/search';
   static const userDetail     = '/user-detail';
   static const survey         = '/survey';
@@ -103,6 +105,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             voters: extra?['voters'] as List<Map<String, dynamic>>?,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.reports,
+        builder: (_, __) => const ReportsScreen(),
       ),
       GoRoute(
         path: AppRoutes.userDetail,

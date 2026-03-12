@@ -5,6 +5,8 @@ import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 
+import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
+
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -131,12 +133,12 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _DashboardCard extends StatelessWidget {
+class _DashboardCard extends ConsumerWidget {
   final _ActionItem item;
   const _DashboardCard({required this.item});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(18),
@@ -144,7 +146,14 @@ class _DashboardCard extends StatelessWidget {
       shadowColor: item.color.withOpacity(0.15),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => context.push(item.route),
+        onTap: () {
+          if (item.route.startsWith('tab:')) {
+            final tabIndex = int.parse(item.route.split(':')[1]);
+            ref.read(mainNavProvider.notifier).state = tabIndex;
+          } else {
+            context.push(item.route);
+          }
+        },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -207,116 +216,60 @@ class _ActionItem {
 
 const List<_ActionItem> _actions = [
   _ActionItem(
-    label: 'Search Voters',
+    label: 'Report',
+    subtitle: 'All reports',
+    icon: Icons.insert_chart_rounded,
+    color: AppTheme.primaryColor,
+    route: 'tab:1:${AppRoutes.reports}',
+  ),
+  _ActionItem(
+    label: 'Search Voter',
     subtitle: 'Find by name/ID',
     icon: Icons.search_rounded,
-    color: AppTheme.primaryColor,
+    color: Color(0xFF10B981),
     route: AppRoutes.search,
   ),
   _ActionItem(
-    label: 'Address Wise',
-    subtitle: 'By address',
-    icon: Icons.location_on_rounded,
-    color: Color(0xFFEF4444),
-    route: AppRoutes.addressWise,
-  ),
-  _ActionItem(
-    label: 'Caste Wise',
-    subtitle: 'By caste',
-    icon: Icons.people_rounded,
+    label: 'User Mgt',
+    subtitle: 'Manage users',
+    icon: Icons.group_rounded,
     color: Color(0xFFF59E0B),
-    route: AppRoutes.casteWise,
+    route: 'tab:3:${AppRoutes.userManagement}',
   ),
   _ActionItem(
-    label: 'Family Wise',
-    subtitle: 'By family',
-    icon: Icons.family_restroom_rounded,
-    color: Color(0xFF10B981),
-    route: AppRoutes.familyWise,
-  ),
-  _ActionItem(
-    label: 'Last Name',
-    subtitle: 'By surname',
-    icon: Icons.sort_by_alpha_rounded,
-    color: Color(0xFF8B5CF6),
-    route: AppRoutes.lastNameWise,
-  ),
-  _ActionItem(
-    label: 'House No.',
-    subtitle: 'By house number',
-    icon: Icons.home_rounded,
-    color: Color(0xFF06B6D4),
-    route: AppRoutes.houseNumWise,
-  ),
-  _ActionItem(
-    label: 'Nagar Wise',
-    subtitle: 'By nagar',
-    icon: Icons.apartment_rounded,
-    color: Color(0xFFF97316),
-    route: AppRoutes.nagarWise,
-  ),
-  _ActionItem(
-    label: 'Society Wise',
-    subtitle: 'By society',
-    icon: Icons.villa_rounded,
-    color: Color(0xFFEC4899),
-    route: AppRoutes.societyWise,
-  ),
-  _ActionItem(
-    label: 'Education',
-    subtitle: 'By education',
-    icon: Icons.school_rounded,
-    color: Color(0xFF14B8A6),
-    route: AppRoutes.educationWise,
-  ),
-  _ActionItem(
-    label: 'Profession',
-    subtitle: 'By profession',
-    icon: Icons.work_rounded,
-    color: Color(0xFF6366F1),
-    route: AppRoutes.professionWise,
+    label: 'Statistics',
+    subtitle: 'View stats',
+    icon: Icons.pie_chart_rounded,
+    color: Color(0xFFEF4444),
+    route: 'tab:2:${AppRoutes.statistics}',
   ),
   _ActionItem(
     label: 'Survey',
     subtitle: 'Conduct survey',
     icon: Icons.assignment_rounded,
-    color: Color(0xFF0EA5E9),
+    color: Color(0xFF8B5CF6),
     route: AppRoutes.survey,
+  ),
+  _ActionItem(
+    label: 'Query',
+    subtitle: 'Custom queries',
+    icon: Icons.help_outline_rounded,
+    color: Color(0xFF06B6D4),
+    route: AppRoutes.query,
+  ),
+  _ActionItem(
+    label: 'About',
+    subtitle: 'App info',
+    icon: Icons.info_outline_rounded,
+    color: Color(0xFFF97316),
+    route: AppRoutes.about,
   ),
   _ActionItem(
     label: 'Ward Map',
     subtitle: 'View on map',
     icon: Icons.map_rounded,
-    color: Color(0xFF84CC16),
+    color: Color(0xFFEC4899),
     route: AppRoutes.wardMap,
-  ),
-  _ActionItem(
-    label: 'Family Slip',
-    subtitle: 'Print slips',
-    icon: Icons.receipt_long_rounded,
-    color: Color(0xFFA855F7),
-    route: AppRoutes.familySlip,
-  ),
-  _ActionItem(
-    label: 'Duplicate Voters',
-    subtitle: 'Find duplicates',
-    icon: Icons.content_copy_rounded,
-    color: Color(0xFFDC2626),
-    route: AppRoutes.duplicateVoters,
-  ),
-  _ActionItem(
-    label: 'Special Voters',
-    subtitle: 'Marked special',
-    icon: Icons.star_rounded,
-    color: Color(0xFFD97706),
-    route: AppRoutes.specialVoters,
-  ),
-  _ActionItem(
-    label: 'Query',
-    subtitle: 'Custom query',
-    icon: Icons.query_stats_rounded,
-    color: Color(0xFF059669),
-    route: AppRoutes.query,
   ),
 ];
 

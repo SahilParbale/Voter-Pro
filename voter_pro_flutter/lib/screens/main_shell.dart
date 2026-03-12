@@ -7,6 +7,8 @@ import 'package:voter_pro_flutter/screens/statistics_screen.dart';
 import 'package:voter_pro_flutter/screens/user_management_screen.dart';
 import 'package:voter_pro_flutter/screens/settings_screen.dart';
 
+import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
+
 /// MainShell — bottom navigation shell (replicates the 5-tab bottom nav in App.tsx)
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -16,8 +18,6 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
-  int _currentIndex = 0;
-
   final List<Widget> _pages = const [
     DashboardScreen(),
     ReportsScreen(),
@@ -36,9 +36,11 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = ref.watch(mainNavProvider);
+
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: currentIndex,
         children: _pages,
       ),
       bottomNavigationBar: Container(
@@ -59,9 +61,9 @@ class _MainShellState extends ConsumerState<MainShell> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: List.generate(_navItems.length, (i) {
                 final item = _navItems[i];
-                final isActive = _currentIndex == i;
+                final isActive = currentIndex == i;
                 return GestureDetector(
-                  onTap: () => setState(() => _currentIndex = i),
+                  onTap: () => ref.read(mainNavProvider.notifier).state = i,
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
