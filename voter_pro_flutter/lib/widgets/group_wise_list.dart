@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
@@ -30,8 +31,10 @@ class GroupWiseList extends StatefulWidget {
 
 class _GroupWiseListState extends State<GroupWiseList> {
   final _supabase = Supabase.instance.client;
-  List<Map<String, dynamic>> _allGroups = [];
-  List<Map<String, dynamic>> _filteredGroups = [];
+  List<Map<String, dynamic>> _allRawData = [];
+  List<Map<String, dynamic>> _displayGroups = [];
+  List<String> _acNumbers = [];
+  String _selectedAc = 'all';
   bool _isLoading = true;
   String? _error;
   String _searchQuery = '';
@@ -49,20 +52,24 @@ class _GroupWiseListState extends State<GroupWiseList> {
     });
 
     try {
-      // Call the Supabase RPC function (matches React's get_xxx_counts)
       final response = await _supabase.rpc(widget.rpcFunction);
+      final List<Map<String, dynamic>> rawData = List<Map<String, dynamic>>.from(response as List);
       
-      final List<Map<String, dynamic>> data = List<Map<String, dynamic>>.from(response as List);
+      _allRawData = rawData;
       
-      // Sort by count descending. Check both 'count' and 'voter_count' keys
-      data.sort((a, b) {
-        final countA = (a['count'] ?? a['voter_count'] ?? 0) as int;
-        final countB = (b['count'] ?? b['voter_count'] ?? 0) as int;
-        return countB.compareTo(countA);
-      });
+      // Extract AC numbers (Part Nos)
+      final parts = rawData
+          .map((e) => e['part_no']?.toString())
+          .where((p) => p != null && p!.isNotEmpty)
+          .cast<String>()
+          .toSet()
+          .toList();
+      parts.sort((a, b) => int.tryParse(a) != null && int.tryParse(b) != null 
+          ? int.parse(a).compareTo(int.parse(b)) 
+          : a.compareTo(b));
+      _acNumbers = parts;
 
-      _allGroups = data;
-      _filteredGroups = data;
+      _processData();
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -70,18 +77,47 @@ class _GroupWiseListState extends State<GroupWiseList> {
     }
   }
 
+  void _processData() {
+    // 1. Filter by selected AC
+    List<Map<String, dynamic>> data = _allRawData;
+    if (_selectedAc != 'all') {
+      data = _allRawData.where((e) => e['part_no']?.toString() == _selectedAc).toList();
+    }
+
+    // 2. Aggregate counts by itemKey
+    final Map<String, int> aggregate = {};
+    for (var row in data) {
+      String key = (row[widget.itemKey]?.toString() ?? '').trim();
+      if (key.isEmpty) key = 'Others';
+      
+      final count = int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
+      aggregate[key] = (aggregate[key] ?? 0) + count;
+    }
+
+    // 3. Convert to list and sort
+    final List<Map<String, dynamic>> groups = aggregate.entries.map((e) => {
+      widget.itemKey: e.key,
+      'count': e.value,
+    }).toList();
+
+    groups.sort((a, b) => (b['count'] as int).compareTo(a['count'] as int));
+
+    // 4. Filter by search query
+    if (_searchQuery.isEmpty) {
+      _displayGroups = groups;
+    } else {
+      _displayGroups = groups.where((g) {
+        final name = (g[widget.itemKey]?.toString() ?? '').toLowerCase();
+        return name.contains(_searchQuery.toLowerCase());
+      }).toList();
+    }
+
+    setState(() {});
+  }
+
   void _filterGroups(String query) {
     _searchQuery = query;
-    setState(() {
-      if (query.isEmpty) {
-        _filteredGroups = _allGroups;
-      } else {
-        _filteredGroups = _allGroups.where((group) {
-          final itemName = (group[widget.itemKey]?.toString() ?? '').toLowerCase();
-          return itemName.contains(query.toLowerCase());
-        }).toList();
-      }
-    });
+    _processData();
   }
 
   Future<void> _onGroupSelect(Map<String, dynamic> group) async {
@@ -96,21 +132,23 @@ class _GroupWiseListState extends State<GroupWiseList> {
 
     try {
       // Fetch voters for this specific group
-      late final List<dynamic> response;
-      if (widget.isIlikeFilter) {
-        response = await _supabase
-            .from('voters')
-            .select()
-            .ilike(widget.dbFilterColumn, '% $itemName')
-            .limit(1000);
+      var query = _supabase.from('voters').select();
+      
+      // Apply AC Number (Part No) filter if selected
+      if (_selectedAc != 'all') {
+        query = query.eq('part_no', _selectedAc);
+      }
+
+      // Handle "Others" category (null or empty values in database)
+      if (itemName == 'Others') {
+        query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
+      } else if (widget.isIlikeFilter) {
+        query = query.ilike(widget.dbFilterColumn, '%$itemName%');
       } else {
-        response = await _supabase
-            .from('voters')
-            .select()
-            .eq(widget.dbFilterColumn, itemName)
-            .limit(1000);
+        query = query.eq(widget.dbFilterColumn, itemName);
       }
           
+      final response = await query.limit(1000);
       final voters = List<Map<String, dynamic>>.from(response);
       
       if (mounted) {
@@ -131,87 +169,234 @@ class _GroupWiseListState extends State<GroupWiseList> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: Text(widget.title),
-        elevation: 0),
-      body: Column(
+      backgroundColor: AppTheme.lightBg,
+      body: Stack(
         children: [
-          // Search Bar
-          Container(
-            color: AppTheme.primaryColor,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: TextField(
-              onChanged: _filterGroups,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                hintText: widget.searchHint,
-                hintStyle: const TextStyle(color: Colors.white60),
-                prefixIcon: const Icon(Icons.search, color: Colors.white60),
-                filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.1),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0)))),
-          
-          // Count header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            width: double.infinity,
-            color: Colors.white,
-            child: Text(
-              'Total: ${_isLoading ? "..." : _filteredGroups.length}',
-              style: const TextStyle(
-                color: Colors.grey,
-                fontWeight: FontWeight.bold))),
-          
-          // List
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(child: Text('Error: $_error\nMake sure the RPC exists in Supabase.', textAlign: TextAlign.center))
-                    : _filteredGroups.isEmpty
-                        ? const Center(child: Text('No groups found'))
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(12),
-                            itemCount: _filteredGroups.length,
-                            itemBuilder: (context, index) {
-                              final group = _filteredGroups[index];
-                              final itemName = group[widget.itemKey]?.toString() ?? 'Unknown';
-                              final count = (group['count'] ?? group['voter_count'] ?? 0).toString();
-                              
-                              return Card(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                child: ListTile(
-                                  onTap: () => _onGroupSelect(group),
-                                  title: Row(
+          // Background Curve
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 180,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppTheme.primaryDark,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Column(
+              children: [
+                // Custom AppBar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.title,
+                        style: GoogleFonts.inter(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Search & Filter Bar
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        TextField(
+                          onChanged: _filterGroups,
+                          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500),
+                          decoration: InputDecoration(
+                            hintText: widget.searchHint,
+                            hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.black38),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark, size: 20),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 14))),
+                        
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                        
+                        DropdownButtonFormField<String>(
+                          value: _selectedAc,
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+                          style: GoogleFonts.inter(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w600),
+                          items: [
+                            const DropdownMenuItem(value: 'all', child: Text('ALL AC NUMBERS')),
+                            ..._acNumbers.map((ac) => DropdownMenuItem(value: ac, child: Text('AC $ac'))),
+                          ],
+                          onChanged: (v) {
+                            _selectedAc = v!;
+                            _processData();
+                          },
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            contentPadding: EdgeInsets.fromLTRB(16, 8, 12, 8),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                
+                // Count header
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          'TOTAL CATEGORIES: ${_isLoading ? "..." : _displayGroups.length}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                            color: AppTheme.primaryDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                // List
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
+                      : _error != null
+                          ? Center(child: Text('Error: $_error\nMake sure the RPC exists in Supabase.', textAlign: TextAlign.center))
+                          : _displayGroups.isEmpty
+                              ? Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                                          borderRadius: BorderRadius.circular(8)),
-                                        child: Text(
-                                          '${index + 1}',
-                                          style: const TextStyle(
-                                            color: AppTheme.primaryColor,
-                                            fontWeight: FontWeight.bold))),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Text(
-                                          itemName,
-                                          style: const TextStyle(fontWeight: FontWeight.w600))),
+                                      const Icon(Icons.search_off_rounded, size: 64, color: Colors.black12),
+                                      const SizedBox(height: 16),
                                       Text(
-                                        count,
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppTheme.primaryColor)),
-                                    ])));
-                            })),
-        ]));
+                                        'No results found', 
+                                        style: GoogleFonts.inter(fontSize: 16, color: Colors.blueGrey.shade200, fontWeight: FontWeight.w600),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : ListView.builder(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                  itemCount: _displayGroups.length,
+                                  itemBuilder: (context, index) {
+                                    final group = _displayGroups[index];
+                                    final itemName = group[widget.itemKey]?.toString() ?? 'Unknown';
+                                    final count = (group['count'] ?? group['voter_count'] ?? 0).toString();
+                                    
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.04),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ListTile(
+                                        onTap: () => _onGroupSelect(group),
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                        leading: Container(
+                                          width: 40,
+                                          height: 40,
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.primaryDark.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '${index + 1}',
+                                              style: GoogleFonts.inter(
+                                                color: AppTheme.primaryDark,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        title: Text(
+                                          itemName,
+                                          style: GoogleFonts.inter(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                        trailing: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.primaryDark,
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                          child: Text(
+                                            count,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w800,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
