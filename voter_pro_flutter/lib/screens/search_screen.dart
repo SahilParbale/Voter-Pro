@@ -178,7 +178,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             height: 160,
             child: Container(
               decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
@@ -228,7 +228,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
-                        prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryColor),
+                        prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         suffixIcon: _searchCtrl.text.isNotEmpty
                             ? IconButton(
@@ -268,7 +268,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
-                            color: AppTheme.primaryColor,
+                            color: AppTheme.primaryDark,
                           ),
                         ),
                       ),
@@ -286,7 +286,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 // List
                 Expanded(
                   child: _isLoading && _voters.isEmpty
-                      ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor))
+                      ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
                       : _error != null
                           ? Center(child: Text('Error: $_error'))
                           : _voters.isEmpty
@@ -312,7 +312,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       // Loading indicator at the bottom
                                       return const Padding(
                                         padding: EdgeInsets.symmetric(vertical: 32),
-                                        child: Center(child: CircularProgressIndicator(color: AppTheme.primaryColor)),
+                                        child: Center(child: CircularProgressIndicator(color: AppTheme.primaryDark)),
                                       );
                                     }
                                     
@@ -377,14 +377,14 @@ class _VoterCard extends StatelessWidget {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    color: AppTheme.primaryDark.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Center(
                     child: Text(
                       name.isNotEmpty ? name[0].toUpperCase() : '?',
                       style: GoogleFonts.inter(
-                        color: AppTheme.primaryColor,
+                        color: AppTheme.primaryDark,
                         fontWeight: FontWeight.bold,
                         fontSize: 22,
                       ),
@@ -410,7 +410,7 @@ class _VoterCard extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (voterId.isNotEmpty) _Chip(voterId, AppTheme.primaryColor),
+                          if (voterId.isNotEmpty) _Chip(voterId, AppTheme.primaryDark),
                           if (age.isNotEmpty) _Chip('$age YRS', Colors.black54),
                           if (gender.isNotEmpty) _Chip(gender.toUpperCase(), Colors.black54),
                           if (partNo.isNotEmpty) _Chip('PART $partNo', Colors.black54),

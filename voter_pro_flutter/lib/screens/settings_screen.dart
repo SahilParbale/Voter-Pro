@@ -69,7 +69,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             height: 140, // Reduced height as per previous adjustments
             child: Container(
               decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
@@ -78,30 +78,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.maybePop(context),
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'CONFIGURATION',
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: _handleSave,
-                        icon: const Icon(Icons.save_rounded, color: Colors.white),
-                        tooltip: l10n.common_save,
-                      ),
-                    ],
-                  ),
+                  child: const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -135,13 +112,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 dividerColor: Colors.transparent,
                 indicator: BoxDecoration(
                   borderRadius: BorderRadius.circular(14),
-                  color: AppTheme.primaryColor.withOpacity(0.08),
+                  color: AppTheme.primaryDark.withOpacity(0.08),
                   border: Border.all(
-                    color: AppTheme.primaryColor.withOpacity(0.2),
+                    color: AppTheme.primaryDark.withOpacity(0.2),
                     width: 1,
                   ),
                 ),
-                labelColor: AppTheme.primaryColor,
+                labelColor: AppTheme.primaryDark,
                 unselectedLabelColor: Colors.black38,
                 labelStyle: GoogleFonts.inter(
                   fontWeight: FontWeight.w800, 
@@ -435,7 +412,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+              borderSide: const BorderSide(color: AppTheme.primaryDark, width: 2),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
       ],
@@ -449,7 +426,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       value: value,
       onChanged: onChanged,
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      activeColor: AppTheme.primaryColor,
+      activeColor: AppTheme.primaryDark,
     );
   }
 }
@@ -490,10 +467,10 @@ class _SettingsGroup extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    color: AppTheme.primaryDark.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, color: AppTheme.primaryColor, size: 18),
+                  child: Icon(icon, color: AppTheme.primaryDark, size: 18),
                 ),
                 const SizedBox(width: 12),
                 Text(

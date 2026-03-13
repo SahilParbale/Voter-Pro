@@ -2,18 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Vibrant Orange Theme (Government Official & Modern)
-  static const Color primaryColor = Color(0xFFF47C20); // Vibrant Orange
-  static const Color primaryDark = Color(0xFFE06B17); // Deep Orange
-  static const Color accentColor = Color(0xFF138808); // Green
-  static const Color successColor = Color(0xFF28A745); // Green Action Button
-  static const Color errorColor = Color(0xFFDC3545); // Red
-  static const Color warningColor = Color(0xFFFFC107); // Yellow
+  // Sky Blue (Brand) Palette
+  static const Color brand50 = Color(0xFFF0F9FF);
+  static const Color brand100 = Color(0xFFE0F2FE);
+  static const Color brand200 = Color(0xFFBAE6FD);
+  static const Color brand300 = Color(0xFF7DD3FC);
+  static const Color brand400 = Color(0xFF38BDF8);
+  static const Color brand500 = Color(0xFF0EA5E9);
+  static const Color brand600 = Color(0xFF0284C7); // Primary
+  static const Color brand700 = Color(0xFF0369A1); // Darker
+  static const Color brand800 = Color(0xFF075985);
+  static const Color brand900 = Color(0xFF0C4A6E);
+  static const Color brand950 = Color(0xFF082F49);
+
+  static const Color primaryColor = brand600;
+  static const Color primaryDark = brand700;
+  static const Color accentColor = brand400;
+  static const Color successColor = Color(0xFF138808); // Keeping Government Green for success
+  static const Color errorColor = Color(0xFFDC3545);
+  static const Color warningColor = Color(0xFFFFC107);
 
   // Light background palette
-  static const Color lightBg = Color(0xFFF4F8FB); // Very light greyish blue
-  static const Color lightSurface = Color(0xFFFFFFFF); // Pure White Surface
-  static const Color lightBorder = Color(0xFFEAECEE); // Very subtle border
+  static const Color lightBg = brand50; // Use soft blue for background
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightBorder = Color(0xFFEAECEE);
+
+  static const LinearGradient softBlueGradient = LinearGradient(
+    colors: [brand50, Colors.white],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
 
   static TextTheme _buildTextTheme() {
     return GoogleFonts.interTextTheme().copyWith(

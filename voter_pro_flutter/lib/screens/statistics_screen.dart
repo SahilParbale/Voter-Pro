@@ -26,7 +26,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
   List<Map<String, dynamic>> _genderData = [];
 
   final List<Color> _chartColors = [
-    AppTheme.primaryColor,
+    AppTheme.primaryDark,
     AppTheme.successColor,
     const Color(0xFFF59E0B), // Amber
     AppTheme.errorColor,
@@ -122,7 +122,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
             height: 180,
             child: Container(
               decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
@@ -188,7 +188,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                           child: Row(
                             children: [
-                              _buildSummaryCard(Icons.people_alt_rounded, 'Total Voters', _totalVoters.toString(), Colors.white, AppTheme.primaryColor),
+                              _buildSummaryCard(Icons.people_alt_rounded, 'Total Voters', _totalVoters.toString(), Colors.white, AppTheme.primaryDark),
                               const SizedBox(width: 16),
                               _buildSummaryCard(Icons.apartment_rounded, 'Total Booths', _totalBooths.toString(), Colors.white, const Color(0xFFF59E0B)),
                             ],
@@ -214,9 +214,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               controller: _tabController,
                               labelStyle: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 13),
                               unselectedLabelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
-                              labelColor: AppTheme.primaryColor,
+                              labelColor: AppTheme.primaryDark,
                               unselectedLabelColor: Colors.black45,
-                              indicatorColor: AppTheme.primaryColor,
+                              indicatorColor: AppTheme.primaryDark,
                               indicatorWeight: 3,
                               indicatorSize: TabBarIndicatorSize.label,
                               dividerColor: Colors.transparent,

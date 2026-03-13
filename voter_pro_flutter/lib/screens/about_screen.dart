@@ -30,7 +30,7 @@ class AboutScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(isMarathi ? 'आमच्याबद्दल' : 'About Us'),
-        backgroundColor: AppTheme.primaryColor,
+        backgroundColor: AppTheme.primaryDark,
         foregroundColor: Colors.white,
         elevation: 0),
       body: SingleChildScrollView(
@@ -52,7 +52,7 @@ class AboutScreen extends ConsumerWidget {
                         'assets/images/logo.png',
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) =>
-                            Icon(Icons.business_rounded, size: 80, color: AppTheme.primaryColor.withOpacity(0.5)))),
+                            Icon(Icons.business_rounded, size: 80, color: AppTheme.primaryDark.withOpacity(0.5)))),
                     const SizedBox(height: 16),
                     Text(
                       isMarathi ? 'कृष्णा कन्सल्टंट, पुणे' : 'Krishna Consultant, Pune',
@@ -89,7 +89,7 @@ class AboutScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.info_outline_rounded, color: AppTheme.primaryColor),
+                        Icon(Icons.info_outline_rounded, color: AppTheme.primaryDark),
                         const SizedBox(width: 8),
                         Text(
                           isMarathi ? 'आमच्याबद्दल' : 'About Us',
@@ -115,7 +115,7 @@ class AboutScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.public_rounded, color: AppTheme.primaryColor),
+                        Icon(Icons.public_rounded, color: AppTheme.primaryDark),
                         const SizedBox(width: 8),
                         Text(
                           isMarathi ? 'आमची सॉफ्टवेअर्स' : 'Our Software Solutions',
@@ -144,7 +144,7 @@ class AboutScreen extends ConsumerWidget {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
+                                  color: AppTheme.primaryDark,
                                   fontSize: 15))))
                           .toList()),
                   ]))),
@@ -187,7 +187,7 @@ class AboutScreen extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.phone_rounded, color: AppTheme.primaryColor),
+                        Icon(Icons.phone_rounded, color: AppTheme.primaryDark),
                         const SizedBox(width: 8),
                         Text(
                           isMarathi ? 'संपर्क' : 'Contact Us',
@@ -207,7 +207,7 @@ class AboutScreen extends ConsumerWidget {
                                 decoration: BoxDecoration(
                                   color: AppTheme.primaryColor.withOpacity(0.1),
                                   shape: BoxShape.circle),
-                                child: Icon(Icons.call_rounded, size: 16, color: AppTheme.primaryColor)),
+                                child: Icon(Icons.call_rounded, size: 16, color: AppTheme.primaryDark)),
                               const SizedBox(width: 12),
                               Text(
                                 number,
@@ -224,7 +224,7 @@ class AboutScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: AppTheme.primaryColor.withOpacity(0.1),
                             shape: BoxShape.circle),
-                          child: Icon(Icons.location_on_rounded, size: 16, color: AppTheme.primaryColor)),
+                          child: Icon(Icons.location_on_rounded, size: 16, color: AppTheme.primaryDark)),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

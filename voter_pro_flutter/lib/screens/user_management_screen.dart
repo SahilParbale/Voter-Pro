@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:go_router/go_router.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -109,7 +111,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryColor,
+                            backgroundColor: AppTheme.primaryDark,
                             foregroundColor: Colors.white),
                           onPressed: () {
                             Navigator.pop(context);
@@ -135,131 +137,233 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: Text(l10n.dashboard_users),
-        elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search users...',
-                prefixIcon: const Icon(Icons.search, color: Colors.white70),
-                filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.2),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none),
-                hintStyle: const TextStyle(color: Colors.white70),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0)),
-              style: const TextStyle(color: Colors.white),
-              onChanged: (val) => setState(() => _searchQuery = val))))),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : filteredAdmins.isEmpty
-              ? Center(
+      backgroundColor: AppTheme.lightBg,
+      body: Stack(
+        children: [
+          // ─── Fixed Curved Header ───
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 160,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppTheme.primaryDark,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.people_outline, size: 64, color: Colors.grey),
-                      const SizedBox(height: 16),
-                      const Text('No Users Found', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 8),
-                      Text('Adjust your search query', style: TextStyle(color: Colors.grey.shade600)),
-                    ]))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: filteredAdmins.length,
-                  itemBuilder: (context, index) {
-                    final admin = filteredAdmins[index];
-                    final name = admin['name']?.toString() ?? 'Unknown';
-                    final mobile = admin['mobile_number']?.toString() ?? '-';
-                    final email = admin['email']?.toString() ?? 'Not provided';
-                    final lastLoginStr = admin['last_login']?.toString();
-                    
-                    String formattedDate = '-';
-                    if (lastLoginStr != null) {
-                      try {
-                        final dt = DateTime.parse(lastLoginStr);
-                        formattedDate = '${dt.day}/${dt.month}/${dt.year}';
-                      } catch (_) {}
-                    }
+                      Row(
+                        children: [
+                          if (Navigator.canPop(context))
+                            IconButton(
+                              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                              onPressed: () => context.pop(),
+                            ),
+                          const SizedBox(width: 4),
+                          Text(
+                            l10n.dashboard_users.toUpperCase(),
+                            style: GoogleFonts.inter(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      // Search Bar
+                      Container(
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          onChanged: (val) => setState(() => _searchQuery = val),
+                          textAlignVertical: TextAlignVertical.center,
+                          decoration: InputDecoration(
+                            hintText: 'Search for users...',
+                            hintStyle: GoogleFonts.inter(color: Colors.black38, fontSize: 14),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
 
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
+          // ─── Main Content ───
+          Padding(
+            padding: const EdgeInsets.only(top: 170),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
+                : filteredAdmins.isEmpty
+                    ? Center(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
-                                      foregroundColor: AppTheme.primaryColor,
-                                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?')),
-                                    const SizedBox(width: 12),
-                                    Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                        Text(mobile, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                                      ]),
-                                  ]),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12)),
-                                  child: const Text('Active', style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold))),
-                              ]),
+                            const Icon(Icons.people_outline, size: 64, color: Colors.black12),
                             const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                const Icon(Icons.email_outlined, size: 16, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                const Text('Email: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                                Expanded(child: Text(email, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13), overflow: TextOverflow.ellipsis)),
-                              ]),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(Icons.access_time, size: 16, color: Colors.grey),
-                                const SizedBox(width: 8),
-                                const Text('Last Login: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                                Text(formattedDate, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
-                              ]),
-                            const Divider(height: 24),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () => _showPermissionsDialog(admin),
-                                    icon: const Icon(Icons.settings, size: 16),
-                                    label: const Text('Access', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () {},
-                                    icon: const Icon(Icons.local_activity_outlined, size: 16),
-                                    label: const Text('Activity', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () {},
-                                    icon: const Icon(Icons.assignment_outlined, size: 16),
-                                    label: const Text('Survey', style: TextStyle(fontSize: 12)),
-                                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)))),
-                              ]),
-                          ])));
-                  }));
+                            Text(
+                              'No Users Found',
+                              style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black38),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        itemCount: filteredAdmins.length,
+                        itemBuilder: (context, index) {
+                          final admin = filteredAdmins[index];
+                          final name = admin['name']?.toString() ?? 'Unknown';
+                          final mobile = admin['mobile_number']?.toString() ?? '-';
+                          final email = admin['email']?.toString() ?? 'Not provided';
+                          final lastLoginStr = admin['last_login']?.toString();
+                          
+                          String formattedDate = '-';
+                          if (lastLoginStr != null) {
+                            try {
+                              final dt = DateTime.parse(lastLoginStr);
+                              formattedDate = '${dt.day}/${dt.month}/${dt.year}';
+                            } catch (_) {}
+                          }
+
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(color: Colors.black.withOpacity(0.05)),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          CircleAvatar(
+                                            backgroundColor: AppTheme.primaryDark.withOpacity(0.1),
+                                            foregroundColor: AppTheme.primaryDark,
+                                            child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?')),
+                                          const SizedBox(width: 12),
+                                          Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(name, style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 16)),
+                                              Text(mobile, style: GoogleFonts.inter(color: Colors.black45, fontSize: 13, fontWeight: FontWeight.w500)),
+                                            ]),
+                                        ]),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.green.withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(12)),
+                                        child: Text('Active', style: GoogleFonts.inter(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold))),
+                                    ]),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(Icons.email_outlined, 'Email', email),
+                                  const SizedBox(height: 8),
+                                  _DetailRow(Icons.access_time_rounded, 'Last Login', formattedDate),
+                                  const Divider(height: 24, color: AppTheme.lightBorder),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _ActionBtn(
+                                          icon: Icons.settings_rounded,
+                                          label: 'Access',
+                                          onPressed: () => _showPermissionsDialog(admin),
+                                        )),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _ActionBtn(
+                                          icon: Icons.local_activity_outlined,
+                                          label: 'Activity',
+                                          onPressed: () {},
+                                        )),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _ActionBtn(
+                                          icon: Icons.assignment_outlined,
+                                          label: 'Survey',
+                                          onPressed: () {},
+                                        )),
+                                    ]),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  const _DetailRow(this.icon, this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: Colors.black26),
+        const SizedBox(width: 8),
+        Text('$label: ', style: GoogleFonts.inter(color: Colors.black38, fontSize: 12, fontWeight: FontWeight.w600)),
+        Expanded(child: Text(value, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12, color: Colors.black87), overflow: TextOverflow.ellipsis)),
+      ],
+    );
+  }
+}
+
+class _ActionBtn extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  const _ActionBtn({required this.icon, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 14),
+      label: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        foregroundColor: AppTheme.primaryDark,
+        side: BorderSide(color: AppTheme.primaryDark.withOpacity(0.2)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 }

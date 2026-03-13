@@ -61,7 +61,7 @@ class DashboardScreen extends ConsumerWidget {
                           icon: Icons.people_rounded,
                           title: 'Total Voters',
                           value: '12,458',
-                          color: AppTheme.primaryColor, // Orange
+                          color: AppTheme.primaryDark, // Sky Blue (replaces Orange)
                           change: '+2.3%',
                         ),
                       ),
@@ -144,7 +144,7 @@ class DashboardScreen extends ConsumerWidget {
                 Container(
                   height: 180,
                   decoration: const BoxDecoration(
-                    color: AppTheme.primaryColor,
+                    color: AppTheme.primaryDark,
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(32),
                       bottomRight: Radius.circular(32),
@@ -526,7 +526,7 @@ const List<_ActionItem> _actions = [
     label: 'Report',
     subtitle: 'All reports',
     icon: Icons.insert_chart_rounded,
-    color: Color(0xFFF47C20), // Orange
+    color: AppTheme.brand700, // Deep Blue (replaces Orange)
     route: 'tab:1:${AppRoutes.reports}',
   ),
   _ActionItem(
@@ -540,7 +540,7 @@ const List<_ActionItem> _actions = [
     label: 'User Mgt',
     subtitle: 'Manage users',
     icon: Icons.group_rounded,
-    color: Color(0xFFE06B17), // Deep Orange
+    color: AppTheme.brand800, // Darker Blue (replaces Deep Orange)
     route: 'tab:3:${AppRoutes.userManagement}',
   ),
   _ActionItem(
@@ -554,7 +554,7 @@ const List<_ActionItem> _actions = [
     label: 'Survey',
     subtitle: 'Conduct survey',
     icon: Icons.assignment_rounded,
-    color: Color(0xFFFCA311), // Yellow Orange
+    color: AppTheme.brand500, // Mid Blue (replaces Yellow Orange)
     route: AppRoutes.survey,
   ),
   _ActionItem(
@@ -568,7 +568,7 @@ const List<_ActionItem> _actions = [
     label: 'About',
     subtitle: 'App info',
     icon: Icons.info_outline_rounded,
-    color: Color(0xFFD35400), // Darker Orange
+    color: AppTheme.brand900, // Darkest Blue (replaces Darker Orange)
     route: AppRoutes.about,
   ),
   _ActionItem(
@@ -596,10 +596,10 @@ class _BannerCarouselState extends State<_BannerCarousel> {
 
   // Same banner names as the React project's public folder
   final List<String> _banners = [
-    'assets/images/banner 1.jpeg',
-    'assets/images/banner 2.jpeg',
-    'assets/images/banner 3.jpeg',
-    'assets/images/Banner 4.jpeg',
+    'assets/images/banner_1.jpg',
+    'assets/images/banner_2.jpg',
+    'assets/images/banner_3.jpg',
+    'assets/images/banner_4.jpg',
   ];
 
   @override
@@ -635,20 +635,22 @@ class _BannerCarouselState extends State<_BannerCarousel> {
     return Column(
       children: [
         Container(
-          height: 160,
+          height: 140, // Reduced from 160
           width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 4), // Added subtle margin
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            color: Colors.white, // Ensure white background
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 15,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             child: PageView.builder(
               controller: _pageController,
               onPageChanged: (index) {
@@ -660,16 +662,20 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                   _banners[index],
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
+                    debugPrint('Error loading asset ${_banners[index]}: $error');
                     return Container(
-                      decoration: const BoxDecoration(color: AppTheme.primaryDark),
+                      decoration: BoxDecoration(color: Colors.grey.shade200),
                       child: Center(
-                        child: Text(
-                          'Banner ${index + 1}',
-                          style: GoogleFonts.inter(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.image_not_supported_outlined, size: 32, color: Colors.grey.shade400),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Banner ${index + 1} not found',
+                              style: GoogleFonts.inter(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -692,7 +698,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
               width: _currentIndex == index ? 24 : 6,
               decoration: BoxDecoration(
                 color: _currentIndex == index
-                    ? AppTheme.primaryColor
+                    ? AppTheme.primaryDark
                     : Colors.grey.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(4),
               ),

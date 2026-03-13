@@ -73,7 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       backgroundColor: AppTheme.lightBg,
       body: Stack(
         children: [
-          // Orange Header Background with Curve
+          // Sky Blue Header Background with Curve
           Positioned(
             top: 0,
             left: 0,
@@ -81,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             height: MediaQuery.of(context).size.height * 0.45,
             child: Container(
               decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
@@ -151,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               blurRadius: 10,
                               offset: const Offset(0, 4))
                           ]),
-                        child: const Icon(Icons.how_to_vote_rounded, size: 36, color: AppTheme.primaryColor)),
+                        child: const Icon(Icons.how_to_vote_rounded, size: 36, color: AppTheme.primaryDark)),
                       const SizedBox(height: 16),
                       Text(
                         'VOTER PRO',

@@ -79,7 +79,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           height: 180,
           child: Container(
             decoration: const BoxDecoration(
-              color: AppTheme.primaryColor,
+              color: AppTheme.primaryDark,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),
@@ -138,7 +138,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           decoration: InputDecoration(
                             hintText: 'Search for a report...',
                             hintStyle: GoogleFonts.inter(color: Colors.black38),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryColor),
+                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
                             suffixIcon: _searchQuery.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(Icons.clear_rounded, color: Colors.black38),

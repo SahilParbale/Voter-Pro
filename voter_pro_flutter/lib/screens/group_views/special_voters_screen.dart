@@ -97,7 +97,7 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: AppTheme.primaryColor.withValues(alpha: 0.3), width: 1.5, strokeAlign: BorderSide.strokeAlignInside)),
+                        side: BorderSide(color: AppTheme.primaryDark.withValues(alpha: 0.3), width: 1.5, strokeAlign: BorderSide.strokeAlignInside)),
                       child: InkWell(
                         onTap: () => context.push(AppRoutes.userDetail, extra: voter),
                         borderRadius: BorderRadius.circular(12),
@@ -145,14 +145,14 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
                                   Icon(
                                     isVoted ? Icons.check_circle : Icons.schedule,
                                     size: 16,
-                                    color: isVoted ? Colors.green : Colors.orange),
+                                    color: isVoted ? Colors.green : AppTheme.brand500),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Voting: $status',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
-                                      color: isVoted ? Colors.green : Colors.orange)),
+                                      color: isVoted ? Colors.green : AppTheme.brand500)),
                                 ]),
                             ]))));
                   }));

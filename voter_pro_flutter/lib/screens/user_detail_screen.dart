@@ -29,11 +29,11 @@ class UserDetailScreen extends StatelessWidget {
           SliverAppBar(
             expandedHeight: 160,
             pinned: true,
-            backgroundColor: AppTheme.primaryColor,
+            backgroundColor: AppTheme.primaryDark,
             leading: const BackButton(color: Colors.white),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 child: SafeArea(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -126,7 +126,7 @@ class _SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: AppTheme.primaryColor, size: 18),
+                Icon(icon, color: AppTheme.primaryDark, size: 18),
                 const SizedBox(width: 8),
                 Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               ]),

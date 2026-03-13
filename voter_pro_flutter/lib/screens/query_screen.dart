@@ -166,7 +166,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       backgroundColor: AppTheme.lightBg,
       body: Stack(
         children: [
-          // Curved Orange Background
+          // Curved Sky Blue Background
           Positioned(
             top: 0,
             left: 0,
@@ -174,7 +174,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             height: 140,
             child: Container(
               decoration: const BoxDecoration(
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(32),
                   bottomRight: Radius.circular(32),
@@ -228,7 +228,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                                 'Submit Query',
                                 style: GoogleFonts.inter(
                                   fontWeight: FontWeight.bold,
-                                  color: _activeView == 'submit' ? AppTheme.primaryColor : Colors.white,
+                                  color: _activeView == 'submit' ? AppTheme.primaryDark : Colors.white,
                                 ),
                               ),
                             ),
@@ -255,7 +255,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                                 'My Queries',
                                 style: GoogleFonts.inter(
                                   fontWeight: FontWeight.bold,
-                                  color: _activeView == 'list' ? AppTheme.primaryColor : Colors.white,
+                                  color: _activeView == 'list' ? AppTheme.primaryDark : Colors.white,
                                 ),
                               ),
                             ),
@@ -301,10 +301,10 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    color: AppTheme.primaryDark.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.help_outline_rounded, color: AppTheme.primaryColor),
+                  child: const Icon(Icons.help_outline_rounded, color: AppTheme.primaryDark),
                 ),
                 const SizedBox(width: 12),
                 Text(
@@ -403,7 +403,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               height: 56,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
+                  backgroundColor: AppTheme.primaryDark,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
@@ -425,7 +425,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
 
   Widget _buildListView() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryColor));
+      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark));
     }
 
     if (_queries.isEmpty) {

@@ -140,7 +140,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             const SizedBox(height: 4),
             Icon(
               isPending ? Icons.schedule : Icons.check_circle,
-              color: isPending ? Colors.orange : Colors.green,
+              color: isPending ? AppTheme.brand500 : Colors.green,
               size: 20),
           ])));
   }

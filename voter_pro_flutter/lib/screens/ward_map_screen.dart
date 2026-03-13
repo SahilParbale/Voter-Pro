@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/core/theme.dart';
 
 class WardMapScreen extends StatefulWidget {
   const WardMapScreen({super.key});
@@ -160,10 +161,10 @@ class _WardMapScreenState extends State<WardMapScreen> {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(8),
-                          color: Colors.orange.shade50,
+                          color: AppTheme.brand50,
                           child: Text(
                             'Click map to add points.\nPoints: ${_customBoundary.length}',
-                            style: TextStyle(color: Colors.orange.shade800, fontSize: 11))),
+                            style: TextStyle(color: AppTheme.brand800, fontSize: 11))),
                         const SizedBox(height: 8),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
