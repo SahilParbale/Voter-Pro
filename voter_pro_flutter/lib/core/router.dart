@@ -30,6 +30,7 @@ import 'package:voter_pro_flutter/screens/survey_form_screen.dart';
 import 'package:voter_pro_flutter/screens/ward_map_screen.dart';
 import 'package:voter_pro_flutter/screens/query_screen.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/scanner_screen.dart';
 
 // ───────────────────────────────────────────────
 // Route paths
@@ -46,6 +47,7 @@ class AppRoutes {
   static const wardMap        = '/map';
   static const query          = '/query';
   static const about          = '/about';
+  static const scanner        = '/scanner';
 
   // Group views
   static const addressWise    = '/address-wise';
@@ -139,5 +141,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.statistics,     builder: (_, __) => const StatisticsScreen()),
       GoRoute(path: AppRoutes.settings,       builder: (_, __) => const SettingsScreen()),
       GoRoute(path: AppRoutes.userManagement, builder: (_, __) => const UserManagementScreen()),
+      GoRoute(path: AppRoutes.scanner,        builder: (_, __) => const ScannerScreen()),
     ]);
 });

@@ -222,7 +222,9 @@ class DashboardScreen extends ConsumerWidget {
                                     ),
                                     child: IconButton(
                                       icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
-                                      onPressed: () {},
+                                      onPressed: () {
+                                        context.push(AppRoutes.scanner);
+                                      },
                                     ),
                                   ),
                                   const SizedBox(width: 12),
