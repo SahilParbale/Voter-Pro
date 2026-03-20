@@ -154,7 +154,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         tooltip: 'Export',
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Export functionality coming soon', style: TextStyle(color: Colors.white)), backgroundColor: AppTheme.primaryDark),
+                            SnackBar(content: Text(l10n.stats_exportComingSoon, style: const TextStyle(color: Colors.white)), backgroundColor: AppTheme.primaryDark),
                           );
                         },
                       ),
@@ -172,7 +172,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
                         child: Text(
-                          'Error: $_error\n\nPlease ensure get_voter_statistics RPC exists.',
+                          l10n.stats_rpcErrorText,
                           textAlign: TextAlign.center,
                           style: GoogleFonts.inter(color: AppTheme.errorColor, fontWeight: FontWeight.bold),
                         ),
@@ -188,9 +188,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                           child: Row(
                             children: [
-                              _buildSummaryCard(Icons.people_alt_rounded, 'Total Voters', _totalVoters.toString(), Colors.white, AppTheme.primaryDark),
+                              _buildSummaryCard(Icons.people_alt_rounded, l10n.dashboard_totalVoters, _totalVoters.toString(), Colors.white, AppTheme.primaryDark),
                               const SizedBox(width: 16),
-                              _buildSummaryCard(Icons.apartment_rounded, 'Total Booths', _totalBooths.toString(), Colors.white, const Color(0xFFF59E0B)),
+                              _buildSummaryCard(Icons.apartment_rounded, l10n.stats_totalBooths, _totalBooths.toString(), Colors.white, const Color(0xFFF59E0B)),
                             ],
                           ),
                         ),
@@ -220,10 +220,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               indicatorWeight: 3,
                               indicatorSize: TabBarIndicatorSize.label,
                               dividerColor: Colors.transparent,
-                              tabs: const [
-                                Tab(text: 'Age'),
-                                Tab(text: 'Gender'),
-                                Tab(text: 'Counters'),
+                              tabs: [
+                                Tab(text: l10n.stats_tabAge),
+                                Tab(text: l10n.stats_tabGender),
+                                Tab(text: l10n.stats_tabCounters),
                               ],
                             ),
                           ),
@@ -234,9 +234,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           child: TabBarView(
                             controller: _tabController,
                             children: [
-                              _buildAgeTab(),
-                              _buildGenderTab(),
-                              _buildComingSoonTab(),
+                              _buildAgeTab(l10n),
+                              _buildGenderTab(l10n),
+                              _buildComingSoonTab(l10n),
                             ],
                           ),
                         ),
@@ -301,8 +301,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildAgeTab() {
-    if (_ageData.isEmpty) return Center(child: Text('No age data available', style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
+  Widget _buildAgeTab(AppLocalizations l10n) {
+    if (_ageData.isEmpty) return Center(child: Text(l10n.stats_noAgeData, style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -324,7 +324,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Age Distribution', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(l10n.stats_ageDistribution, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
                     Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppTheme.lightBg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.bar_chart_rounded, color: Colors.black45, size: 20)),
                   ],
                 ),
@@ -361,7 +361,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87),
                           ),
                           Text(
-                            'Total',
+                            l10n.common_total,
                             style: GoogleFonts.inter(fontSize: 13, color: Colors.black45, fontWeight: FontWeight.bold),
                           ),
                         ],
@@ -388,7 +388,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               children: [
                                 Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                                 const SizedBox(width: 8),
-                                Text('${item['range']} years', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                                Text('${item['range']} ${l10n.stats_years}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
                               ],
                             ),
                             Text('${item['count']} (${item['percentage']}%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
@@ -416,8 +416,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildGenderTab() {
-    if (_genderData.isEmpty) return Center(child: Text('No gender data available', style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
+  Widget _buildGenderTab(AppLocalizations l10n) {
+    if (_genderData.isEmpty) return Center(child: Text(l10n.stats_noGenderData, style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -439,7 +439,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Gender Distribution', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    Text(l10n.stats_genderDistribution, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
                     Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppTheme.lightBg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.pie_chart_rounded, color: Colors.black45, size: 20)),
                   ],
                 ),
@@ -524,7 +524,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     );
   }
 
-  Widget _buildComingSoonTab() {
+  Widget _buildComingSoonTab(AppLocalizations l10n) {
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -541,12 +541,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
           ),
           const SizedBox(height: 24),
           Text(
-            'Coming Soon',
+            l10n.stats_comingSoonTitle,
             style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
           ),
           const SizedBox(height: 8),
           Text(
-            'Advanced analytics and voter counter will be available in the next update.',
+            l10n.stats_comingSoonDesc,
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(color: Colors.black45, fontSize: 14, height: 1.5),
           ),

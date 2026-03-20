@@ -340,4 +340,257 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboard_officialUser => 'Official User';
+
+  @override
+  String get stats_exportComingSoon => 'Export functionality coming soon';
+
+  @override
+  String get stats_rpcErrorText =>
+      'Error loading statistics. Please try again.';
+
+  @override
+  String get stats_totalBooths => 'Total Booths';
+
+  @override
+  String get stats_tabAge => 'Age';
+
+  @override
+  String get stats_tabGender => 'Gender';
+
+  @override
+  String get stats_tabCounters => 'Counters';
+
+  @override
+  String get stats_noAgeData => 'No age data available';
+
+  @override
+  String get stats_ageDistribution => 'Age Distribution';
+
+  @override
+  String get stats_years => 'years';
+
+  @override
+  String get stats_noGenderData => 'No gender data available';
+
+  @override
+  String get stats_genderDistribution => 'Gender Distribution';
+
+  @override
+  String get stats_comingSoonTitle => 'Coming Soon';
+
+  @override
+  String get stats_comingSoonDesc =>
+      'Advanced analytics will be available in the next update.';
+
+  @override
+  String get users_error => 'Error loading users. Please try again.';
+
+  @override
+  String get users_permissionsTitle => 'User Permissions';
+
+  @override
+  String get users_unknownUser => 'Unknown User';
+
+  @override
+  String get users_availablePermissions => 'Available Permissions';
+
+  @override
+  String get users_permDashboard => 'Dashboard Access';
+
+  @override
+  String get users_permReport => 'Report Generation';
+
+  @override
+  String get users_permUserMgmt => 'User Management';
+
+  @override
+  String get users_permSurvey => 'Survey Creation';
+
+  @override
+  String get users_permExport => 'Data Export';
+
+  @override
+  String get users_permSettings => 'Settings Access';
+
+  @override
+  String get users_permissionsSaved => 'Permissions saved successfully';
+
+  @override
+  String get users_searchPlaceholder => 'Search for users...';
+
+  @override
+  String get users_noUsersFound => 'No Users Found';
+
+  @override
+  String get users_unknown => 'Unknown';
+
+  @override
+  String get users_notProvided => 'Not provided';
+
+  @override
+  String get users_statusActive => 'Active';
+
+  @override
+  String get users_email => 'Email';
+
+  @override
+  String get users_lastLogin => 'Last Login';
+
+  @override
+  String get users_btnAccess => 'Access';
+
+  @override
+  String get users_btnActivity => 'Activity';
+
+  @override
+  String get settings_savedSuccessfully => 'Settings saved successfully';
+
+  @override
+  String get settings_tabGeneral => 'GENERAL';
+
+  @override
+  String get settings_tabNotifications => 'NOTIFICATIONS';
+
+  @override
+  String get settings_tabSecurity => 'SECURITY';
+
+  @override
+  String get settings_tabData => 'DATA';
+
+  @override
+  String get settings_generalTitle => 'General Settings';
+
+  @override
+  String get settings_appNameField => 'App Name';
+
+  @override
+  String get settings_appNameValue => 'Voter Management System';
+
+  @override
+  String get settings_orgField => 'Organization';
+
+  @override
+  String get settings_orgValue => 'Political Party Organization';
+
+  @override
+  String get settings_themeLight => 'Light Theme';
+
+  @override
+  String get settings_themeDark => 'Dark Theme';
+
+  @override
+  String get settings_themeSystem => 'System Default';
+
+  @override
+  String get settings_notifTitle => 'Notifications';
+
+  @override
+  String get settings_notifPush => 'Push Notifications';
+
+  @override
+  String get settings_notifPushDesc => 'Receive push alerts on device';
+
+  @override
+  String get settings_notifEmail => 'Email Notifications';
+
+  @override
+  String get settings_notifEmailDesc => 'Receive daily and weekly summaries';
+
+  @override
+  String get settings_notifSms => 'SMS Notifications';
+
+  @override
+  String get settings_notifSmsDesc => 'Receive critical alerts via SMS';
+
+  @override
+  String get settings_notifSurvey => 'Survey Reminders';
+
+  @override
+  String get settings_notifSurveyDesc => 'Get notified about pending surveys';
+
+  @override
+  String get settings_securityTitle => 'Security';
+
+  @override
+  String get settings_secAutoLogout => 'Auto Logout';
+
+  @override
+  String get settings_secAutoLogoutDesc =>
+      'Automatically logout after inactivity';
+
+  @override
+  String get settings_secLogoutTime => 'Auto Logout Time';
+
+  @override
+  String get settings_time15m => '15 Minutes';
+
+  @override
+  String get settings_time30m => '30 Minutes';
+
+  @override
+  String get settings_time1h => '1 Hour';
+
+  @override
+  String get settings_time2h => '2 Hours';
+
+  @override
+  String get settings_sec2FA => 'Two-Factor Authentication';
+
+  @override
+  String get settings_sec2FADesc => 'Require OTP for login';
+
+  @override
+  String get settings_secBiometric => 'Biometric Authentication';
+
+  @override
+  String get settings_secBiometricDesc => 'Use fingerprint/face ID';
+
+  @override
+  String get settings_dataTitle => 'Data & Backup';
+
+  @override
+  String get settings_dataAutoBackup => 'Auto Backup';
+
+  @override
+  String get settings_dataAutoBackupDesc =>
+      'Automatically backup data to cloud';
+
+  @override
+  String get settings_dataBackupFreq => 'Backup Frequency';
+
+  @override
+  String get settings_freqHourly => 'Hourly';
+
+  @override
+  String get settings_freqDaily => 'Daily';
+
+  @override
+  String get settings_freqWeekly => 'Weekly';
+
+  @override
+  String get settings_freqMonthly => 'Monthly';
+
+  @override
+  String get settings_dataRetention => 'Data Retention (Days)';
+
+  @override
+  String get settings_dataExportFormat => 'Default Export Format';
+
+  @override
+  String get settings_formatExcel => 'Excel (.xlsx)';
+
+  @override
+  String get settings_formatCsv => 'CSV';
+
+  @override
+  String get settings_formatPdf => 'PDF';
+
+  @override
+  String get settings_formatJson => 'JSON';
+
+  @override
+  String get settings_dataSyncing => 'Syncing data with cloud...';
+
+  @override
+  String get settings_dataSyncBtn => 'Sync with Cloud';
 }

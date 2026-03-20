@@ -340,4 +340,260 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get dashboard_officialUser => 'अधिकृत वापरकर्ता';
+
+  @override
+  String get stats_exportComingSoon => 'निर्यात सुविधा लवकरच येत आहे';
+
+  @override
+  String get stats_rpcErrorText =>
+      'आकडेवारी लोड करताना त्रुटी. कृपया पुन्हा प्रयत्न करा.';
+
+  @override
+  String get stats_totalBooths => 'एकूण बूथ';
+
+  @override
+  String get stats_tabAge => 'वय';
+
+  @override
+  String get stats_tabGender => 'लिंग';
+
+  @override
+  String get stats_tabCounters => 'काउंटर';
+
+  @override
+  String get stats_noAgeData => 'वयाचा डेटा उपलब्ध नाही';
+
+  @override
+  String get stats_ageDistribution => 'वय वितरण';
+
+  @override
+  String get stats_years => 'वर्षे';
+
+  @override
+  String get stats_noGenderData => 'लिंग डेटा उपलब्ध नाही';
+
+  @override
+  String get stats_genderDistribution => 'लिंग वितरण';
+
+  @override
+  String get stats_comingSoonTitle => 'लवकरच येत आहे';
+
+  @override
+  String get stats_comingSoonDesc =>
+      'पुढील अपडेटमध्ये प्रगत विश्लेषण उपलब्ध होतील.';
+
+  @override
+  String get users_error =>
+      'वापरकर्ते लोड करताना त्रुटी. कृपया पुन्हा प्रयत्न करा.';
+
+  @override
+  String get users_permissionsTitle => 'वापरकर्ता परवानग्या';
+
+  @override
+  String get users_unknownUser => 'अज्ञात वापरकर्ता';
+
+  @override
+  String get users_availablePermissions => 'उपलब्ध परवानग्या';
+
+  @override
+  String get users_permDashboard => 'डॅशबोर्ड प्रवेश';
+
+  @override
+  String get users_permReport => 'अहवाल निर्मिती';
+
+  @override
+  String get users_permUserMgmt => 'वापरकर्ता व्यवस्थापन';
+
+  @override
+  String get users_permSurvey => 'सर्वेक्षण निर्मिती';
+
+  @override
+  String get users_permExport => 'डेटा निर्यात';
+
+  @override
+  String get users_permSettings => 'सेटिंग्ज प्रवेश';
+
+  @override
+  String get users_permissionsSaved => 'परवानग्या यशस्वीरित्या जतन केल्या';
+
+  @override
+  String get users_searchPlaceholder => 'वापरकर्ते शोधा...';
+
+  @override
+  String get users_noUsersFound => 'कोणतेही वापरकर्ते आढळले नाहीत';
+
+  @override
+  String get users_unknown => 'अज्ञात';
+
+  @override
+  String get users_notProvided => 'प्रदान केलेले नाही';
+
+  @override
+  String get users_statusActive => 'सक्रिय';
+
+  @override
+  String get users_email => 'ईमेल';
+
+  @override
+  String get users_lastLogin => 'शेवटचे लॉगिन';
+
+  @override
+  String get users_btnAccess => 'प्रवेश';
+
+  @override
+  String get users_btnActivity => 'क्रियाकलाप';
+
+  @override
+  String get settings_savedSuccessfully => 'सेटिंग्ज यशस्वीरित्या जतन केल्या';
+
+  @override
+  String get settings_tabGeneral => 'सामान्य';
+
+  @override
+  String get settings_tabNotifications => 'अधिसूचना';
+
+  @override
+  String get settings_tabSecurity => 'सुरक्षा';
+
+  @override
+  String get settings_tabData => 'डेटा';
+
+  @override
+  String get settings_generalTitle => 'सामान्य सेटिंग्ज';
+
+  @override
+  String get settings_appNameField => 'अॅपचे नाव';
+
+  @override
+  String get settings_appNameValue => 'मतदार व्यवस्थापन प्रणाली';
+
+  @override
+  String get settings_orgField => 'संस्था';
+
+  @override
+  String get settings_orgValue => 'राजकीय पक्ष संस्था';
+
+  @override
+  String get settings_themeLight => 'लाइट थीम';
+
+  @override
+  String get settings_themeDark => 'डार्क थीम';
+
+  @override
+  String get settings_themeSystem => 'सिस्टम डीफॉल्ट';
+
+  @override
+  String get settings_notifTitle => 'अधिसूचना';
+
+  @override
+  String get settings_notifPush => 'पुश अधिसूचना';
+
+  @override
+  String get settings_notifPushDesc => 'डिव्हाइसवर पुश सूचना प्राप्त करा';
+
+  @override
+  String get settings_notifEmail => 'ईमेल अधिसूचना';
+
+  @override
+  String get settings_notifEmailDesc =>
+      'दैनिक आणि साप्ताहिक सारांश प्राप्त करा';
+
+  @override
+  String get settings_notifSms => 'एसएमएस अधिसूचना';
+
+  @override
+  String get settings_notifSmsDesc => 'एसएमएसद्वारे गंभीर सूचना प्राप्त करा';
+
+  @override
+  String get settings_notifSurvey => 'सर्वेक्षण स्मरणपत्रे';
+
+  @override
+  String get settings_notifSurveyDesc =>
+      'प्रलंबित सर्वेक्षणांबद्दल सूचना प्राप्त करा';
+
+  @override
+  String get settings_securityTitle => 'सुरक्षा';
+
+  @override
+  String get settings_secAutoLogout => 'ऑटो लॉगआउट';
+
+  @override
+  String get settings_secAutoLogoutDesc =>
+      'निष्क्रियतेनंतर स्वयंचलितपणे लॉग आउट करा';
+
+  @override
+  String get settings_secLogoutTime => 'ऑटो लॉगआउट वेळ';
+
+  @override
+  String get settings_time15m => '15 मिनिटे';
+
+  @override
+  String get settings_time30m => '30 मिनिटे';
+
+  @override
+  String get settings_time1h => '1 तास';
+
+  @override
+  String get settings_time2h => '2 तास';
+
+  @override
+  String get settings_sec2FA => 'दोन-घटक प्रमाणीकरण';
+
+  @override
+  String get settings_sec2FADesc => 'लॉगिनसाठी ओटीपी आवश्यक आहे';
+
+  @override
+  String get settings_secBiometric => 'बायोमेट्रिक प्रमाणीकरण';
+
+  @override
+  String get settings_secBiometricDesc => 'फिंगरप्रिंट/फेस आयडी वापरा';
+
+  @override
+  String get settings_dataTitle => 'डेटा आणि बॅकअप';
+
+  @override
+  String get settings_dataAutoBackup => 'ऑटो बॅकअप';
+
+  @override
+  String get settings_dataAutoBackupDesc =>
+      'क्लाउडवर स्वयंचलितपणे डेटाचा बॅकअप घ्या';
+
+  @override
+  String get settings_dataBackupFreq => 'बॅकअप वारंवारता';
+
+  @override
+  String get settings_freqHourly => 'ताशी';
+
+  @override
+  String get settings_freqDaily => 'दररोज';
+
+  @override
+  String get settings_freqWeekly => 'साप्ताहिक';
+
+  @override
+  String get settings_freqMonthly => 'मासिक';
+
+  @override
+  String get settings_dataRetention => 'डेटा धारणा (दिवस)';
+
+  @override
+  String get settings_dataExportFormat => 'डीफॉल्ट निर्यात स्वरूप';
+
+  @override
+  String get settings_formatExcel => 'एक्सेल (.xlsx)';
+
+  @override
+  String get settings_formatCsv => 'सीएसव्ही';
+
+  @override
+  String get settings_formatPdf => 'पीडीएफ';
+
+  @override
+  String get settings_formatJson => 'जेएसओएन';
+
+  @override
+  String get settings_dataSyncing => 'क्लाउडसह डेटा सिंक करत आहे...';
+
+  @override
+  String get settings_dataSyncBtn => 'क्लाउडसह सिंक करा';
 }

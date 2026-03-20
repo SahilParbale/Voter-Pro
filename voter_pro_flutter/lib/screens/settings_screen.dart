@@ -45,8 +45,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
 
   void _handleSave() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Settings saved successfully'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.settings_savedSuccessfully),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -130,11 +130,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   fontSize: 12,
                   letterSpacing: 0.5,
                 ),
-                tabs: const [
-                  Tab(text: 'GENERAL'),
-                  Tab(text: 'NOTIFICATIONS'),
-                  Tab(text: 'SECURITY'),
-                  Tab(text: 'DATA'),
+                tabs: [
+                  Tab(text: l10n.settings_tabGeneral),
+                  Tab(text: l10n.settings_tabNotifications),
+                  Tab(text: l10n.settings_tabSecurity),
+                  Tab(text: l10n.settings_tabData),
                 ],
               ),
             ),
@@ -166,12 +166,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       children: [
         _SettingsGroup(
-          title: 'General Settings',
+          title: l10n.settings_generalTitle,
           icon: Icons.settings_rounded,
           children: [
-            _buildTextField('App Name', 'Voter Management System'),
+            _buildTextField(l10n.settings_appNameField, l10n.settings_appNameValue),
             const SizedBox(height: 16),
-            _buildTextField('Organization', 'Political Party Organization'),
+            _buildTextField(l10n.settings_orgField, l10n.settings_orgValue),
             const SizedBox(height: 24),
             
             // Language Selector
@@ -220,10 +220,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 child: DropdownButton<ThemeMode>(
                   value: currentTheme,
                   isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: ThemeMode.light, child: Text('Light Theme')),
-                    DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark Theme')),
-                    DropdownMenuItem(value: ThemeMode.system, child: Text('System Default')),
+                  items: [
+                    DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.settings_themeLight)),
+                    DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.settings_themeDark)),
+                    DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.settings_themeSystem)),
                   ],
                   onChanged: (val) {
                     if (val != null) {
@@ -243,16 +243,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       children: [
         _SettingsGroup(
-          title: 'Notifications',
+          title: l10n.settings_notifTitle,
           icon: Icons.notifications_rounded,
           children: [
-            _buildSwitch('Push Notifications', 'Receive push alerts on device', _pushNotifications, (v) => setState(() => _pushNotifications = v)),
+            _buildSwitch(l10n.settings_notifPush, l10n.settings_notifPushDesc, _pushNotifications, (v) => setState(() => _pushNotifications = v)),
             const Divider(height: 1),
-            _buildSwitch('Email Notifications', 'Receive daily and weekly summaries', _emailNotifications, (v) => setState(() => _emailNotifications = v)),
+            _buildSwitch(l10n.settings_notifEmail, l10n.settings_notifEmailDesc, _emailNotifications, (v) => setState(() => _emailNotifications = v)),
             const Divider(height: 1),
-            _buildSwitch('SMS Notifications', 'Receive critical alerts via SMS', _smsNotifications, (v) => setState(() => _smsNotifications = v)),
+            _buildSwitch(l10n.settings_notifSms, l10n.settings_notifSmsDesc, _smsNotifications, (v) => setState(() => _smsNotifications = v)),
             const Divider(height: 1),
-            _buildSwitch('Survey Reminders', 'Get notified about pending surveys', _surveyReminders, (v) => setState(() => _surveyReminders = v)),
+            _buildSwitch(l10n.settings_notifSurvey, l10n.settings_notifSurveyDesc, _surveyReminders, (v) => setState(() => _surveyReminders = v)),
           ],
         ),
       ],
@@ -264,13 +264,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       children: [
         _SettingsGroup(
-          title: 'Security',
+          title: l10n.settings_securityTitle,
           icon: Icons.security_rounded,
           children: [
-            _buildSwitch('Auto Logout', 'Automatically logout after inactivity', _autoLogout, (v) => setState(() => _autoLogout = v)),
+            _buildSwitch(l10n.settings_secAutoLogout, l10n.settings_secAutoLogoutDesc, _autoLogout, (v) => setState(() => _autoLogout = v)),
             if (_autoLogout) ...[
               const SizedBox(height: 16),
-              const Text('Auto Logout Time', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              Text(l10n.settings_secLogoutTime, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -283,11 +283,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   child: DropdownButton<String>(
                     value: _logoutTime,
                     isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: '15', child: Text('15 Minutes')),
-                      DropdownMenuItem(value: '30', child: Text('30 Minutes')),
-                      DropdownMenuItem(value: '60', child: Text('1 Hour')),
-                      DropdownMenuItem(value: '120', child: Text('2 Hours')),
+                    items: [
+                      DropdownMenuItem(value: '15', child: Text(l10n.settings_time15m)),
+                      DropdownMenuItem(value: '30', child: Text(l10n.settings_time30m)),
+                      DropdownMenuItem(value: '60', child: Text(l10n.settings_time1h)),
+                      DropdownMenuItem(value: '120', child: Text(l10n.settings_time2h)),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _logoutTime = val);
@@ -297,9 +297,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               const SizedBox(height: 16),
             ],
             const Divider(height: 1),
-            _buildSwitch('Two-Factor Authentication', 'Require OTP for login', _twoFactorAuth, (v) => setState(() => _twoFactorAuth = v)),
+            _buildSwitch(l10n.settings_sec2FA, l10n.settings_sec2FADesc, _twoFactorAuth, (v) => setState(() => _twoFactorAuth = v)),
             const Divider(height: 1),
-            _buildSwitch('Biometric Authentication', 'Use fingerprint/face ID', _biometricAuth, (v) => setState(() => _biometricAuth = v)),
+            _buildSwitch(l10n.settings_secBiometric, l10n.settings_secBiometricDesc, _biometricAuth, (v) => setState(() => _biometricAuth = v)),
           ],
         ),
       ],
@@ -311,13 +311,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       children: [
         _SettingsGroup(
-          title: 'Data & Backup',
+          title: l10n.settings_dataTitle,
           icon: Icons.storage_rounded,
           children: [
-            _buildSwitch('Auto Backup', 'Automatically backup data to cloud', _autoBackup, (v) => setState(() => _autoBackup = v)),
+            _buildSwitch(l10n.settings_dataAutoBackup, l10n.settings_dataAutoBackupDesc, _autoBackup, (v) => setState(() => _autoBackup = v)),
             if (_autoBackup) ...[
               const SizedBox(height: 16),
-              const Text('Backup Frequency', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+              Text(l10n.settings_dataBackupFreq, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -330,11 +330,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   child: DropdownButton<String>(
                     value: _backupFrequency,
                     isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: 'hourly', child: Text('Hourly')),
-                      DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                      DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                      DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                    items: [
+                      DropdownMenuItem(value: 'hourly', child: Text(l10n.settings_freqHourly)),
+                      DropdownMenuItem(value: 'daily', child: Text(l10n.settings_freqDaily)),
+                      DropdownMenuItem(value: 'weekly', child: Text(l10n.settings_freqWeekly)),
+                      DropdownMenuItem(value: 'monthly', child: Text(l10n.settings_freqMonthly)),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _backupFrequency = val);
@@ -343,9 +343,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               ),
               const SizedBox(height: 16),
             ],
-            _buildTextField('Data Retention (Days)', _dataRetention, isNumber: true, onChanged: (v) => _dataRetention = v),
+            _buildTextField(l10n.settings_dataRetention, _dataRetention, isNumber: true, onChanged: (v) => _dataRetention = v),
             const SizedBox(height: 24),
-            const Text('Default Export Format', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            Text(l10n.settings_dataExportFormat, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -358,11 +358,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 child: DropdownButton<String>(
                   value: _exportFormat,
                   isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: 'excel', child: Text('Excel (.xlsx)')),
-                    DropdownMenuItem(value: 'csv', child: Text('CSV')),
-                    DropdownMenuItem(value: 'pdf', child: Text('PDF')),
-                    DropdownMenuItem(value: 'json', child: Text('JSON')),
+                  items: [
+                    DropdownMenuItem(value: 'excel', child: Text(l10n.settings_formatExcel)),
+                    DropdownMenuItem(value: 'csv', child: Text(l10n.settings_formatCsv)),
+                    DropdownMenuItem(value: 'pdf', child: Text(l10n.settings_formatPdf)),
+                    DropdownMenuItem(value: 'json', child: Text(l10n.settings_formatJson)),
                   ],
                   onChanged: (val) {
                     if (val != null) setState(() => _exportFormat = val);
@@ -382,10 +382,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Syncing data with cloud...')));
+                    SnackBar(content: Text(l10n.settings_dataSyncing)));
                 },
                 icon: const Icon(Icons.sync_rounded),
-                label: const Text('Sync with Cloud', style: TextStyle(fontWeight: FontWeight.bold))),
+                label: Text(l10n.settings_dataSyncBtn, style: const TextStyle(fontWeight: FontWeight.bold))),
             ),
           ],
         ),

@@ -39,12 +39,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')));
+          SnackBar(content: Text(AppLocalizations.of(context)!.users_error)));
       }
     }
   }
 
-  void _showPermissionsDialog(Map<String, dynamic> user) {
+  void _showPermissionsDialog(Map<String, dynamic> user, AppLocalizations l10n) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -65,31 +65,31 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'User Permissions',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      Text(
+                        l10n.users_permissionsTitle,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                       IconButton(
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(context)),
                     ]),
                   const SizedBox(height: 16),
                   Text(
-                    user['name']?.toString() ?? 'Unknown User',
+                    user['name']?.toString() ?? l10n.users_unknownUser,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   Text(
                     user['mobile_number']?.toString() ?? '',
                     style: const TextStyle(color: Colors.grey)),
                   const SizedBox(height: 24),
-                  const Text('Available Permissions', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(l10n.users_availablePermissions, style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   
                   ...[
-                    'Dashboard Access',
-                    'Report Generation',
-                    'User Management',
-                    'Survey Creation',
-                    'Data Export',
-                    'Settings Access'
+                    l10n.users_permDashboard,
+                    l10n.users_permReport,
+                    l10n.users_permUserMgmt,
+                    l10n.users_permSurvey,
+                    l10n.users_permExport,
+                    l10n.users_permSettings
                   ].map((perm) {
                     return CheckboxListTile(
                       title: Text(perm, style: const TextStyle(fontSize: 14)),
@@ -106,7 +106,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'))),
+                          child: Text(l10n.common_cancel))),
                       const SizedBox(width: 16),
                       Expanded(
                         child: ElevatedButton(
@@ -116,9 +116,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           onPressed: () {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Permissions saved')));
+                              SnackBar(content: Text(l10n.users_permissionsSaved)));
                           },
-                          child: const Text('Save Changes'))),
+                          child: Text(l10n.common_save))),
                     ])
                 ]));
           });
@@ -198,7 +198,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           onChanged: (val) => setState(() => _searchQuery = val),
                           textAlignVertical: TextAlignVertical.center,
                           decoration: InputDecoration(
-                            hintText: 'Search for users...',
+                            hintText: l10n.users_searchPlaceholder,
                             hintStyle: GoogleFonts.inter(color: Colors.black38, fontSize: 14),
                             prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
                             border: InputBorder.none,
@@ -226,7 +226,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             const Icon(Icons.people_outline, size: 64, color: Colors.black12),
                             const SizedBox(height: 16),
                             Text(
-                              'No Users Found',
+                              l10n.users_noUsersFound,
                               style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black38),
                             ),
                           ],
@@ -237,9 +237,9 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         itemCount: filteredAdmins.length,
                         itemBuilder: (context, index) {
                           final admin = filteredAdmins[index];
-                          final name = admin['name']?.toString() ?? 'Unknown';
+                          final name = admin['name']?.toString() ?? l10n.users_unknown;
                           final mobile = admin['mobile_number']?.toString() ?? '-';
-                          final email = admin['email']?.toString() ?? 'Not provided';
+                          final email = admin['email']?.toString() ?? l10n.users_notProvided;
                           final lastLoginStr = admin['last_login']?.toString();
                           
                           String formattedDate = '-';
@@ -284,33 +284,33 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                         decoration: BoxDecoration(
                                           color: Colors.green.withOpacity(0.1),
                                           borderRadius: BorderRadius.circular(12)),
-                                        child: Text('Active', style: GoogleFonts.inter(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold))),
+                                        child: Text(l10n.users_statusActive, style: GoogleFonts.inter(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold))),
                                     ]),
                                   const SizedBox(height: 16),
-                                  _DetailRow(Icons.email_outlined, 'Email', email),
+                                  _DetailRow(Icons.email_outlined, l10n.users_email, email),
                                   const SizedBox(height: 8),
-                                  _DetailRow(Icons.access_time_rounded, 'Last Login', formattedDate),
+                                  _DetailRow(Icons.access_time_rounded, l10n.users_lastLogin, formattedDate),
                                   const Divider(height: 24, color: AppTheme.lightBorder),
                                   Row(
                                     children: [
                                       Expanded(
                                         child: _ActionBtn(
                                           icon: Icons.settings_rounded,
-                                          label: 'Access',
-                                          onPressed: () => _showPermissionsDialog(admin),
+                                          label: l10n.users_btnAccess,
+                                          onPressed: () => _showPermissionsDialog(admin, l10n),
                                         )),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: _ActionBtn(
                                           icon: Icons.local_activity_outlined,
-                                          label: 'Activity',
+                                          label: l10n.users_btnActivity,
                                           onPressed: () {},
                                         )),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: _ActionBtn(
                                           icon: Icons.assignment_outlined,
-                                          label: 'Survey',
+                                          label: l10n.dashboard_survey,
                                           onPressed: () {},
                                         )),
                                     ]),
