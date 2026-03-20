@@ -293,4 +293,53 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get reports_prabhagWise => 'பிரபாக் வாரியாக';
+
+  @override
+  String get greeting_morning => 'காலை வணக்கம்,';
+
+  @override
+  String get greeting_afternoon => 'மதிய வணக்கம்,';
+
+  @override
+  String get greeting_evening => 'மாலை வணக்கம்,';
+
+  @override
+  String get dashboard_totalVoters => 'மொத்த வாக்காளர்கள்';
+
+  @override
+  String get dashboard_votedToday => 'இன்று வாக்களித்தவர்கள்';
+
+  @override
+  String get dashboard_adminActions => 'நிர்வாக நடவடிக்கைகள்';
+
+  @override
+  String get dashboard_adminActionsDesc =>
+      'வாக்காளர் தரவை திறமையாக நிர்வகிக்கவும்';
+
+  @override
+  String get dashboard_reportsDesc => 'அனைத்து அறிக்கைகள்';
+
+  @override
+  String get dashboard_searchDesc => 'பெயர்/ஐடி மூலம் தேடுக';
+
+  @override
+  String get dashboard_usersDesc => 'பயனர்களை நிர்வகிக்கவும்';
+
+  @override
+  String get dashboard_statisticsDesc => 'புள்ளிவிவரங்களை காண்க';
+
+  @override
+  String get dashboard_surveyDesc => 'கணக்கெடுப்பு நடத்துக';
+
+  @override
+  String get dashboard_queryDesc => 'தனிப்பயன் வினவல்கள்';
+
+  @override
+  String get dashboard_aboutDesc => 'பயன்பாடு பற்றிய தகவல்';
+
+  @override
+  String get dashboard_mapDesc => 'வரைபடத்தில் காண்க';
+
+  @override
+  String get dashboard_officialUser => 'அதிகாரபூர்வ பயனர்';
 }

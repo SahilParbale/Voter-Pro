@@ -671,6 +671,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Prabhag Wise'**
   String get reports_prabhagWise;
+
+  /// No description provided for @greeting_morning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Morning,'**
+  String get greeting_morning;
+
+  /// No description provided for @greeting_afternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Afternoon,'**
+  String get greeting_afternoon;
+
+  /// No description provided for @greeting_evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good Evening,'**
+  String get greeting_evening;
+
+  /// No description provided for @dashboard_totalVoters.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Voters'**
+  String get dashboard_totalVoters;
+
+  /// No description provided for @dashboard_votedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Voted Today'**
+  String get dashboard_votedToday;
+
+  /// No description provided for @dashboard_adminActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrative Actions'**
+  String get dashboard_adminActions;
+
+  /// No description provided for @dashboard_adminActionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your voter data efficiently'**
+  String get dashboard_adminActionsDesc;
+
+  /// No description provided for @dashboard_reportsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'All reports'**
+  String get dashboard_reportsDesc;
+
+  /// No description provided for @dashboard_searchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Find by name/ID'**
+  String get dashboard_searchDesc;
+
+  /// No description provided for @dashboard_usersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage users'**
+  String get dashboard_usersDesc;
+
+  /// No description provided for @dashboard_statisticsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'View stats'**
+  String get dashboard_statisticsDesc;
+
+  /// No description provided for @dashboard_surveyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Conduct survey'**
+  String get dashboard_surveyDesc;
+
+  /// No description provided for @dashboard_queryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom queries'**
+  String get dashboard_queryDesc;
+
+  /// No description provided for @dashboard_aboutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'App info'**
+  String get dashboard_aboutDesc;
+
+  /// No description provided for @dashboard_mapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'View on map'**
+  String get dashboard_mapDesc;
+
+  /// No description provided for @dashboard_officialUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Official User'**
+  String get dashboard_officialUser;
 }
 
 class _AppLocalizationsDelegate

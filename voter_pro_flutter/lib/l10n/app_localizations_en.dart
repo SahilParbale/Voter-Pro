@@ -292,4 +292,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reports_prabhagWise => 'Prabhag Wise';
+
+  @override
+  String get greeting_morning => 'Good Morning,';
+
+  @override
+  String get greeting_afternoon => 'Good Afternoon,';
+
+  @override
+  String get greeting_evening => 'Good Evening,';
+
+  @override
+  String get dashboard_totalVoters => 'Total Voters';
+
+  @override
+  String get dashboard_votedToday => 'Voted Today';
+
+  @override
+  String get dashboard_adminActions => 'Administrative Actions';
+
+  @override
+  String get dashboard_adminActionsDesc => 'Manage your voter data efficiently';
+
+  @override
+  String get dashboard_reportsDesc => 'All reports';
+
+  @override
+  String get dashboard_searchDesc => 'Find by name/ID';
+
+  @override
+  String get dashboard_usersDesc => 'Manage users';
+
+  @override
+  String get dashboard_statisticsDesc => 'View stats';
+
+  @override
+  String get dashboard_surveyDesc => 'Conduct survey';
+
+  @override
+  String get dashboard_queryDesc => 'Custom queries';
+
+  @override
+  String get dashboard_aboutDesc => 'App info';
+
+  @override
+  String get dashboard_mapDesc => 'View on map';
+
+  @override
+  String get dashboard_officialUser => 'Official User';
 }

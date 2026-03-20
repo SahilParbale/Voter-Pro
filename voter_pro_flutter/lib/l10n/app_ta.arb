@@ -94,5 +94,21 @@
   "reports_nonVoters": "வாக்களிக்காதவர்கள்",
   "reports_visited": "பார்வையிட்டவர்கள்",
   "reports_partyWorker": "கட்சி ஊழியர்",
-  "reports_prabhagWise": "பிரபாக் வாரியாக"
+  "reports_prabhagWise": "பிரபாக் வாரியாக",
+  "greeting_morning": "காலை வணக்கம்,",
+  "greeting_afternoon": "மதிய வணக்கம்,",
+  "greeting_evening": "மாலை வணக்கம்,",
+  "dashboard_totalVoters": "மொத்த வாக்காளர்கள்",
+  "dashboard_votedToday": "இன்று வாக்களித்தவர்கள்",
+  "dashboard_adminActions": "நிர்வாக நடவடிக்கைகள்",
+  "dashboard_adminActionsDesc": "வாக்காளர் தரவை திறமையாக நிர்வகிக்கவும்",
+  "dashboard_reportsDesc": "அனைத்து அறிக்கைகள்",
+  "dashboard_searchDesc": "பெயர்/ஐடி மூலம் தேடுக",
+  "dashboard_usersDesc": "பயனர்களை நிர்வகிக்கவும்",
+  "dashboard_statisticsDesc": "புள்ளிவிவரங்களை காண்க",
+  "dashboard_surveyDesc": "கணக்கெடுப்பு நடத்துக",
+  "dashboard_queryDesc": "தனிப்பயன் வினவல்கள்",
+  "dashboard_aboutDesc": "பயன்பாடு பற்றிய தகவல்",
+  "dashboard_mapDesc": "வரைபடத்தில் காண்க",
+  "dashboard_officialUser": "அதிகாரபூர்வ பயனர்"
 }

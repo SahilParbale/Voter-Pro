@@ -94,5 +94,21 @@
   "reports_nonVoters": "Non Voters",
   "reports_visited": "Visited",
   "reports_partyWorker": "Party Worker",
-  "reports_prabhagWise": "Prabhag Wise"
+  "reports_prabhagWise": "Prabhag Wise",
+  "greeting_morning": "Good Morning,",
+  "greeting_afternoon": "Good Afternoon,",
+  "greeting_evening": "Good Evening,",
+  "dashboard_totalVoters": "Total Voters",
+  "dashboard_votedToday": "Voted Today",
+  "dashboard_adminActions": "Administrative Actions",
+  "dashboard_adminActionsDesc": "Manage your voter data efficiently",
+  "dashboard_reportsDesc": "All reports",
+  "dashboard_searchDesc": "Find by name/ID",
+  "dashboard_usersDesc": "Manage users",
+  "dashboard_statisticsDesc": "View stats",
+  "dashboard_surveyDesc": "Conduct survey",
+  "dashboard_queryDesc": "Custom queries",
+  "dashboard_aboutDesc": "App info",
+  "dashboard_mapDesc": "View on map",
+  "dashboard_officialUser": "Official User"
 }

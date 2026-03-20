@@ -14,11 +14,11 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  String _getGreeting() {
+  String _getGreeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning,';
-    if (hour < 17) return 'Good Afternoon,';
-    return 'Good Evening,';
+    if (hour < 12) return l10n.greeting_morning;
+    if (hour < 17) return l10n.greeting_afternoon;
+    return l10n.greeting_evening;
   }
 
   @override
@@ -59,9 +59,9 @@ class DashboardScreen extends ConsumerWidget {
                       Expanded(
                         child: _QuickStatCard(
                           icon: Icons.people_rounded,
-                          title: 'Total Voters',
+                          title: l10n.dashboard_totalVoters,
                           value: '12,458',
-                          color: AppTheme.primaryDark, // Sky Blue (replaces Orange)
+                          color: AppTheme.primaryDark,
                           change: '+2.3%',
                         ),
                       ),
@@ -69,9 +69,9 @@ class DashboardScreen extends ConsumerWidget {
                       Expanded(
                         child: _QuickStatCard(
                           icon: Icons.how_to_vote_rounded,
-                          title: 'Voted Today',
+                          title: l10n.dashboard_votedToday,
                           value: '847',
-                          color: AppTheme.successColor, // Green
+                          color: AppTheme.successColor,
                           change: '+12%',
                         ),
                       ),
@@ -90,7 +90,7 @@ class DashboardScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Administrative Actions',
+                        l10n.dashboard_adminActions,
                         style: GoogleFonts.inter(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -100,7 +100,7 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Manage your voter data efficiently',
+                        l10n.dashboard_adminActionsDesc,
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           color: Colors.black54,
@@ -195,7 +195,7 @@ class DashboardScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    _getGreeting(),
+                                    _getGreeting(l10n),
                                     style: GoogleFonts.inter(
                                       color: Colors.white.withOpacity(0.9),
                                       fontSize: 14,
@@ -204,7 +204,7 @@ class DashboardScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    user?.name ?? 'Official User',
+                                    user?.name ?? l10n.dashboard_officialUser,
                                     style: GoogleFonts.inter(
                                       color: Colors.white,
                                       fontSize: 24,
@@ -304,7 +304,7 @@ class DashboardScreen extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
+              child: Text(l10n.common_cancel),
             ),
           ],
         );
@@ -526,56 +526,56 @@ class _ActionItem {
 List<_ActionItem> _getActions(AppLocalizations l10n) => [
   _ActionItem(
     label: l10n.dashboard_reports,
-    subtitle: 'All reports',
+    subtitle: l10n.dashboard_reportsDesc,
     icon: Icons.insert_chart_rounded,
-    color: AppTheme.brand700, // Deep Blue (replaces Orange)
+    color: AppTheme.brand700, // Deep Blue
     route: 'tab:1:${AppRoutes.reports}',
   ),
   _ActionItem(
     label: l10n.dashboard_search,
-    subtitle: 'Find by name/ID',
+    subtitle: l10n.dashboard_searchDesc,
     icon: Icons.search_rounded,
     color: const Color(0xFF28A745), // Green
     route: AppRoutes.search,
   ),
   _ActionItem(
     label: l10n.dashboard_users,
-    subtitle: 'Manage users',
+    subtitle: l10n.dashboard_usersDesc,
     icon: Icons.group_rounded,
-    color: AppTheme.brand800, // Darker Blue (replaces Deep Orange)
+    color: AppTheme.brand800, // Darker Blue
     route: 'tab:3:${AppRoutes.userManagement}',
   ),
   _ActionItem(
     label: l10n.dashboard_statistics,
-    subtitle: 'View stats',
+    subtitle: l10n.dashboard_statisticsDesc,
     icon: Icons.pie_chart_rounded,
     color: const Color(0xFF20C997), // Teal Green
     route: 'tab:2:${AppRoutes.statistics}',
   ),
   _ActionItem(
     label: l10n.dashboard_survey,
-    subtitle: 'Conduct survey',
+    subtitle: l10n.dashboard_surveyDesc,
     icon: Icons.assignment_rounded,
-    color: AppTheme.brand500, // Mid Blue (replaces Yellow Orange)
+    color: AppTheme.brand500, // Mid Blue
     route: AppRoutes.survey,
   ),
   _ActionItem(
     label: l10n.dashboard_query,
-    subtitle: 'Custom queries',
+    subtitle: l10n.dashboard_queryDesc,
     icon: Icons.help_outline_rounded,
     color: const Color(0xFF38B000), // Mid Green
     route: AppRoutes.query,
   ),
   _ActionItem(
     label: l10n.dashboard_about,
-    subtitle: 'App info',
+    subtitle: l10n.dashboard_aboutDesc,
     icon: Icons.info_outline_rounded,
-    color: AppTheme.brand900, // Darkest Blue (replaces Darker Orange)
+    color: AppTheme.brand900, // Darkest Blue
     route: AppRoutes.about,
   ),
   _ActionItem(
     label: l10n.dashboard_map,
-    subtitle: 'View on map',
+    subtitle: l10n.dashboard_mapDesc,
     icon: Icons.map_rounded,
     color: const Color(0xFF008000), // Classic Green
     route: AppRoutes.wardMap,

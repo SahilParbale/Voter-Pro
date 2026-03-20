@@ -292,4 +292,52 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get reports_prabhagWise => 'प्रभाग अनुसार (Prabhag Wise)';
+
+  @override
+  String get greeting_morning => 'सुप्रभात,';
+
+  @override
+  String get greeting_afternoon => 'शुभ दुपहर,';
+
+  @override
+  String get greeting_evening => 'शुभ संध्या,';
+
+  @override
+  String get dashboard_totalVoters => 'कुल मतदाता';
+
+  @override
+  String get dashboard_votedToday => 'आज मतदान किया';
+
+  @override
+  String get dashboard_adminActions => 'प्रशासनिक कार्य';
+
+  @override
+  String get dashboard_adminActionsDesc => 'अपने मतदाता डेटा का प्रबंधन करें';
+
+  @override
+  String get dashboard_reportsDesc => 'सभी रिपोर्टें';
+
+  @override
+  String get dashboard_searchDesc => 'नाम/आईडी से खोजें';
+
+  @override
+  String get dashboard_usersDesc => 'उपयोगकर्ता प्रबंधन';
+
+  @override
+  String get dashboard_statisticsDesc => 'आंकड़े देखें';
+
+  @override
+  String get dashboard_surveyDesc => 'सर्वेक्षण करें';
+
+  @override
+  String get dashboard_queryDesc => 'कस्टम प्रश्न';
+
+  @override
+  String get dashboard_aboutDesc => 'ऐप की जानकारी';
+
+  @override
+  String get dashboard_mapDesc => 'नक्शे पर देखें';
+
+  @override
+  String get dashboard_officialUser => 'आधिकारिक उपयोगकर्ता';
 }

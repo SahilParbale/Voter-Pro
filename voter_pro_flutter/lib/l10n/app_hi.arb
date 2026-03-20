@@ -94,5 +94,21 @@
   "reports_nonVoters": "गैर-मतदाता",
   "reports_visited": "सर्वेक्षण पूर्ण (Visited)",
   "reports_partyWorker": "पार्टी कार्यकर्ता",
-  "reports_prabhagWise": "प्रभाग अनुसार (Prabhag Wise)"
+  "reports_prabhagWise": "प्रभाग अनुसार (Prabhag Wise)",
+  "greeting_morning": "सुप्रभात,",
+  "greeting_afternoon": "शुभ दुपहर,",
+  "greeting_evening": "शुभ संध्या,",
+  "dashboard_totalVoters": "कुल मतदाता",
+  "dashboard_votedToday": "आज मतदान किया",
+  "dashboard_adminActions": "प्रशासनिक कार्य",
+  "dashboard_adminActionsDesc": "अपने मतदाता डेटा का प्रबंधन करें",
+  "dashboard_reportsDesc": "सभी रिपोर्टें",
+  "dashboard_searchDesc": "नाम/आईडी से खोजें",
+  "dashboard_usersDesc": "उपयोगकर्ता प्रबंधन",
+  "dashboard_statisticsDesc": "आंकड़े देखें",
+  "dashboard_surveyDesc": "सर्वेक्षण करें",
+  "dashboard_queryDesc": "कस्टम प्रश्न",
+  "dashboard_aboutDesc": "ऐप की जानकारी",
+  "dashboard_mapDesc": "नक्शे पर देखें",
+  "dashboard_officialUser": "आधिकारिक उपयोगकर्ता"
 }
