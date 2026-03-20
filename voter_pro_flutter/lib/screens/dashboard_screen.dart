@@ -118,8 +118,8 @@ class DashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 sliver: SliverGrid(
                   delegate: SliverChildBuilderDelegate(
-                    (context, i) => _DashboardCard(item: _actions[i]),
-                    childCount: _actions.length,
+                    (context, i) => _DashboardCard(item: _getActions(l10n)[i]),
+                    childCount: _getActions(l10n).length,
                   ),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -274,7 +274,7 @@ class DashboardScreen extends ConsumerWidget {
               _buildLanguageOption(
                 context,
                 ref,
-                'English',
+                l10n.language_english,
                 'en',
                 currentLocale.languageCode == 'en',
               ),
@@ -288,14 +288,14 @@ class DashboardScreen extends ConsumerWidget {
               _buildLanguageOption(
                 context,
                 ref,
-                'தமிழ் (Tamil)',
+                l10n.language_tamil,
                 'ta',
                 currentLocale.languageCode == 'ta',
               ),
               _buildLanguageOption(
                 context,
                 ref,
-                'मराठी (Marathi)',
+                l10n.language_marathi,
                 'mr',
                 currentLocale.languageCode == 'mr',
               ),
@@ -523,61 +523,61 @@ class _ActionItem {
   });
 }
 
-const List<_ActionItem> _actions = [
+List<_ActionItem> _getActions(AppLocalizations l10n) => [
   _ActionItem(
-    label: 'Report',
+    label: l10n.dashboard_reports,
     subtitle: 'All reports',
     icon: Icons.insert_chart_rounded,
     color: AppTheme.brand700, // Deep Blue (replaces Orange)
     route: 'tab:1:${AppRoutes.reports}',
   ),
   _ActionItem(
-    label: 'Search Voter',
+    label: l10n.dashboard_search,
     subtitle: 'Find by name/ID',
     icon: Icons.search_rounded,
-    color: Color(0xFF28A745), // Green
+    color: const Color(0xFF28A745), // Green
     route: AppRoutes.search,
   ),
   _ActionItem(
-    label: 'User Mgt',
+    label: l10n.dashboard_users,
     subtitle: 'Manage users',
     icon: Icons.group_rounded,
     color: AppTheme.brand800, // Darker Blue (replaces Deep Orange)
     route: 'tab:3:${AppRoutes.userManagement}',
   ),
   _ActionItem(
-    label: 'Statistics',
+    label: l10n.dashboard_statistics,
     subtitle: 'View stats',
     icon: Icons.pie_chart_rounded,
-    color: Color(0xFF20C997), // Teal Green
+    color: const Color(0xFF20C997), // Teal Green
     route: 'tab:2:${AppRoutes.statistics}',
   ),
   _ActionItem(
-    label: 'Survey',
+    label: l10n.dashboard_survey,
     subtitle: 'Conduct survey',
     icon: Icons.assignment_rounded,
     color: AppTheme.brand500, // Mid Blue (replaces Yellow Orange)
     route: AppRoutes.survey,
   ),
   _ActionItem(
-    label: 'Query',
+    label: l10n.dashboard_query,
     subtitle: 'Custom queries',
     icon: Icons.help_outline_rounded,
-    color: Color(0xFF38B000), // Mid Green
+    color: const Color(0xFF38B000), // Mid Green
     route: AppRoutes.query,
   ),
   _ActionItem(
-    label: 'About',
+    label: l10n.dashboard_about,
     subtitle: 'App info',
     icon: Icons.info_outline_rounded,
     color: AppTheme.brand900, // Darkest Blue (replaces Darker Orange)
     route: AppRoutes.about,
   ),
   _ActionItem(
-    label: 'Ward Map',
+    label: l10n.dashboard_map,
     subtitle: 'View on map',
     icon: Icons.map_rounded,
-    color: Color(0xFF008000), // Classic Green
+    color: const Color(0xFF008000), // Classic Green
     route: AppRoutes.wardMap,
   ),
 ];

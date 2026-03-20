@@ -175,8 +175,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             const SizedBox(height: 24),
             
             // Language Selector
-            const Text('Default Language', 
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
+            Text(l10n.settings_language, 
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -191,6 +191,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   isExpanded: true,
                   items: const [
                     DropdownMenuItem(value: 'en', child: Text('English')),
+                    DropdownMenuItem(value: 'hi', child: Text('हिंदी (Hindi)')),
                     DropdownMenuItem(value: 'mr', child: Text('मराठी (Marathi)')),
                     DropdownMenuItem(value: 'ta', child: Text('தமிழ் (Tamil)')),
                   ],
@@ -205,8 +206,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             const SizedBox(height: 24),
             
             // Theme Selector
-            const Text('Theme Preference', 
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
+            Text(l10n.settings_theme, 
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),

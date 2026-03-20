@@ -23,7 +23,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     super.didChangeDependencies();
     final l10n = AppLocalizations.of(context)!;
     _allOptions = [
-      _ReportOption(id: AppRoutes.search, searchType: 'advanced-search', label: 'Advanced Search', icon: Icons.tune, color: const Color(0xFF9333EA)),
+      _ReportOption(id: AppRoutes.search, searchType: 'advanced-search', label: l10n.search_title, icon: Icons.tune, color: const Color(0xFF9333EA)),
       _ReportOption(id: AppRoutes.search, searchType: 'name', label: l10n.reports_nameWise, icon: Icons.person, color: const Color(0xFF2563EB)),
       _ReportOption(id: AppRoutes.search, searchType: 'alphabetical', label: l10n.reports_alphabetical, icon: Icons.sort_by_alpha, color: const Color(0xFF16A34A)),
       _ReportOption(id: AppRoutes.search, searchType: 'booth', label: l10n.reports_boothWise, icon: Icons.apartment, color: const Color(0xFFEA580C)),
@@ -41,7 +41,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _ReportOption(id: AppRoutes.search, searchType: 'birthday', label: l10n.reports_birthday, icon: Icons.cake, color: const Color(0xFF7C3AED)),
       _ReportOption(id: AppRoutes.search, searchType: 'role', label: l10n.reports_roleWise, icon: Icons.how_to_reg, color: const Color(0xFF0284C7)),
       _ReportOption(id: AppRoutes.search, searchType: 'nonvoters', label: l10n.reports_nonVoters, icon: Icons.person_off_outlined, color: const Color(0xFF475569)),
-      _ReportOption(id: AppRoutes.survey, label: 'Survey', icon: Icons.assignment, color: const Color(0xFF52525B)),
+      _ReportOption(id: AppRoutes.survey, label: l10n.dashboard_survey, icon: Icons.assignment, color: const Color(0xFF52525B)),
       _ReportOption(id: AppRoutes.search, searchType: 'visited', label: l10n.reports_visited, icon: Icons.visibility, color: const Color(0xFFC026D3)),
       _ReportOption(id: AppRoutes.search, searchType: 'partyworker', label: l10n.reports_partyWorker, icon: Icons.group_work, color: const Color(0xFF57534E)),
       _ReportOption(id: AppRoutes.educationWise, label: l10n.reports_educationWise, icon: Icons.school, color: const Color(0xFF2563EB)),
@@ -108,7 +108,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Browse Available Reports',
+                        l10n.reports_title,
                         style: GoogleFonts.inter(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
@@ -136,7 +136,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           onChanged: (val) => setState(() => _searchQuery = val),
                           style: GoogleFonts.inter(color: Colors.black87, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
-                            hintText: 'Search for a report...',
+                            hintText: l10n.search_placeholder,
                             hintStyle: GoogleFonts.inter(color: Colors.black38),
                             prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
                             suffixIcon: _searchQuery.isNotEmpty

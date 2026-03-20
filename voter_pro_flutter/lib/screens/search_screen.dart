@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String searchType;
@@ -18,7 +19,7 @@ class SearchScreen extends ConsumerStatefulWidget {
 }
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
-  final _supabase = Supabase.instance.client;
+  final _voterService = VoterService();
   final _searchCtrl = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
@@ -56,7 +57,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (!mounted) return;
 
     final isFirstPage = page == 0;
-    
+
     if (isFirstPage) {
       setState(() {
         _isLoading = true;
@@ -69,52 +70,108 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
 
     try {
-      final start = page * _pageSize;
-      final end = start + _pageSize - 1;
-
-      dynamic dbQuery = _supabase.from('voters').select();
-
-      // Apply initial filters based on searchType
-      if (widget.searchType == 'mobile') {
-        dbQuery = dbQuery.not('mobile_no', 'is', null).neq('mobile_no', ''); 
-      } else if (widget.searchType == 'dead') {
-        dbQuery = dbQuery.eq('is_dead', true);
-      } else if (widget.searchType == 'birthday') {
-        dbQuery = dbQuery.not('birthday', 'is', null);
-      } else if (widget.searchType == 'visited') {
-        dbQuery = dbQuery.not('survey_status', 'is', null).neq('survey_status', '').neq('survey_status', 'pending');
-      } else if (widget.searchType == 'nonvoters' || widget.searchType == 'voting-pending') {
-        dbQuery = dbQuery.or('favor_status.is.null,favor_status.neq.voted');
-      } else if (widget.searchType == 'favourwise') {
-        dbQuery = dbQuery.not('favor_status', 'is', null).neq('favor_status', '');
-      } else if (widget.searchType == 'partyworker') {
-        dbQuery = dbQuery.not('party_worker', 'is', null).neq('party_worker', '');
-      }
-
-      // Search query using ILIKE for Postgres
+      // Get search term
       final rawSearchTerm = query ?? _searchCtrl.text;
-      final safeSearchTerm = rawSearchTerm.replaceAll(',', '').trim();
-      
-      if (safeSearchTerm.isNotEmpty) {
-        dbQuery = dbQuery.or('applicant_full_name.ilike.%$safeSearchTerm%,voter_id.ilike.%$safeSearchTerm%,mobile_no.ilike.%$safeSearchTerm%');
-      }
+      final searchTerm = rawSearchTerm.replaceAll(',', '').trim();
 
-      dbQuery = dbQuery.order('applicant_full_name', ascending: true);
+      // Check if we need special filter (non-search based)
+      final needsSpecialFilter = ['dead', 'birthday', 'visited', 'nonvoters', 'favourwise', 'partyworker', 'mobile']
+          .contains(widget.searchType);
 
-      // Fetch the explicit range
-      final response = await dbQuery.range(start, end);
-      final data = List<Map<String, dynamic>>.from(response as List);
+      // Check if this is a name-wise search (uses advanced filters like web)
+      final isNameSearch = widget.searchType == 'name' || widget.searchType == 'alphabetical';
 
-      if (mounted) {
-        setState(() {
-          if (isFirstPage) {
-            _voters = data;
-          } else {
-            _voters.addAll(data);
-          }
-          _currentPage = page;
-          _hasMore = data.length == _pageSize; // if 50 returned, there might be more
-        });
+      List<Map<String, dynamic>> data;
+
+      if (needsSpecialFilter && searchTerm.isEmpty) {
+        // Use getSpecialVoters for special filters without search term
+        data = await _voterService.getSpecialVoters(
+          filterType: widget.searchType,
+          pageSize: _pageSize,
+        );
+
+        // Apply pagination manually since getSpecialVoters fetches all
+        final start = page * _pageSize;
+        final end = start + _pageSize;
+        final total = data.length;
+
+        if (start >= total) {
+          data = [];
+        } else {
+          data = data.sublist(start, end > total ? total : end);
+        }
+
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = end < total;
+          });
+        }
+      } else if (isNameSearch) {
+        // Use advanced search - mirrors the web's SearchView logic
+        data = await _voterService.searchVotersAdvanced(
+          filters: AdvancedSearchFilters(
+            term: searchTerm,
+            // For name-wise, we can add more filters here if UI supports it
+          ),
+          pageSize: _pageSize,
+          page: page,
+          orderBy: widget.searchType == 'alphabetical' ? 'applicant_full_name' : 'applicant_full_name',
+        );
+
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
+      } else if (searchTerm.isNotEmpty) {
+        // Use searchVoters for search functionality
+        data = await _voterService.searchVoters(
+          searchTerm: searchTerm,
+          pageSize: _pageSize,
+          page: page,
+        );
+
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
+      } else {
+        // Use fetchPage for general pagination
+        data = await _voterService.fetchPage(
+          page: page,
+          pageSize: _pageSize,
+        );
+
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -166,6 +223,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
       body: Stack(
@@ -223,7 +281,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       onChanged: _onSearch,
                       style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
-                        hintText: 'Search by name, ID, or mobile...',
+                        hintText: l10n.search_placeholder,
                         hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.black38),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -297,7 +355,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       const Icon(Icons.search_off_rounded, size: 64, color: Colors.black12),
                                       const SizedBox(height: 16),
                                       Text(
-                                        'No results found', 
+                                        l10n.search_noResults, 
                                         style: GoogleFonts.inter(fontSize: 16, color: Colors.black38, fontWeight: FontWeight.w600),
                                       ),
                                     ],

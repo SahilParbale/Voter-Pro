@@ -36,22 +36,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get login_emailPlaceholder => 'ईमेल पता दर्ज करें';
 
   @override
-  String get login_activationKey => 'एक्टिवेशन कुंजी';
+  String get login_activationKey => 'सक्रियण कुंजी';
 
   @override
-  String get login_activationKeyPlaceholder => 'एक्टिवेशन कुंजी दर्ज करें';
+  String get login_activationKeyPlaceholder => 'सक्रियण कुंजी दर्ज करें';
 
   @override
   String get login_submit => 'साइन इन करें';
 
   @override
-  String get login_loading => 'साइन इन हो रहा है...';
+  String get login_loading => 'साइन इन किया जा रहा है...';
 
   @override
-  String get login_error => 'लॉगिन विफल';
+  String get login_error => 'लॉगिन विफल रहा';
 
   @override
-  String get login_invalidKey => 'अमान्य एक्टिवेशन कुंजी';
+  String get login_invalidKey => 'अवैध सक्रियण कुंजी';
 
   @override
   String get dashboard_title => 'डैशबोर्ड';
@@ -60,7 +60,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dashboard_search => 'मतदाता खोजें';
 
   @override
-  String get dashboard_reports => 'रिपोर्ट';
+  String get dashboard_reports => 'रिपोर्ट्स';
 
   @override
   String get dashboard_statistics => 'आंकड़े';
@@ -78,13 +78,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dashboard_map => 'वार्ड मैप';
 
   @override
-  String get dashboard_about => 'के बारे में';
+  String get dashboard_about => 'हमारे बारे में';
 
   @override
-  String get dashboard_query => 'प्रश्न';
+  String get dashboard_query => 'क्वेरी';
 
   @override
-  String get dashboard_logout => 'लॉग आउट';
+  String get dashboard_logout => 'लॉगआउट';
 
   @override
   String get search_title => 'मतदाता खोजें';
@@ -96,49 +96,49 @@ class AppLocalizationsHi extends AppLocalizations {
   String get search_noResults => 'कोई मतदाता नहीं मिला';
 
   @override
-  String get search_loading => 'खोज रहे हैं...';
+  String get search_loading => 'खोजा जा रहा है...';
 
   @override
-  String get reports_title => 'रिपोर्ट';
+  String get reports_title => 'रिपोर्ट्स';
 
   @override
-  String get reports_addressWise => 'पते के अनुसार';
+  String get reports_addressWise => 'पता अनुसार';
 
   @override
-  String get reports_casteWise => 'जाति के अनुसार';
+  String get reports_casteWise => 'जाति अनुसार';
 
   @override
-  String get reports_familyWise => 'परिवार के अनुसार';
+  String get reports_familyWise => 'परिवार अनुसार';
 
   @override
-  String get reports_lastNameWise => 'अंतिम नाम के अनुसार';
+  String get reports_lastNameWise => 'उपनाम अनुसार';
 
   @override
-  String get reports_houseNumberWise => 'घर संख्या के अनुसार';
+  String get reports_houseNumberWise => 'मकान नंबर अनुसार';
 
   @override
-  String get reports_nagarWise => 'नगर के अनुसार';
+  String get reports_nagarWise => 'नगर/सोसाइटी अनुसार';
 
   @override
-  String get reports_societyWise => 'सोसाइटी के अनुसार';
+  String get reports_societyWise => 'सोसाइटी अनुसार';
 
   @override
-  String get reports_educationWise => 'शिक्षा के अनुसार';
+  String get reports_educationWise => 'शिक्षा अनुसार';
 
   @override
-  String get reports_professionWise => 'पेशे के अनुसार';
+  String get reports_professionWise => 'पेशा अनुसार';
 
   @override
-  String get reports_familySlip => 'परिवार पर्ची';
+  String get reports_familySlip => 'फैमिली स्लिप (Family Slip)';
 
   @override
-  String get reports_familyVoting => 'परिवार मतदान सूची';
+  String get reports_familyVoting => 'फैमिली वोटिंग लिस्ट';
 
   @override
-  String get reports_familyMemberSlip => 'परिवार सदस्य पर्ची';
+  String get reports_familyMemberSlip => 'फैमिली मेंबर स्लिप';
 
   @override
-  String get reports_duplicate => 'डुप्लिकेट मतदाता';
+  String get reports_duplicate => 'डुप्लीकेट मतदाता';
 
   @override
   String get reports_special => 'विशेष मतदाता';
@@ -153,143 +153,143 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settings_theme => 'थीम';
 
   @override
-  String get settings_about => 'About App';
+  String get settings_about => 'ऐप के बारे में';
 
   @override
-  String get settings_logout => 'Logout';
+  String get settings_logout => 'लॉगआउट';
 
   @override
-  String get common_back => 'Back';
+  String get common_back => 'पीछे';
 
   @override
-  String get common_save => 'Save';
+  String get common_save => 'सहेजें';
 
   @override
-  String get common_cancel => 'Cancel';
+  String get common_cancel => 'रद्द करें';
 
   @override
-  String get common_delete => 'Delete';
+  String get common_delete => 'हटाएं';
 
   @override
-  String get common_edit => 'Edit';
+  String get common_edit => 'संपादित करें';
 
   @override
-  String get common_close => 'Close';
+  String get common_close => 'बंद करें';
 
   @override
-  String get common_loading => 'Loading...';
+  String get common_loading => 'लोड हो रहा है...';
 
   @override
-  String get common_error => 'An error occurred';
+  String get common_error => 'एक त्रुटि हुई';
 
   @override
-  String get common_retry => 'Retry';
+  String get common_retry => 'पुनः प्रयास करें';
 
   @override
-  String get common_noData => 'No data available';
+  String get common_noData => 'कोई डेटा उपलब्ध नहीं';
 
   @override
-  String get common_export => 'Export';
+  String get common_export => 'निर्यात करें';
 
   @override
-  String get common_search => 'Search';
+  String get common_search => 'खोजें';
 
   @override
-  String get common_filter => 'Filter';
+  String get common_filter => 'फ़िल्टर';
 
   @override
-  String get common_total => 'Total';
+  String get common_total => 'कुल';
 
   @override
-  String get voter_id => 'Voter ID';
+  String get voter_id => 'मतदाता आईडी';
 
   @override
-  String get voter_name => 'Name';
+  String get voter_name => 'नाम';
 
   @override
-  String get voter_age => 'Age';
+  String get voter_age => 'उम्र';
 
   @override
-  String get voter_gender => 'Gender';
+  String get voter_gender => 'लिंग';
 
   @override
-  String get voter_address => 'Address';
+  String get voter_address => 'पता';
 
   @override
-  String get voter_mobile => 'Mobile';
+  String get voter_mobile => 'मोबाइल';
 
   @override
-  String get voter_caste => 'Caste';
+  String get voter_caste => 'जाति';
 
   @override
-  String get voter_education => 'Education';
+  String get voter_education => 'शिक्षा';
 
   @override
-  String get voter_profession => 'Profession';
+  String get voter_profession => 'पेशा';
 
   @override
-  String get voter_partNo => 'Part No';
+  String get voter_partNo => 'भाग संख्या (Part No)';
 
   @override
-  String get voter_sectionNo => 'Section No';
+  String get voter_sectionNo => 'अनुभाग संख्या (Section No)';
 
   @override
-  String get voter_boothAddress => 'Booth Address';
+  String get voter_boothAddress => 'बूथ का पता';
 
   @override
-  String get voter_houseNumber => 'House Number';
+  String get voter_houseNumber => 'मकान नंबर';
 
   @override
-  String get voter_nagar => 'Nagar';
+  String get voter_nagar => 'नगर';
 
   @override
-  String get voter_society => 'Society';
+  String get voter_society => 'सोसाइटी';
 
   @override
-  String get language_english => 'अंग्रेजी';
+  String get language_english => 'English';
 
   @override
   String get language_marathi => 'मराठी';
 
   @override
-  String get language_tamil => 'तमिल';
+  String get language_tamil => 'தமிழ்';
 
   @override
-  String get reports_nameWise => 'Name Wise';
+  String get reports_nameWise => 'नाम अनुसार';
 
   @override
-  String get reports_alphabetical => 'Alphabetical';
+  String get reports_alphabetical => 'वर्णानुक्रम (Alphabetical)';
 
   @override
-  String get reports_boothWise => 'Booth Wise';
+  String get reports_boothWise => 'बूथ अनुसार';
 
   @override
-  String get reports_ageWise => 'Age Wise';
+  String get reports_ageWise => 'उम्र अनुसार';
 
   @override
-  String get reports_mobileWise => 'Mobile Number Wise';
+  String get reports_mobileWise => 'मोबाइल नंबर अनुसार';
 
   @override
-  String get reports_favourWise => 'Favour Wise';
+  String get reports_favourWise => 'पक्ष अनुसार (Favour Wise)';
 
   @override
-  String get reports_deadVoters => 'Dead Voters';
+  String get reports_deadVoters => 'मृत मतदाता';
 
   @override
-  String get reports_birthday => 'Birthday';
+  String get reports_birthday => 'जन्मदिन';
 
   @override
-  String get reports_roleWise => 'Role Wise';
+  String get reports_roleWise => 'भूमिका अनुसार (Role Wise)';
 
   @override
-  String get reports_nonVoters => 'Non Voters';
+  String get reports_nonVoters => 'गैर-मतदाता';
 
   @override
-  String get reports_visited => 'Visited';
+  String get reports_visited => 'सर्वेक्षण पूर्ण (Visited)';
 
   @override
-  String get reports_partyWorker => 'Party Worker';
+  String get reports_partyWorker => 'पार्टी कार्यकर्ता';
 
   @override
-  String get reports_prabhagWise => 'Prabhag Wise';
+  String get reports_prabhagWise => 'प्रभाग अनुसार (Prabhag Wise)';
 }
