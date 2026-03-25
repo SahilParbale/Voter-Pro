@@ -1265,6 +1265,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sync with Cloud'**
   String get settings_dataSyncBtn;
+
+  /// No description provided for @notification_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notification_title;
+
+  /// No description provided for @notification_markAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notification_markAsRead;
+
+  /// No description provided for @notification_markAsReadSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'All notifications marked as read'**
+  String get notification_markAsReadSuccess;
+
+  /// No description provided for @notification_noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get notification_noNotifications;
+
+  /// No description provided for @notification_type_info.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get notification_type_info;
+
+  /// No description provided for @notification_type_success.
+  ///
+  /// In en, this message translates to:
+  /// **'Success'**
+  String get notification_type_success;
+
+  /// No description provided for @notification_type_warning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get notification_type_warning;
+
+  /// No description provided for @notification_type_event.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get notification_type_event;
+
+  /// No description provided for @notification_ago_m.
+  ///
+  /// In en, this message translates to:
+  /// **'m ago'**
+  String get notification_ago_m;
+
+  /// No description provided for @notification_ago_h.
+  ///
+  /// In en, this message translates to:
+  /// **'h ago'**
+  String get notification_ago_h;
+
+  /// No description provided for @notification_ago_d.
+  ///
+  /// In en, this message translates to:
+  /// **'d ago'**
+  String get notification_ago_d;
 }
 
 class _AppLocalizationsDelegate

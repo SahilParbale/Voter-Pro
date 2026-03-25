@@ -36,9 +36,7 @@ class DashboardScreen extends ConsumerWidget {
           CustomScrollView(
             slivers: [
               // Padding to push content below the fixed header
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 200),
-              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 200)),
 
               // ─── Banner Carousel ───
               const SliverToBoxAdapter(
@@ -180,14 +178,18 @@ class DashboardScreen extends ConsumerWidget {
                               ),
                               onPressed: () async {
                                 await ref.read(authProvider.notifier).logout();
-                                if (context.mounted) context.go(AppRoutes.login);
+                                if (context.mounted)
+                                  context.go(AppRoutes.login);
                               },
                             ),
                           ],
                         ),
                         // Profile row
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 0,
+                            vertical: 16,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -221,7 +223,10 @@ class DashboardScreen extends ConsumerWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: IconButton(
-                                      icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white),
+                                      icon: const Icon(
+                                        Icons.qr_code_scanner_rounded,
+                                        color: Colors.white,
+                                      ),
                                       onPressed: () {
                                         context.push(AppRoutes.scanner);
                                       },
@@ -234,8 +239,12 @@ class DashboardScreen extends ConsumerWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: IconButton(
-                                      icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-                                      onPressed: () {},
+                                      icon: const Icon(
+                                        Icons.notifications_outlined,
+                                        color: Colors.white,
+                                      ),
+                                      onPressed: () =>
+                                          context.push(AppRoutes.notifications),
                                     ),
                                   ),
                                 ],
@@ -266,8 +275,13 @@ class DashboardScreen extends ConsumerWidget {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(l10n.settings_language, style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            l10n.settings_language,
+            style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -288,14 +302,14 @@ class DashboardScreen extends ConsumerWidget {
               _buildLanguageOption(
                 context,
                 ref,
-                l10n.language_tamil,
+                'தமிழ் (Tamil)',
                 'ta',
                 currentLocale.languageCode == 'ta',
               ),
               _buildLanguageOption(
                 context,
                 ref,
-                l10n.language_marathi,
+                'मराठी (Marathi)',
                 'mr',
                 currentLocale.languageCode == 'mr',
               ),
@@ -320,7 +334,10 @@ class DashboardScreen extends ConsumerWidget {
     bool isSelected,
   ) {
     return ListTile(
-      title: Text(languageName, style: GoogleFonts.inter(fontWeight: FontWeight.w500)),
+      title: Text(
+        languageName,
+        style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+      ),
       trailing: isSelected
           ? const Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor)
           : null,
@@ -639,7 +656,9 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         Container(
           height: 140, // Reduced from 160
           width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 4), // Added subtle margin
+          margin: const EdgeInsets.symmetric(
+            horizontal: 4,
+          ), // Added subtle margin
           decoration: BoxDecoration(
             color: Colors.white, // Ensure white background
             borderRadius: BorderRadius.circular(16),
@@ -664,18 +683,28 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                   _banners[index],
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
-                    debugPrint('Error loading asset ${_banners[index]}: $error');
+                    debugPrint(
+                      'Error loading asset ${_banners[index]}: $error',
+                    );
                     return Container(
                       decoration: BoxDecoration(color: Colors.grey.shade200),
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.image_not_supported_outlined, size: 32, color: Colors.grey.shade400),
+                            Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 32,
+                              color: Colors.grey.shade400,
+                            ),
                             const SizedBox(height: 8),
                             Text(
                               'Banner ${index + 1} not found',
-                              style: GoogleFonts.inter(color: Colors.grey.shade500, fontSize: 13, fontWeight: FontWeight.w600),
+                              style: GoogleFonts.inter(
+                                color: Colors.grey.shade500,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),

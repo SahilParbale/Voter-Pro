@@ -596,4 +596,38 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get settings_dataSyncBtn => 'क्लाउडसह सिंक करा';
+
+  @override
+  String get notification_title => 'अधिसूचना';
+
+  @override
+  String get notification_markAsRead => 'सर्व वाचलेले म्हणून चिन्हांकित करा';
+
+  @override
+  String get notification_markAsReadSuccess =>
+      'सर्व अधिसूचना वाचल्या गेल्या आहेत';
+
+  @override
+  String get notification_noNotifications => 'अद्याप कोणतीही अधिसूचना नाही';
+
+  @override
+  String get notification_type_info => 'माहिती';
+
+  @override
+  String get notification_type_success => 'यश';
+
+  @override
+  String get notification_type_warning => 'चेतावणी';
+
+  @override
+  String get notification_type_event => 'कार्यक्रम';
+
+  @override
+  String get notification_ago_m => 'मि. पूर्वी';
+
+  @override
+  String get notification_ago_h => 'ता. पूर्वी';
+
+  @override
+  String get notification_ago_d => 'दि. पूर्वी';
 }

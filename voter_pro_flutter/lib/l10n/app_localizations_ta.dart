@@ -601,4 +601,38 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get settings_dataSyncBtn => 'கிளவுட் மூலம் ஒத்திசைக்கவும்';
+
+  @override
+  String get notification_title => 'அறிவிப்புகள்';
+
+  @override
+  String get notification_markAsRead => 'அனைத்தையும் படித்ததாகக் குறி';
+
+  @override
+  String get notification_markAsReadSuccess =>
+      'அனைத்து அறிவிப்புகளும் படித்ததாகக் குறிக்கப்பட்டன';
+
+  @override
+  String get notification_noNotifications => 'இதுவரை அறிவிப்புகள் இல்லை';
+
+  @override
+  String get notification_type_info => 'தகவல்';
+
+  @override
+  String get notification_type_success => 'வெற்றி';
+
+  @override
+  String get notification_type_warning => 'எச்சரிக்கை';
+
+  @override
+  String get notification_type_event => 'நிகழ்வு';
+
+  @override
+  String get notification_ago_m => 'நி. முன்';
+
+  @override
+  String get notification_ago_h => 'ம. முன்';
+
+  @override
+  String get notification_ago_d => 'நா. முன்';
 }

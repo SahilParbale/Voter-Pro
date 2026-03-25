@@ -193,5 +193,16 @@
   "settings_formatPdf": "PDF",
   "settings_formatJson": "JSON",
   "settings_dataSyncing": "Syncing data with cloud...",
-  "settings_dataSyncBtn": "Sync with Cloud"
+  "settings_dataSyncBtn": "Sync with Cloud",
+  "notification_title": "Notifications",
+  "notification_markAsRead": "Mark all as read",
+  "notification_markAsReadSuccess": "All notifications marked as read",
+  "notification_noNotifications": "No notifications yet",
+  "notification_type_info": "Info",
+  "notification_type_success": "Success",
+  "notification_type_warning": "Warning",
+  "notification_type_event": "Event",
+  "notification_ago_m": "m ago",
+  "notification_ago_h": "h ago",
+  "notification_ago_d": "d ago"
 }

@@ -593,4 +593,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_dataSyncBtn => 'Sync with Cloud';
+
+  @override
+  String get notification_title => 'Notifications';
+
+  @override
+  String get notification_markAsRead => 'Mark all as read';
+
+  @override
+  String get notification_markAsReadSuccess =>
+      'All notifications marked as read';
+
+  @override
+  String get notification_noNotifications => 'No notifications yet';
+
+  @override
+  String get notification_type_info => 'Info';
+
+  @override
+  String get notification_type_success => 'Success';
+
+  @override
+  String get notification_type_warning => 'Warning';
+
+  @override
+  String get notification_type_event => 'Event';
+
+  @override
+  String get notification_ago_m => 'm ago';
+
+  @override
+  String get notification_ago_h => 'h ago';
+
+  @override
+  String get notification_ago_d => 'd ago';
 }

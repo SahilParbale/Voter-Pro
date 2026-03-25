@@ -193,5 +193,16 @@
   "settings_formatPdf": "PDF",
   "settings_formatJson": "JSON",
   "settings_dataSyncing": "கிளவுட் மூலம் தரவை ஒத்திசைக்கிறது...",
-  "settings_dataSyncBtn": "கிளவுட் மூலம் ஒத்திசைக்கவும்"
+  "settings_dataSyncBtn": "கிளவுட் மூலம் ஒத்திசைக்கவும்",
+  "notification_title": "அறிவிப்புகள்",
+  "notification_markAsRead": "அனைத்தையும் படித்ததாகக் குறி",
+  "notification_markAsReadSuccess": "அனைத்து அறிவிப்புகளும் படித்ததாகக் குறிக்கப்பட்டன",
+  "notification_noNotifications": "இதுவரை அறிவிப்புகள் இல்லை",
+  "notification_type_info": "தகவல்",
+  "notification_type_success": "வெற்றி",
+  "notification_type_warning": "எச்சரிக்கை",
+  "notification_type_event": "நிகழ்வு",
+  "notification_ago_m": "நி. முன்",
+  "notification_ago_h": "ம. முன்",
+  "notification_ago_d": "நா. முன்"
 }
