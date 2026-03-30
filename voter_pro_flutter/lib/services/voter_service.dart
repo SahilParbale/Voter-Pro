@@ -78,6 +78,8 @@ class VoterService {
     String columns = '*',
     int pageSize = 2000,
     QueryFilter? filters,
+    String? orderBy = 'slnoinpart',
+    bool ascending = true,
   }) async {
     List<Map<String, dynamic>> allRows = [];
     int from = 0;
@@ -88,6 +90,10 @@ class VoterService {
       dynamic query = _supabase
           .from(table)
           .select(columns);
+
+      if (orderBy != null) {
+        query = query.order(orderBy, ascending: ascending);
+      }
 
       // Apply any additional filters
       if (filters != null) {
@@ -124,7 +130,7 @@ class VoterService {
     required int page,
     int pageSize = 50,
     QueryFilter? filters,
-    String orderBy = 'applicant_full_name',
+    String orderBy = 'slnoinpart',
     bool ascending = true,
   }) async {
     final start = page * pageSize;
@@ -148,7 +154,7 @@ class VoterService {
     required String searchTerm,
     int pageSize = 50,
     int page = 0,
-    String orderBy = 'applicant_full_name',
+    String orderBy = 'slnoinpart',
   }) async {
     final start = page * pageSize;
     final end = start + pageSize - 1;
@@ -176,7 +182,7 @@ class VoterService {
     required AdvancedSearchFilters filters,
     int pageSize = 50,
     int page = 0,
-    String orderBy = 'applicant_full_name',
+    String orderBy = 'slnoinpart',
     bool ascending = true,
   }) async {
     final start = page * pageSize;

@@ -7,10 +7,10 @@ final voterServiceProvider = Provider<VoterService>((ref) {
 });
 
 /// Provider for fetching all voters (with optional filters)
-final allVotersProvider = FutureProvider.family<List<Map<String, dynamic>>, QueryFilter?((ref, filters) async {
+final allVotersProvider = FutureProvider.family<List<Map<String, dynamic>>, QueryFilter?>((ref, filters) async {
   final service = ref.watch(voterServiceProvider);
   return service.fetchAllRows(filters: filters);
-}));
+});
 
 /// Provider for voter count
 final voterCountProvider = FutureProvider<int>((ref) async {

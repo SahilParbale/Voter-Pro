@@ -341,12 +341,27 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       DropdownButtonFormField<String>(
                         value: _category,
                         isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+                        style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
+                        dropdownColor: Colors.white,
                         decoration: InputDecoration(
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          filled: true,
+                          fillColor: Colors.grey.shade50,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppTheme.primaryDark),
+                          ),
                         ),
-                        hint: const Text('Select'),
+                        hint: Text('Select', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
                         items: _categories.map((c) => DropdownMenuItem(
                           value: c,
                           child: Text(c[0].toUpperCase() + c.substring(1)))).toList(),
@@ -365,12 +380,27 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       DropdownButtonFormField<String>(
                         value: _priority,
                         isExpanded: true,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+                        style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
+                        dropdownColor: Colors.white,
                         decoration: InputDecoration(
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                          filled: true,
+                          fillColor: Colors.grey.shade50,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.grey.shade200),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: AppTheme.primaryDark),
+                          ),
                         ),
-                        hint: const Text('Select'),
+                        hint: Text('Select', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
                         items: _priorities.map((p) => DropdownMenuItem(
                           value: p,
                           child: Text(p[0].toUpperCase() + p.substring(1)))).toList(),

@@ -1,6 +1,8 @@
 // router.dart — no direct Flutter material import needed here
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
+export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/screens/splash_screen.dart';
 import 'package:voter_pro_flutter/screens/login_screen.dart';
@@ -20,6 +22,7 @@ import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/society_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/education_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/duplicate_voters_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/special_voters_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
@@ -32,46 +35,6 @@ import 'package:voter_pro_flutter/screens/query_screen.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
 import 'package:voter_pro_flutter/screens/scanner_screen.dart';
 import 'package:voter_pro_flutter/screens/notification_screen.dart';
-
-// ───────────────────────────────────────────────
-// Route paths
-// ───────────────────────────────────────────────
-class AppRoutes {
-  static const splash = '/';
-  static const login = '/login';
-  static const home = '/home'; // main shell with bottom nav
-  static const reports = '/reports';
-  static const search = '/search';
-  static const userDetail = '/user-detail';
-  static const survey = '/survey';
-  static const surveyForm = '/survey-form';
-  static const wardMap = '/map';
-  static const query = '/query';
-  static const about = '/about';
-  static const scanner = '/scanner';
-  static const notifications = '/notifications';
-
-  // Group views
-  static const addressWise = '/address-wise';
-  static const casteWise = '/caste-wise';
-  static const familyWise = '/family-wise';
-  static const houseNumWise = '/house-number-wise';
-  static const lastNameWise = '/last-name-wise';
-  static const nagarWise = '/nagar-wise';
-  static const societyWise = '/society-wise';
-  static const educationWise = '/education-wise';
-  static const professionWise = '/profession-wise';
-  static const duplicateVoters = '/duplicate-voters';
-  static const specialVoters = '/special-voters';
-  static const familySlip = '/family-slip';
-  static const familyVoting = '/family-voting-list';
-  static const familyMemberSlip = '/family-member-slip';
-
-  // App Menus
-  static const statistics = '/statistics';
-  static const settings = '/settings';
-  static const userManagement = '/user-management';
-}
 
 // ───────────────────────────────────────────────
 // Router provider
@@ -144,6 +107,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.familyWise,
         builder: (_, __) => const FamilyWiseScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.boothWise,
+        builder: (_, __) => const BoothWiseScreen(),
       ),
       GoRoute(
         path: AppRoutes.houseNumWise,

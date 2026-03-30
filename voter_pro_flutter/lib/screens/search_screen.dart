@@ -122,7 +122,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           pageSize: _pageSize,
           page: page,
-          orderBy: widget.searchType == 'alphabetical' ? 'applicant_full_name' : 'applicant_full_name',
+          orderBy: 'applicant_full_name',
         );
 
         if (mounted) {

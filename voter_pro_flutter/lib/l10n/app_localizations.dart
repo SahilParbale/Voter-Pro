@@ -642,12 +642,6 @@ abstract class AppLocalizations {
   /// **'Birthday'**
   String get reports_birthday;
 
-  /// No description provided for @reports_roleWise.
-  ///
-  /// In en, this message translates to:
-  /// **'Role Wise'**
-  String get reports_roleWise;
-
   /// No description provided for @reports_nonVoters.
   ///
   /// In en, this message translates to:
@@ -665,12 +659,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Party Worker'**
   String get reports_partyWorker;
-
-  /// No description provided for @reports_prabhagWise.
-  ///
-  /// In en, this message translates to:
-  /// **'Prabhag Wise'**
-  String get reports_prabhagWise;
 
   /// No description provided for @greeting_morning.
   ///

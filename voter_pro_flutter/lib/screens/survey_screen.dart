@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 
@@ -225,10 +226,28 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
 
   Widget _buildDropdown(String label, String key, List<String> options) {
     return DropdownButtonFormField<String>(
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+      style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
+      dropdownColor: Colors.white,
       decoration: InputDecoration(
         labelText: label,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16)),
+        labelStyle: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.primaryDark),
+        ),
+      ),
       items: options
           .map((e) => DropdownMenuItem(value: e, child: Text(e)))
           .toList(),

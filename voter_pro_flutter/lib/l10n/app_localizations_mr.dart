@@ -279,9 +279,6 @@ class AppLocalizationsMr extends AppLocalizations {
   String get reports_birthday => 'वाढदिवस';
 
   @override
-  String get reports_roleWise => 'भूमिकेनुसार';
-
-  @override
   String get reports_nonVoters => 'मतदान न करणारे';
 
   @override
@@ -289,9 +286,6 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get reports_partyWorker => 'पक्ष कार्यकर्ता';
-
-  @override
-  String get reports_prabhagWise => 'प्रभाग निहाय';
 
   @override
   String get greeting_morning => 'शुभ प्रभात,';

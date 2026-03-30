@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:voter_pro_flutter/core/router.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 
 class GroupWiseList extends StatefulWidget {
@@ -249,24 +249,59 @@ class _GroupWiseListState extends State<GroupWiseList> {
                         
                         const Divider(height: 1, indent: 16, endIndent: 16),
                         
-                        DropdownButtonFormField<String>(
-                          value: _selectedAc,
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
-                          style: GoogleFonts.inter(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w600),
-                          items: [
-                            const DropdownMenuItem(value: 'all', child: Text('ALL AC NUMBERS')),
-                            ..._acNumbers.map((ac) => DropdownMenuItem(value: ac, child: Text('AC $ac'))),
-                          ],
-                          onChanged: (v) {
-                            _selectedAc = v!;
-                            _processData();
-                          },
-                          decoration: const InputDecoration(
-                            isDense: true,
-                            contentPadding: EdgeInsets.fromLTRB(16, 8, 12, 8),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade50,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.grey.shade200),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedAc,
+                                isExpanded: true,
+                                icon: const Padding(
+                                  padding: EdgeInsets.only(right: 12),
+                                  child: Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+                                ),
+                                style: GoogleFonts.inter(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w600),
+                                dropdownColor: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                items: [
+                                  DropdownMenuItem(
+                                    value: 'all', 
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 12),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.layers_rounded, size: 18, color: AppTheme.primaryDark.withOpacity(0.7)),
+                                          const SizedBox(width: 10),
+                                          const Text('All AC Numbers'),
+                                        ],
+                                      ),
+                                    )
+                                  ),
+                                  ..._acNumbers.map((ac) => DropdownMenuItem(
+                                    value: ac, 
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(left: 12),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.location_on_rounded, size: 18, color: AppTheme.primaryDark.withOpacity(0.7)),
+                                          const SizedBox(width: 10),
+                                          Text('AC Number $ac'),
+                                        ],
+                                      ),
+                                    )
+                                  )),
+                                ],
+                                onChanged: (v) {
+                                  _selectedAc = v!;
+                                  _processData();
+                                },
+                              ),
+                            ),
                           ),
                         ),
                       ],

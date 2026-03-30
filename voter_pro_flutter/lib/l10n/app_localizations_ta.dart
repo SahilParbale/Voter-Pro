@@ -280,9 +280,6 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reports_birthday => 'பிறந்தநாள்';
 
   @override
-  String get reports_roleWise => 'பங்கு வாரியாக';
-
-  @override
   String get reports_nonVoters => 'வாக்களிக்காதவர்கள்';
 
   @override
@@ -290,9 +287,6 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get reports_partyWorker => 'கட்சி ஊழியர்';
-
-  @override
-  String get reports_prabhagWise => 'பிரபாக் வாரியாக';
 
   @override
   String get greeting_morning => 'காலை வணக்கம்,';

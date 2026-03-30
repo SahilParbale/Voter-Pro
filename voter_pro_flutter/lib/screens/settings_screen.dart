@@ -178,29 +178,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             Text(l10n.settings_language, 
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.lightBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.black.withOpacity(0.05)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: currentLocale.languageCode,
-                  isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: 'en', child: Text('English')),
-                    DropdownMenuItem(value: 'hi', child: Text('हिंदी (Hindi)')),
-                    DropdownMenuItem(value: 'mr', child: Text('मराठी (Marathi)')),
-                    DropdownMenuItem(value: 'ta', child: Text('தமிழ் (Tamil)')),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      ref.read(languageProvider.notifier).setLanguage(val);
-                    }
-                  }),
-              ),
+            _buildDropdown<String>(
+              value: currentLocale.languageCode,
+              items: const [
+                DropdownMenuItem(value: 'en', child: Text('English')),
+                DropdownMenuItem(value: 'hi', child: Text('हिंदी (Hindi)')),
+                DropdownMenuItem(value: 'mr', child: Text('मराठी (Marathi)')),
+                DropdownMenuItem(value: 'ta', child: Text('தமிழ் (Tamil)')),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  ref.read(languageProvider.notifier).setLanguage(val);
+                }
+              },
             ),
             
             const SizedBox(height: 24),
@@ -209,28 +199,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             Text(l10n.settings_theme, 
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.lightBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.black.withOpacity(0.05)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<ThemeMode>(
-                  value: currentTheme,
-                  isExpanded: true,
-                  items: [
-                    DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.settings_themeLight)),
-                    DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.settings_themeDark)),
-                    DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.settings_themeSystem)),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) {
-                      ref.read(themeProvider.notifier).setTheme(val);
-                    }
-                  }),
-              ),
+            _buildDropdown<ThemeMode>(
+              value: currentTheme,
+              items: [
+                DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.settings_themeLight)),
+                DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.settings_themeDark)),
+                DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.settings_themeSystem)),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  ref.read(themeProvider.notifier).setTheme(val);
+                }
+              },
             ),
           ],
         ),
@@ -272,27 +252,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               const SizedBox(height: 16),
               Text(l10n.settings_secLogoutTime, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.lightBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.black.withOpacity(0.05)),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _logoutTime,
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(value: '15', child: Text(l10n.settings_time15m)),
-                      DropdownMenuItem(value: '30', child: Text(l10n.settings_time30m)),
-                      DropdownMenuItem(value: '60', child: Text(l10n.settings_time1h)),
-                      DropdownMenuItem(value: '120', child: Text(l10n.settings_time2h)),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _logoutTime = val);
-                    }),
-                ),
+              _buildDropdown<String>(
+                value: _logoutTime,
+                items: [
+                  DropdownMenuItem(value: '15', child: Text(l10n.settings_time15m)),
+                  DropdownMenuItem(value: '30', child: Text(l10n.settings_time30m)),
+                  DropdownMenuItem(value: '60', child: Text(l10n.settings_time1h)),
+                  DropdownMenuItem(value: '120', child: Text(l10n.settings_time2h)),
+                ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _logoutTime = val);
+                },
               ),
               const SizedBox(height: 16),
             ],
@@ -319,27 +289,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               const SizedBox(height: 16),
               Text(l10n.settings_dataBackupFreq, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.lightBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.black.withOpacity(0.05)),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _backupFrequency,
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(value: 'hourly', child: Text(l10n.settings_freqHourly)),
-                      DropdownMenuItem(value: 'daily', child: Text(l10n.settings_freqDaily)),
-                      DropdownMenuItem(value: 'weekly', child: Text(l10n.settings_freqWeekly)),
-                      DropdownMenuItem(value: 'monthly', child: Text(l10n.settings_freqMonthly)),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _backupFrequency = val);
-                    }),
-                ),
+              _buildDropdown<String>(
+                value: _backupFrequency,
+                items: [
+                  DropdownMenuItem(value: 'hourly', child: Text(l10n.settings_freqHourly)),
+                  DropdownMenuItem(value: 'daily', child: Text(l10n.settings_freqDaily)),
+                  DropdownMenuItem(value: 'weekly', child: Text(l10n.settings_freqWeekly)),
+                  DropdownMenuItem(value: 'monthly', child: Text(l10n.settings_freqMonthly)),
+                ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _backupFrequency = val);
+                },
               ),
               const SizedBox(height: 16),
             ],
@@ -347,27 +307,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             const SizedBox(height: 24),
             Text(l10n.settings_dataExportFormat, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.lightBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.black.withOpacity(0.05)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _exportFormat,
-                  isExpanded: true,
-                  items: [
-                    DropdownMenuItem(value: 'excel', child: Text(l10n.settings_formatExcel)),
-                    DropdownMenuItem(value: 'csv', child: Text(l10n.settings_formatCsv)),
-                    DropdownMenuItem(value: 'pdf', child: Text(l10n.settings_formatPdf)),
-                    DropdownMenuItem(value: 'json', child: Text(l10n.settings_formatJson)),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _exportFormat = val);
-                  }),
-              ),
+            _buildDropdown<String>(
+              value: _exportFormat,
+              items: [
+                DropdownMenuItem(value: 'excel', child: Text(l10n.settings_formatExcel)),
+                DropdownMenuItem(value: 'csv', child: Text(l10n.settings_formatCsv)),
+                DropdownMenuItem(value: 'pdf', child: Text(l10n.settings_formatPdf)),
+                DropdownMenuItem(value: 'json', child: Text(l10n.settings_formatJson)),
+              ],
+              onChanged: (val) {
+                if (val != null) setState(() => _exportFormat = val);
+              },
             ),
             const SizedBox(height: 32),
             SizedBox(
@@ -417,6 +367,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
       ],
+    );
+  }
+
+  Widget _buildDropdown<T>({
+    required T value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?> onChanged,
+  }) {
+    return DropdownButtonFormField<T>(
+      value: value,
+      isExpanded: true,
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
+      style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
+      dropdownColor: Colors.white,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: Colors.grey.shade50,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.primaryDark),
+        ),
+      ),
+      items: items,
+      onChanged: onChanged,
     );
   }
 
