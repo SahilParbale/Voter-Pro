@@ -193,5 +193,16 @@
   "settings_formatPdf": "पीडीएफ",
   "settings_formatJson": "जेएसओएन",
   "settings_dataSyncing": "क्लाउड के साथ डेटा सिंक कर रहा है...",
-  "settings_dataSyncBtn": "क्लाउड के साथ सिंक करें"
+  "settings_dataSyncBtn": "क्लाउड के साथ सिंक करें",
+  "notification_title": "सूचनाएं",
+  "notification_markAsRead": "सभी को पढ़ा हुआ मानें",
+  "notification_markAsReadSuccess": "सभी सूचनाओं को पढ़ा हुआ मान लिया गया है",
+  "notification_noNotifications": "अभी कोई सूचना नहीं है",
+  "notification_type_info": "सूचना",
+  "notification_type_success": "सफलता",
+  "notification_type_warning": "चेतावनी",
+  "notification_type_event": "आयोजन",
+  "notification_ago_m": "मि. पहले",
+  "notification_ago_h": "घं. पहले",
+  "notification_ago_d": "दि. पहले"
 }
