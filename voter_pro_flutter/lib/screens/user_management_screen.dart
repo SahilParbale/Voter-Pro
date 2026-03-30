@@ -233,7 +233,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         ),
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                         itemCount: filteredAdmins.length,
                         itemBuilder: (context, index) {
                           final admin = filteredAdmins[index];

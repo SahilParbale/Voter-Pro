@@ -155,7 +155,10 @@ class _GroupWiseListState extends State<GroupWiseList> {
         Navigator.pop(context); // Close loading dialog
         
         // Navigate to search screen with pre-loaded voters
-        context.push(AppRoutes.search, extra: voters);
+        context.push(AppRoutes.search, extra: {
+          'voters': voters,
+          'title': widget.title,
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -324,7 +327,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                   ),
                                 )
                               : ListView.builder(
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                   itemCount: _displayGroups.length,
                                   itemBuilder: (context, index) {
                                     final group = _displayGroups[index];

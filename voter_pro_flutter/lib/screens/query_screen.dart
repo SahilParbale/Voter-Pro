@@ -279,7 +279,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
 
   Widget _buildSubmitView() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -465,7 +465,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       itemCount: _queries.length,
       itemBuilder: (context, index) {
         final query = _queries[index];

@@ -87,7 +87,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
 
   Widget _buildNonVoterTab(AppLocalizations l10n) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       children: [
         Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -160,7 +160,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
 
   Widget _buildSurveyForm(AppLocalizations l10n) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

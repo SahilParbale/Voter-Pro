@@ -185,7 +185,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                       children: [
                         // Summary Cards
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                           child: Row(
                             children: [
                               _buildSummaryCard(Icons.people_alt_rounded, l10n.dashboard_totalVoters, _totalVoters.toString(), Colors.white, AppTheme.primaryDark),
@@ -305,7 +305,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     if (_ageData.isEmpty) return Center(child: Text(l10n.stats_noAgeData, style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -420,7 +420,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     if (_genderData.isEmpty) return Center(child: Text(l10n.stats_noGenderData, style: GoogleFonts.inter(color: Colors.black45, fontWeight: FontWeight.bold)));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

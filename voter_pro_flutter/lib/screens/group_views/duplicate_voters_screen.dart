@@ -67,7 +67,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
           : _voters.isEmpty
               ? const Center(child: Text('No duplicate voters found', style: TextStyle(fontSize: 16, color: Colors.grey)))
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                   itemCount: sortedGroups.length,
                   itemBuilder: (context, index) {
                     final group = sortedGroups[index];

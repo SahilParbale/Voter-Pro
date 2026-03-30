@@ -103,6 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final extra = state.extra as Map<String, dynamic>?;
           return SearchScreen(
             searchType: extra?['searchType'] as String? ?? '',
+            title: extra?['title'] as String?,
             voters: extra?['voters'] as List<Map<String, dynamic>>?);
         }),
       GoRoute(

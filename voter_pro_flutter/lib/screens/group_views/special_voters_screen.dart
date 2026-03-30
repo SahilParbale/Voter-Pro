@@ -80,7 +80,7 @@ class _SpecialVotersScreenState extends State<SpecialVotersScreen> {
           : _voters.isEmpty
               ? const Center(child: Text('No special voters found', style: TextStyle(fontSize: 16, color: Colors.grey)))
               : ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                   itemCount: _voters.length,
                   itemBuilder: (context, index) {
                     final voter = _voters[index];

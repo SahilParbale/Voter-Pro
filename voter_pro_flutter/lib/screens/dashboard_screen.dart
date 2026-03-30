@@ -43,7 +43,7 @@ class DashboardScreen extends ConsumerWidget {
               // ─── Banner Carousel ───
               const SliverToBoxAdapter(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.symmetric(horizontal: 8),
                   child: _BannerCarousel(),
                 ),
               ),
@@ -53,7 +53,7 @@ class DashboardScreen extends ConsumerWidget {
               // ─── Quick Stats Section ───
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(
                     children: [
                       Expanded(
@@ -115,7 +115,7 @@ class DashboardScreen extends ConsumerWidget {
 
               // ─── Grid of action cards ───
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 sliver: SliverGrid(
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => _DashboardCard(item: _getActions(l10n)[i]),

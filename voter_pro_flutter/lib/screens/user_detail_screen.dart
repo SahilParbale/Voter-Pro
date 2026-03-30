@@ -42,12 +42,10 @@ class UserDetailScreen extends StatelessWidget {
                       CircleAvatar(
                         radius: 36,
                         backgroundColor: Colors.white.withOpacity(0.2),
-                        child: Text(
-                          name.isNotEmpty ? name[0].toUpperCase() : '?',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white))),
+                        child: Icon(
+                          gender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
+                          size: 40,
+                          color: Colors.white)),
                       const SizedBox(height: 10),
                       Text(
                         name,

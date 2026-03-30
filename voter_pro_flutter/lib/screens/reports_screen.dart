@@ -179,7 +179,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           ),
                         )
                       : GridView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                           itemCount: filteredOptions.length,
                           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
@@ -243,7 +243,7 @@ class _ReportCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () {
             if (option.searchType != null) {
-              context.push(option.id, extra: {'searchType': option.searchType});
+              context.push(option.id, extra: {'searchType': option.searchType, 'title': option.label});
             } else {
               context.push(option.id);
             }

@@ -10,9 +10,10 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String searchType;
+  final String? title;
   final List<Map<String, dynamic>>? voters; // pre-loaded voters from group views
 
-  const SearchScreen({super.key, required this.searchType, this.voters});
+  const SearchScreen({super.key, required this.searchType, this.title, this.voters});
 
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
@@ -257,6 +258,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
                       ),
+                      const SizedBox(width: 4),
+                      Text(
+                        (widget.title ?? l10n.search_title).toUpperCase(),
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -364,7 +375,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               : ListView.builder(
                                   controller: _scrollController,
                                   itemCount: _voters.length + (_hasMore ? 1 : 0),
-                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                   itemBuilder: (ctx, i) {
                                     if (i == _voters.length) {
                                       // Loading indicator at the bottom
@@ -439,13 +450,10 @@ class _VoterCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Center(
-                    child: Text(
-                      name.isNotEmpty ? name[0].toUpperCase() : '?',
-                      style: GoogleFonts.inter(
-                        color: AppTheme.primaryDark,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 22,
-                      ),
+                    child: Icon(
+                      gender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
+                      color: AppTheme.primaryDark,
+                      size: 28,
                     ),
                   ),
                 ),
