@@ -5,7 +5,11 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
+<<<<<<< HEAD
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+=======
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -14,8 +18,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
 
   bool _pushNotifications = true;
   bool _emailNotifications = false;
@@ -48,7 +53,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)!.settings_savedSuccessfully),
-        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -56,80 +60,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final primaryColor = AppTheme.primaryColor;
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
-      body: Stack(
+      body: Column(
         children: [
-          // ─── Fixed Curved Header ───
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 140, // Reduced height as per previous adjustments
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.primaryDark,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
+          AppCurvedHeader(
+            title: l10n.settings_title,
+            subtitle: 'App preferences, security & data sync',
+            actions: [
+              AppHeaderActionButton(
+                icon: Icons.check_rounded,
+                tooltip: l10n.common_save,
+                onTap: _handleSave,
               ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: const SizedBox.shrink(),
-                ),
-              ),
-            ),
-          ),
-
-          // ─── Tab Selection Header (Floating below top curve) ───
-          Positioned(
-            top: 100,
-            left: 12, // Minimal padding to use edges
-            right: 12,
-            child: Container(
-              height: 58,
-              padding: const EdgeInsets.all(6),
+            ],
+            bottom: Container(
+              height: 46,
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: TabBar(
                 controller: _tabController,
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 padding: EdgeInsets.zero,
-                indicatorSize: TabBarIndicatorSize.tab,
                 dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: AppTheme.primaryDark.withOpacity(0.08),
-                  border: Border.all(
-                    color: AppTheme.primaryDark.withOpacity(0.2),
-                    width: 1,
-                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white,
                 ),
                 labelColor: AppTheme.primaryDark,
-                unselectedLabelColor: Colors.black38,
+                unselectedLabelColor: Colors.white.withValues(alpha: 0.9),
                 labelStyle: GoogleFonts.inter(
-                  fontWeight: FontWeight.w800, 
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0.4,
                 ),
                 unselectedLabelStyle: GoogleFonts.inter(
-                  fontWeight: FontWeight.w600, 
+                  fontWeight: FontWeight.w600,
                   fontSize: 12,
-                  letterSpacing: 0.5,
+                  letterSpacing: 0.4,
                 ),
                 tabs: [
                   Tab(text: l10n.settings_tabGeneral),
@@ -141,9 +115,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             ),
           ),
 
-          // ─── Main Content ───
-          Padding(
-            padding: const EdgeInsets.only(top: 172),
+          Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
@@ -164,21 +136,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
     final currentTheme = ref.watch(themeProvider);
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.all(AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_generalTitle,
-          icon: Icons.settings_rounded,
+          icon: Icons.tune_rounded,
           children: [
             _buildTextField(l10n.settings_appNameField, l10n.settings_appNameValue),
             const SizedBox(height: 16),
             _buildTextField(l10n.settings_orgField, l10n.settings_orgValue),
-            const SizedBox(height: 24),
-            
-            // Language Selector
-            Text(l10n.settings_language, 
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
+            _fieldLabel(l10n.settings_language),
+            const SizedBox(height: 8),
             _buildDropdown<String>(
               value: ['en', 'hi', 'mr', 'ta'].contains(currentLocale.languageCode)
                   ? currentLocale.languageCode
@@ -195,13 +164,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 }
               },
             ),
-            
-            const SizedBox(height: 24),
-            
-            // Theme Selector
-            Text(l10n.settings_theme, 
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
+            _fieldLabel(l10n.settings_theme),
+            const SizedBox(height: 8),
             _buildDropdown<ThemeMode>(
               value: currentTheme,
               items: [
@@ -223,19 +188,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
 
   Widget _buildNotificationsTab(AppLocalizations l10n) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.all(AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_notifTitle,
-          icon: Icons.notifications_rounded,
+          icon: Icons.notifications_outlined,
           children: [
-            _buildSwitch(l10n.settings_notifPush, l10n.settings_notifPushDesc, _pushNotifications, (v) => setState(() => _pushNotifications = v)),
-            const Divider(height: 1),
-            _buildSwitch(l10n.settings_notifEmail, l10n.settings_notifEmailDesc, _emailNotifications, (v) => setState(() => _emailNotifications = v)),
-            const Divider(height: 1),
-            _buildSwitch(l10n.settings_notifSms, l10n.settings_notifSmsDesc, _smsNotifications, (v) => setState(() => _smsNotifications = v)),
-            const Divider(height: 1),
-            _buildSwitch(l10n.settings_notifSurvey, l10n.settings_notifSurveyDesc, _surveyReminders, (v) => setState(() => _surveyReminders = v)),
+            _buildSwitch(
+              l10n.settings_notifPush,
+              l10n.settings_notifPushDesc,
+              _pushNotifications,
+              (v) => setState(() => _pushNotifications = v),
+            ),
+            const Divider(height: 12),
+            _buildSwitch(
+              l10n.settings_notifEmail,
+              l10n.settings_notifEmailDesc,
+              _emailNotifications,
+              (v) => setState(() => _emailNotifications = v),
+            ),
+            const Divider(height: 12),
+            _buildSwitch(
+              l10n.settings_notifSms,
+              l10n.settings_notifSmsDesc,
+              _smsNotifications,
+              (v) => setState(() => _smsNotifications = v),
+            ),
+            const Divider(height: 12),
+            _buildSwitch(
+              l10n.settings_notifSurvey,
+              l10n.settings_notifSurveyDesc,
+              _surveyReminders,
+              (v) => setState(() => _surveyReminders = v),
+            ),
           ],
         ),
       ],
@@ -244,17 +229,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
 
   Widget _buildSecurityTab(AppLocalizations l10n) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.all(AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_securityTitle,
-          icon: Icons.security_rounded,
+          icon: Icons.shield_outlined,
           children: [
-            _buildSwitch(l10n.settings_secAutoLogout, l10n.settings_secAutoLogoutDesc, _autoLogout, (v) => setState(() => _autoLogout = v)),
+            _buildSwitch(
+              l10n.settings_secAutoLogout,
+              l10n.settings_secAutoLogoutDesc,
+              _autoLogout,
+              (v) => setState(() => _autoLogout = v),
+            ),
             if (_autoLogout) ...[
-              const SizedBox(height: 16),
-              Text(l10n.settings_secLogoutTime, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              _fieldLabel(l10n.settings_secLogoutTime),
+              const SizedBox(height: 8),
               _buildDropdown<String>(
                 value: _logoutTime,
                 items: [
@@ -267,12 +257,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                   if (val != null) setState(() => _logoutTime = val);
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
             ],
-            const Divider(height: 1),
-            _buildSwitch(l10n.settings_sec2FA, l10n.settings_sec2FADesc, _twoFactorAuth, (v) => setState(() => _twoFactorAuth = v)),
-            const Divider(height: 1),
-            _buildSwitch(l10n.settings_secBiometric, l10n.settings_secBiometricDesc, _biometricAuth, (v) => setState(() => _biometricAuth = v)),
+            const Divider(height: 12),
+            _buildSwitch(
+              l10n.settings_sec2FA,
+              l10n.settings_sec2FADesc,
+              _twoFactorAuth,
+              (v) => setState(() => _twoFactorAuth = v),
+            ),
+            const Divider(height: 12),
+            _buildSwitch(
+              l10n.settings_secBiometric,
+              l10n.settings_secBiometricDesc,
+              _biometricAuth,
+              (v) => setState(() => _biometricAuth = v),
+            ),
           ],
         ),
       ],
@@ -281,17 +281,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
 
   Widget _buildDataTab(AppLocalizations l10n) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      padding: const EdgeInsets.all(AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_dataTitle,
-          icon: Icons.storage_rounded,
+          icon: Icons.cloud_done_outlined,
           children: [
-            _buildSwitch(l10n.settings_dataAutoBackup, l10n.settings_dataAutoBackupDesc, _autoBackup, (v) => setState(() => _autoBackup = v)),
+            _buildSwitch(
+              l10n.settings_dataAutoBackup,
+              l10n.settings_dataAutoBackupDesc,
+              _autoBackup,
+              (v) => setState(() => _autoBackup = v),
+            ),
             if (_autoBackup) ...[
-              const SizedBox(height: 16),
-              Text(l10n.settings_dataBackupFreq, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+              _fieldLabel(l10n.settings_dataBackupFreq),
+              const SizedBox(height: 8),
               _buildDropdown<String>(
                 value: _backupFrequency,
                 items: [
@@ -308,6 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             ],
             _buildTextField(
               l10n.settings_dataRetention,
+<<<<<<< HEAD
               L10nFormat.digits(context, _dataRetention),
               isNumber: true,
               onChanged: (v) => _dataRetention = L10nFormat.normalizeAsciiDigits(v),
@@ -315,6 +321,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
             const SizedBox(height: 24),
             Text(l10n.settings_dataExportFormat, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
+=======
+              _dataRetention,
+              isNumber: true,
+              onChanged: (v) => _dataRetention = v,
+            ),
+            const SizedBox(height: 20),
+            _fieldLabel(l10n.settings_dataExportFormat),
+            const SizedBox(height: 8),
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
             _buildDropdown<String>(
               value: _exportFormat,
               items: [
@@ -327,23 +342,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
                 if (val != null) setState(() => _exportFormat = val);
               },
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: 50,
               child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
-                ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.settings_dataSyncing)));
+                    SnackBar(content: Text(l10n.settings_dataSyncing)),
+                  );
                 },
-                icon: const Icon(Icons.sync_rounded),
-                label: Text(l10n.settings_dataSyncBtn, style: const TextStyle(fontWeight: FontWeight.bold))),
+                icon: const Icon(Icons.sync_rounded, size: 20),
+                label: Text(l10n.settings_dataSyncBtn),
+              ),
             ),
           ],
         ),
@@ -351,30 +362,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
     );
   }
 
-  Widget _buildTextField(String label, String initialValue, {bool isNumber = false, ValueChanged<String>? onChanged}) {
+  Widget _fieldLabel(String label) {
+    return Text(
+      label,
+      style: GoogleFonts.inter(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppTheme.inkSecondary,
+      ),
+    );
+  }
+
+  Widget _buildTextField(
+    String label,
+    String initialValue, {
+    bool isNumber = false,
+    ValueChanged<String>? onChanged,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
-        const SizedBox(height: 12),
+        _fieldLabel(label),
+        const SizedBox(height: 8),
         TextFormField(
           key: ValueKey('${label}_$initialValue'),
           initialValue: initialValue,
           onChanged: onChanged,
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: AppTheme.lightBg,
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.black.withOpacity(0.05)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppTheme.primaryDark, width: 2),
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16))),
+          style: GoogleFonts.inter(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w500,
+            color: AppTheme.inkPrimary,
+          ),
+        ),
       ],
     );
   }
@@ -385,41 +405,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
     required ValueChanged<T?> onChanged,
   }) {
     return DropdownButtonFormField<T>(
-      value: value,
+      initialValue: value,
       isExpanded: true,
       icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
-      style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
-      dropdownColor: Colors.white,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.grey.shade50,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.primaryDark),
-        ),
+      style: GoogleFonts.inter(
+        color: AppTheme.inkPrimary,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
       ),
+      dropdownColor: Colors.white,
       items: items,
       onChanged: onChanged,
     );
   }
 
-  Widget _buildSwitch(String title, String subtitle, bool value, ValueChanged<bool> onChanged) {
+  Widget _buildSwitch(
+    String title,
+    String subtitle,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
     return SwitchListTile(
-      title: Text(title, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15, color: Colors.black87)),
-      subtitle: Text(subtitle, style: GoogleFonts.inter(fontSize: 13, color: Colors.black45, fontWeight: FontWeight.w500)),
+      title: Text(
+        title,
+        style: GoogleFonts.inter(
+          fontWeight: FontWeight.w600,
+          fontSize: 14.5,
+          color: AppTheme.inkPrimary,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: GoogleFonts.inter(
+          fontSize: 12.5,
+          color: AppTheme.inkMuted,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
       value: value,
       onChanged: onChanged,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      activeColor: AppTheme.primaryDark,
+      contentPadding: EdgeInsets.zero,
+      activeThumbColor: Colors.white,
+      activeTrackColor: AppTheme.primaryDark,
     );
   }
 }
@@ -437,31 +464,21 @@ class _SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24), // Large radius for modern look
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryDark.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppTheme.brand50,
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(icon, color: AppTheme.primaryDark, size: 18),
                 ),
@@ -469,9 +486,9 @@ class _SettingsGroup extends StatelessWidget {
                 Text(
                   title,
                   style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.inkPrimary,
                   ),
                 ),
               ],
@@ -479,7 +496,7 @@ class _SettingsGroup extends StatelessWidget {
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: children,

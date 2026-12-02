@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+<<<<<<< HEAD
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+=======
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class WardMapScreen extends StatefulWidget {
   const WardMapScreen({super.key});
@@ -14,12 +19,10 @@ class WardMapScreen extends StatefulWidget {
 
 class _WardMapScreenState extends State<WardMapScreen> {
   final MapController _mapController = MapController();
-  
-  // Custom boundary points for tracing
-  List<LatLng> _customBoundary = [];
+
+  final List<LatLng> _customBoundary = [];
   bool _isTracing = false;
 
-  // Ward 27 Boundary (same as React JS code)
   static final List<LatLng> _officialBoundary = [
     const LatLng(18.500915479427793, 73.85857343673707),
     const LatLng(18.511455786342182, 73.84511947631837),
@@ -59,10 +62,9 @@ class _WardMapScreenState extends State<WardMapScreen> {
 
   void _handleMapTap(TapPosition tapPosition, LatLng point) {
     if (_isTracing) {
-      setState(() {
-        _customBoundary.add(point);
-      });
+      setState(() => _customBoundary.add(point));
     } else {
+<<<<<<< HEAD
       final l10n = AppLocalizations.of(context)!;
       final lat = L10nFormat.digits(context, point.latitude.toStringAsFixed(4));
       final lng = L10nFormat.digits(context, point.longitude.toStringAsFixed(4));
@@ -74,19 +76,28 @@ class _WardMapScreenState extends State<WardMapScreen> {
           action: SnackBarAction(
             label: l10n.map_directions,
             onPressed: () {})));
+=======
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Coordinates: ${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.dashboard_map),
-        elevation: 0),
-      body: Stack(
+      backgroundColor: AppTheme.lightBg,
+      body: Column(
         children: [
+<<<<<<< HEAD
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
@@ -199,5 +210,229 @@ class _WardMapScreenState extends State<WardMapScreen> {
                       ]),
                 ]))),
         ]));
+=======
+          AppCurvedHeader(
+            showBack: true,
+            title: l10n.dashboard_map,
+            subtitle: 'Ward 27 Boundary & Coordinate Tracing',
+            actions: [
+              AppHeaderActionButton(
+                icon: Icons.my_location_rounded,
+                tooltip: 'Center on Ward 27',
+                onTap: () => _mapController.move(const LatLng(18.5011, 73.8428), 15.0),
+              ),
+            ],
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: const LatLng(18.5011, 73.8428),
+                    initialZoom: 15.0,
+                    onTap: _handleMapTap,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.example.voter_pro',
+                    ),
+                    PolygonLayer(
+                      polygons: [
+                        Polygon(
+                          points: _officialBoundary,
+                          color: AppTheme.errorColor.withValues(alpha: 0.18),
+                          borderColor: AppTheme.errorColor,
+                          borderStrokeWidth: 3,
+                        ),
+                        if (_customBoundary.length >= 3)
+                          Polygon(
+                            points: _customBoundary,
+                            color: AppTheme.primaryColor.withValues(alpha: 0.22),
+                            borderColor: AppTheme.primaryDark,
+                            borderStrokeWidth: 2.5,
+                          ),
+                      ],
+                    ),
+                    MarkerLayer(
+                      markers: _customBoundary
+                          .map(
+                            (point) => Marker(
+                              point: point,
+                              width: 24,
+                              height: 24,
+                              child: const Icon(
+                                Icons.location_on_rounded,
+                                color: AppTheme.primaryDark,
+                                size: 24,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ),
+
+                // Top Legend Pill
+                Positioned(
+                  top: 12,
+                  left: 16,
+                  right: 16,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.95),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppTheme.lightBorder),
+                          boxShadow: AppTheme.cardShadow,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _legendDot(AppTheme.errorColor, 'Ward 27'),
+                            const SizedBox(width: 12),
+                            _legendDot(AppTheme.primaryDark, 'Custom (${_customBoundary.length})'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Bottom Floating Control Dock
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: SafeArea(
+                    top: false,
+                    child: AppCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.brand50,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                child: const Icon(
+                                  Icons.polyline_rounded,
+                                  size: 18,
+                                  color: AppTheme.primaryDark,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _isTracing ? 'Manual Tracing Active' : 'Ward Boundary Tools',
+                                      style: GoogleFonts.inter(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                        color: AppTheme.inkPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      _isTracing
+                                          ? 'Tap anywhere on the map to place points (${_customBoundary.length} added)'
+                                          : 'Tap map to inspect coordinates or trace a custom zone',
+                                      style: GoogleFonts.inter(
+                                        fontSize: 12,
+                                        color: AppTheme.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (!_isTracing)
+                            ElevatedButton.icon(
+                              onPressed: () => setState(() => _isTracing = true),
+                              icon: const Icon(Icons.edit_location_alt_rounded, size: 18),
+                              label: const Text('Start Manual Tracing'),
+                            )
+                          else
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.successColor,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: () => setState(() => _isTracing = false),
+                                    icon: const Icon(Icons.check_rounded, size: 18),
+                                    label: const Text('Done'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  onPressed: _customBoundary.isEmpty
+                                      ? null
+                                      : () => setState(() => _customBoundary.removeLast()),
+                                  child: const Text('Undo'),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.errorColor,
+                                    side: BorderSide(
+                                      color: AppTheme.errorColor.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  onPressed: _customBoundary.isEmpty
+                                      ? null
+                                      : () => setState(() => _customBoundary.clear()),
+                                  child: const Text('Clear'),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.inkPrimary,
+          ),
+        ),
+      ],
+    );
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
   }
 }

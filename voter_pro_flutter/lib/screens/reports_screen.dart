@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -12,44 +14,218 @@ class ReportsScreen extends StatefulWidget {
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
+enum _ReportCategory { all, voterLists, location, demographics, family }
+
 class _ReportsScreenState extends State<ReportsScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
-
-  late List<_ReportOption> _allOptions;
+  _ReportCategory _selectedCategory = _ReportCategory.all;
+  List<_ReportOption> _allOptions = const [];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final l10n = AppLocalizations.of(context)!;
     _allOptions = [
-      _ReportOption(id: AppRoutes.search, searchType: 'advanced-search', label: l10n.search_title, icon: Icons.tune, color: const Color(0xFF9333EA)),
-      _ReportOption(id: AppRoutes.search, searchType: 'name', label: l10n.reports_nameWise, icon: Icons.person, color: const Color(0xFF2563EB)),
-      _ReportOption(id: AppRoutes.search, searchType: 'alphabetical', label: l10n.reports_alphabetical, icon: Icons.sort_by_alpha, color: const Color(0xFF16A34A)),
-      _ReportOption(id: AppRoutes.boothWise, label: l10n.reports_boothWise, icon: Icons.apartment, color: const Color(0xFFEA580C)),
-      _ReportOption(id: AppRoutes.search, searchType: 'age', label: l10n.reports_ageWise, icon: Icons.calendar_today, color: const Color(0xFFDB2777)),
-      _ReportOption(id: AppRoutes.duplicateVoters, label: l10n.reports_duplicate, icon: Icons.filter_none, color: const Color(0xFFDC2626)),
-      _ReportOption(id: AppRoutes.search, searchType: 'mobile', label: l10n.reports_mobileWise, icon: Icons.phone, color: const Color(0xFF4F46E5)),
-      _ReportOption(id: AppRoutes.addressWise, label: l10n.reports_addressWise, icon: Icons.location_on, color: const Color(0xFFEAB308)),
-      _ReportOption(id: AppRoutes.houseNumWise, label: l10n.reports_houseNumberWise, icon: Icons.home, color: const Color(0xFF0D9488)),
-      _ReportOption(id: AppRoutes.lastNameWise, label: l10n.reports_lastNameWise, icon: Icons.description, color: const Color(0xFF4B5563)),
-      _ReportOption(id: AppRoutes.casteWise, label: l10n.reports_casteWise, icon: Icons.people, color: const Color(0xFF0891B2)),
-      _ReportOption(id: AppRoutes.search, searchType: 'favourwise', label: l10n.reports_favourWise, icon: Icons.thumb_up, color: const Color(0xFFD97706)),
-      _ReportOption(id: AppRoutes.nagarWise, label: l10n.reports_nagarWise, icon: Icons.apartment, color: const Color(0xFF65A30D)),
-      _ReportOption(id: AppRoutes.societyWise, label: l10n.reports_societyWise, icon: Icons.holiday_village, color: const Color(0xFF059669)),
-      _ReportOption(id: AppRoutes.search, searchType: 'dead', label: l10n.reports_deadVoters, icon: Icons.person_off, color: const Color(0xFFE11D48)),
-      _ReportOption(id: AppRoutes.search, searchType: 'birthday', label: l10n.reports_birthday, icon: Icons.cake, color: const Color(0xFF7C3AED)),
-      _ReportOption(id: AppRoutes.search, searchType: 'nonvoters', label: l10n.reports_nonVoters, icon: Icons.person_off_outlined, color: const Color(0xFF475569)),
-      _ReportOption(id: AppRoutes.survey, label: l10n.dashboard_survey, icon: Icons.assignment, color: const Color(0xFF52525B)),
-      _ReportOption(id: AppRoutes.search, searchType: 'visited', label: l10n.reports_visited, icon: Icons.visibility, color: const Color(0xFFC026D3)),
-      _ReportOption(id: AppRoutes.userManagement, label: l10n.reports_partyWorker, icon: Icons.group_work, color: const Color(0xFF57534E)),
-      _ReportOption(id: AppRoutes.educationWise, label: l10n.reports_educationWise, icon: Icons.school, color: const Color(0xFF2563EB)),
-      _ReportOption(id: AppRoutes.professionWise, label: l10n.reports_professionWise, icon: Icons.work, color: const Color(0xFF16A34A)),
-      _ReportOption(id: AppRoutes.familySlip, label: l10n.reports_familySlip, icon: Icons.receipt_long, color: const Color(0xFFDB2777)),
-      _ReportOption(id: AppRoutes.familyWise, label: l10n.reports_familyWise, icon: Icons.family_restroom, color: const Color(0xFFDC2626)),
-      _ReportOption(id: AppRoutes.familyMemberSlip, label: l10n.reports_familyMemberSlip, icon: Icons.group, color: const Color(0xFF4F46E5)),
-      _ReportOption(id: AppRoutes.familyVoting, label: l10n.reports_familyVoting, icon: Icons.how_to_vote, color: const Color(0xFF0D9488)),
-      _ReportOption(id: AppRoutes.specialVoters, label: l10n.reports_special, icon: Icons.star, color: const Color(0xFFF59E0B)),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'advanced-search',
+        label: l10n.search_title,
+        icon: Icons.tune_rounded,
+        color: AppTheme.primaryDark,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'name',
+        label: l10n.reports_nameWise,
+        icon: Icons.person_rounded,
+        color: AppTheme.primaryColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'alphabetical',
+        label: l10n.reports_alphabetical,
+        icon: Icons.sort_by_alpha_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.boothWise,
+        label: l10n.reports_boothWise,
+        icon: Icons.apartment_rounded,
+        color: AppTheme.brand800,
+        category: _ReportCategory.location,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'age',
+        label: l10n.reports_ageWise,
+        icon: Icons.calendar_today_rounded,
+        color: AppTheme.primaryColor,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.duplicateVoters,
+        label: l10n.reports_duplicate,
+        icon: Icons.content_copy_rounded,
+        color: AppTheme.errorColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'mobile',
+        label: l10n.reports_mobileWise,
+        icon: Icons.phone_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.addressWise,
+        label: l10n.reports_addressWise,
+        icon: Icons.location_on_rounded,
+        color: AppTheme.primaryDark,
+        category: _ReportCategory.location,
+      ),
+      _ReportOption(
+        id: AppRoutes.houseNumWise,
+        label: l10n.reports_houseNumberWise,
+        icon: Icons.home_rounded,
+        color: AppTheme.brand600,
+        category: _ReportCategory.location,
+      ),
+      _ReportOption(
+        id: AppRoutes.lastNameWise,
+        label: l10n.reports_lastNameWise,
+        icon: Icons.badge_rounded,
+        color: AppTheme.brand800,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.casteWise,
+        label: l10n.reports_casteWise,
+        icon: Icons.people_rounded,
+        color: AppTheme.primaryDark,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'favourwise',
+        label: l10n.reports_favourWise,
+        icon: Icons.thumb_up_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.nagarWise,
+        label: l10n.reports_nagarWise,
+        icon: Icons.location_city_rounded,
+        color: AppTheme.brand700,
+        category: _ReportCategory.location,
+      ),
+      _ReportOption(
+        id: AppRoutes.societyWise,
+        label: l10n.reports_societyWise,
+        icon: Icons.holiday_village_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.location,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'dead',
+        label: l10n.reports_deadVoters,
+        icon: Icons.person_off_rounded,
+        color: AppTheme.errorColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'birthday',
+        label: l10n.reports_birthday,
+        icon: Icons.cake_rounded,
+        color: AppTheme.brand500,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'nonvoters',
+        label: l10n.reports_nonVoters,
+        icon: Icons.how_to_vote_outlined,
+        color: AppTheme.inkSecondary,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.survey,
+        label: l10n.dashboard_survey,
+        icon: Icons.assignment_rounded,
+        color: AppTheme.primaryDark,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.search,
+        searchType: 'visited',
+        label: l10n.reports_visited,
+        icon: Icons.verified_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.userManagement,
+        label: l10n.reports_partyWorker,
+        icon: Icons.groups_rounded,
+        color: AppTheme.brand800,
+        category: _ReportCategory.voterLists,
+      ),
+      _ReportOption(
+        id: AppRoutes.educationWise,
+        label: l10n.reports_educationWise,
+        icon: Icons.school_rounded,
+        color: AppTheme.primaryColor,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.professionWise,
+        label: l10n.reports_professionWise,
+        icon: Icons.work_rounded,
+        color: AppTheme.brand700,
+        category: _ReportCategory.demographics,
+      ),
+      _ReportOption(
+        id: AppRoutes.familySlip,
+        label: l10n.reports_familySlip,
+        icon: Icons.receipt_long_rounded,
+        color: AppTheme.primaryDark,
+        category: _ReportCategory.family,
+      ),
+      _ReportOption(
+        id: AppRoutes.familyWise,
+        label: l10n.reports_familyWise,
+        icon: Icons.family_restroom_rounded,
+        color: AppTheme.brand600,
+        category: _ReportCategory.family,
+      ),
+      _ReportOption(
+        id: AppRoutes.familyMemberSlip,
+        label: l10n.reports_familyMemberSlip,
+        icon: Icons.group_rounded,
+        color: AppTheme.brand800,
+        category: _ReportCategory.family,
+      ),
+      _ReportOption(
+        id: AppRoutes.familyVoting,
+        label: l10n.reports_familyVoting,
+        icon: Icons.how_to_vote_rounded,
+        color: AppTheme.successColor,
+        category: _ReportCategory.family,
+      ),
+      _ReportOption(
+        id: AppRoutes.specialVoters,
+        label: l10n.reports_special,
+        icon: Icons.star_rounded,
+        color: AppTheme.warningDark,
+        category: _ReportCategory.voterLists,
+      ),
     ];
   }
 
@@ -59,16 +235,37 @@ class _ReportsScreenState extends State<ReportsScreen> {
     super.dispose();
   }
 
+  String _categoryLabel(_ReportCategory cat) {
+    switch (cat) {
+      case _ReportCategory.all:
+        return 'All';
+      case _ReportCategory.voterLists:
+        return 'Voter Lists';
+      case _ReportCategory.location:
+        return 'Location';
+      case _ReportCategory.demographics:
+        return 'Demographics';
+      case _ReportCategory.family:
+        return 'Family';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final filteredOptions = _allOptions.where((option) =>
-        option.label.toLowerCase().contains(_searchQuery.toLowerCase())).toList();
+    final filteredOptions = _allOptions.where((option) {
+      final matchesCategory =
+          _selectedCategory == _ReportCategory.all || option.category == _selectedCategory;
+      final matchesQuery =
+          option.label.toLowerCase().contains(_searchQuery.trim().toLowerCase());
+      return matchesCategory && matchesQuery;
+    }).toList();
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
-      body: Stack(
+      body: Column(
         children: [
+<<<<<<< HEAD
           // Background Curve Header
           Positioned(
           top: 0,
@@ -192,7 +389,115 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         ),
                 ),
               ],
+=======
+          AppCurvedHeader(
+            title: l10n.reports_title,
+            subtitle: 'Structured voter segmentation & analytical reports',
+            actions: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${filteredOptions.length}',
+                  style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+            bottom: AppSearchBar(
+              controller: _searchCtrl,
+              hintText: l10n.search_placeholder,
+              hasText: _searchQuery.isNotEmpty,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              onClear: () => setState(() => _searchQuery = ''),
+>>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
             ),
+          ),
+
+          // Category Filter Chips
+          SizedBox(
+            height: 54,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                12,
+                AppTheme.pagePadding,
+                4,
+              ),
+              itemCount: _ReportCategory.values.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final cat = _ReportCategory.values[index];
+                final isSelected = _selectedCategory == cat;
+                return ChoiceChip(
+                  label: Text(_categoryLabel(cat)),
+                  selected: isSelected,
+                  showCheckmark: false,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedCategory = cat);
+                  },
+                  backgroundColor: Colors.white,
+                  selectedColor: AppTheme.primaryDark,
+                  side: BorderSide(
+                    color: isSelected ? AppTheme.primaryDark : AppTheme.lightBorder,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  labelStyle: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? Colors.white : AppTheme.inkSecondary,
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // Reports Grid
+          Expanded(
+            child: filteredOptions.isEmpty
+                ? AppEmptyState(
+                    icon: Icons.insert_chart_outlined_rounded,
+                    title: 'No matching reports',
+                    subtitle: 'Try adjusting your search keyword or category filter.',
+                    actionLabel: 'Reset Filters',
+                    onAction: () {
+                      _searchCtrl.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _selectedCategory = _ReportCategory.all;
+                      });
+                    },
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.pagePadding,
+                      12,
+                      AppTheme.pagePadding,
+                      24,
+                    ),
+                    itemCount: filteredOptions.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.25,
+                    ),
+                    itemBuilder: (context, index) => _ReportCard(
+                      option: filteredOptions[index],
+                      categoryLabel: _categoryLabel(filteredOptions[index].category),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -206,6 +511,7 @@ class _ReportOption {
   final String label;
   final IconData icon;
   final Color color;
+  final _ReportCategory category;
 
   const _ReportOption({
     required this.id,
@@ -213,69 +519,85 @@ class _ReportOption {
     required this.label,
     required this.icon,
     required this.color,
+    required this.category,
   });
 }
 
 class _ReportCard extends StatelessWidget {
   final _ReportOption option;
+  final String categoryLabel;
 
-  const _ReportCard({required this.option});
+  const _ReportCard({
+    required this.option,
+    required this.categoryLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        if (option.searchType != null) {
+          context.push(
+            option.id,
+            extra: {'searchType': option.searchType, 'title': option.label},
+          );
+        } else {
+          context.push(option.id);
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: option.color.withValues(alpha: 0.11),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(option.icon, color: option.color, size: 21),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: AppTheme.inkMuted,
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                option.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.inkPrimary,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                categoryLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.inkMuted,
+                ),
+              ),
+            ],
           ),
         ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            if (option.searchType != null) {
-              context.push(option.id, extra: {'searchType': option.searchType, 'title': option.label});
-            } else {
-              context.push(option.id);
-            }
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: option.color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(option.icon, color: option.color, size: 24),
-                ),
-                Text(
-                  option.label,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                    height: 1.2,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
