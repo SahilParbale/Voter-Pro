@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
@@ -37,51 +38,6 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     super.dispose();
   }
 
-  String _localizedCategory(AppLocalizations l10n, String category) {
-    switch (category.toLowerCase()) {
-      case 'bug':
-        return l10n.query_catBug;
-      case 'feature':
-        return l10n.query_catFeature;
-      case 'enhancement':
-        return l10n.query_catEnhancement;
-      case 'support':
-        return l10n.query_catSupport;
-      case 'general':
-        return l10n.query_generalCategory;
-      default:
-        return category;
-    }
-  }
-
-  String _localizedPriority(AppLocalizations l10n, String priority) {
-    switch (priority.toLowerCase()) {
-      case 'low':
-        return l10n.query_prioLow;
-      case 'medium':
-        return l10n.query_prioMedium;
-      case 'high':
-        return l10n.query_prioHigh;
-      case 'critical':
-        return l10n.query_prioCritical;
-      default:
-        return priority;
-    }
-  }
-
-  String _localizedStatus(AppLocalizations l10n, String status) {
-    switch (status.toLowerCase()) {
-      case 'completed':
-        return l10n.query_statusCompleted;
-      case 'in progress':
-        return l10n.query_statusInProgress;
-      case 'under review':
-        return l10n.query_statusUnderReview;
-      default:
-        return status;
-    }
-  }
-
   Future<String?> _getRealUserId(String mobileNumber) async {
     try {
       final response = await _supabase
@@ -97,9 +53,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   }
 
   Future<void> _fetchQueries() async {
+    final l10n = AppLocalizations.of(context)!;
     final user = ref.read(authProvider).user;
     if (user == null) return;
-    final l10n = AppLocalizations.of(context)!;
 
     setState(() => _isLoading = true);
     try {
@@ -118,7 +74,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.query_errorFetching('$e')),
+            content: Text(l10n.query_errorFetching(e.toString())),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -156,7 +112,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
         'priority': _priority ?? 'low',
         'description': _descriptionController.text.trim(),
         'user_id': realId,
-        'user_name': user.name.isEmpty ? 'Unknown' : user.name,
+        'user_name': user.name.isEmpty ? l10n.users_unknown : user.name,
         'status': 'Under Review',
       });
 
@@ -178,7 +134,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.query_errorSubmitting('$e')),
+            content: Text(l10n.query_errorSubmitting(e.toString())),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -186,6 +142,41 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  String _categoryLabel(AppLocalizations l10n, String c) {
+    switch (c.toLowerCase()) {
+      case 'bug':
+        return l10n.query_catBug;
+      case 'feature':
+        return l10n.query_catFeature;
+      case 'enhancement':
+        return l10n.query_catEnhancement;
+      case 'support':
+        return l10n.query_catSupport;
+      default:
+        return l10n.query_generalCategory;
+    }
+  }
+
+  String _priorityLabel(AppLocalizations l10n, String p) {
+    switch (p.toLowerCase()) {
+      case 'critical':
+        return l10n.query_prioCritical;
+      case 'high':
+        return l10n.query_prioHigh;
+      case 'medium':
+        return l10n.query_prioMedium;
+      default:
+        return l10n.query_prioLow;
+    }
+  }
+
+  String _statusLabel(AppLocalizations l10n, String s) {
+    final lower = s.toLowerCase();
+    if (lower == 'completed') return l10n.query_statusCompleted;
+    if (lower == 'in progress') return l10n.query_statusInProgress;
+    return l10n.query_statusUnderReview;
   }
 
   Color _getStatusColor(String status) {
@@ -219,6 +210,50 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: r.formMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      _desktopSegmentButton(
+                        label: l10n.query_submitTab,
+                        active: _activeView == 'submit',
+                        onTap: () => setState(() => _activeView = 'submit'),
+                      ),
+                      const SizedBox(width: 8),
+                      _desktopSegmentButton(
+                        label: l10n.query_myQueriesTab,
+                        active: _activeView == 'list',
+                        onTap: () {
+                          setState(() => _activeView = 'list');
+                          if (_queries.isEmpty) _fetchQueries();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _activeView == 'submit'
+                      ? _buildSubmitView(l10n, isDesktop: true)
+                      : _buildListView(l10n, isDesktop: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -261,6 +296,35 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     );
   }
 
+  Widget _desktopSegmentButton({
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? AppTheme.primaryDark : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontWeight: FontWeight.w500,
+              fontSize: 13,
+              color: active ? Colors.white : AppTheme.inkSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _segmentButton({
     required String label,
     required bool active,
@@ -280,7 +344,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
           child: Text(
             label,
             style: GoogleFonts.inter(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               fontSize: 13,
               color: active ? AppTheme.primaryDark : Colors.white.withValues(alpha: 0.9),
             ),
@@ -290,9 +354,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     );
   }
 
-  Widget _buildSubmitView(AppLocalizations l10n) {
+  Widget _buildSubmitView(AppLocalizations l10n, {bool isDesktop = false}) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       child: AppCard(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -309,23 +373,21 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   child: const Icon(Icons.help_outline_rounded, color: AppTheme.primaryDark),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l10n.query_submitNewTitle,
-                    style: GoogleFonts.inter(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.inkPrimary,
-                    ),
+                Text(
+                  l10n.query_submitNewTitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.inkPrimary,
                   ),
                 ),
               ],
             ),
             const Divider(height: 28),
             Text(
-              l10n.query_titleLabel,
+              '${l10n.query_titleLabel} *',
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 13,
                 color: AppTheme.inkSecondary,
               ),
@@ -343,38 +405,25 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.query_categoryLabel,
+                        '${l10n.query_categoryLabel} *',
                         style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           fontSize: 13,
                           color: AppTheme.inkSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
+                      AppDropdownField<String>(
                         initialValue: _category,
-                        isExpanded: true,
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppTheme.primaryDark,
-                        ),
-                        style: GoogleFonts.inter(
-                          color: AppTheme.inkPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        dropdownColor: Colors.white,
                         hint: Text(
                           l10n.common_select,
                           style: GoogleFonts.inter(color: AppTheme.inkMuted),
                         ),
                         items: _categories
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(_localizedCategory(l10n, c)),
-                              ),
-                            )
+                            .map((c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(_categoryLabel(l10n, c)),
+                                ))
                             .toList(),
                         onChanged: (v) => setState(() => _category = v),
                       ),
@@ -389,36 +438,23 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                       Text(
                         l10n.query_priorityLabel,
                         style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           fontSize: 13,
                           color: AppTheme.inkSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
+                      AppDropdownField<String>(
                         initialValue: _priority,
-                        isExpanded: true,
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppTheme.primaryDark,
-                        ),
-                        style: GoogleFonts.inter(
-                          color: AppTheme.inkPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        dropdownColor: Colors.white,
                         hint: Text(
                           l10n.common_select,
                           style: GoogleFonts.inter(color: AppTheme.inkMuted),
                         ),
                         items: _priorities
-                            .map(
-                              (p) => DropdownMenuItem(
-                                value: p,
-                                child: Text(_localizedPriority(l10n, p)),
-                              ),
-                            )
+                            .map((p) => DropdownMenuItem(
+                                  value: p,
+                                  child: Text(_priorityLabel(l10n, p)),
+                                ))
                             .toList(),
                         onChanged: (v) => setState(() => _priority = v),
                       ),
@@ -429,9 +465,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              l10n.query_descriptionLabel,
+              '${l10n.query_descriptionLabel} *',
               style: GoogleFonts.inter(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 13,
                 color: AppTheme.inkSecondary,
               ),
@@ -464,7 +500,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     );
   }
 
-  Widget _buildListView(AppLocalizations l10n) {
+  Widget _buildListView(AppLocalizations l10n, {bool isDesktop = false}) {
     if (_isLoading) {
       return const AppListShimmer(itemCount: 4, cardHeight: 140);
     }
@@ -483,17 +519,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       color: AppTheme.primaryDark,
       onRefresh: _fetchQueries,
       child: ListView.separated(
-        padding: const EdgeInsets.all(AppTheme.pagePadding),
+        padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
         itemCount: _queries.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final query = _queries[index];
-          final rawStatus = query['status']?.toString() ?? 'Under Review';
-          final status = _localizedStatus(l10n, rawStatus);
-          final rawPriority = query['priority']?.toString() ?? 'low';
-          final priority = _localizedPriority(l10n, rawPriority);
-          final rawCategory = query['category']?.toString() ?? 'general';
-          final category = _localizedCategory(l10n, rawCategory);
+          final status = query['status']?.toString() ?? 'Under Review';
+          final priority = query['priority']?.toString() ?? 'low';
           final createdAt = DateTime.tryParse(query['created_at'].toString())?.toLocal();
           final dateString = createdAt != null ? L10nFormat.date(context, createdAt) : '';
 
@@ -507,25 +539,28 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        query['title']?.toString() ?? l10n.query_noTitle,
+                        L10nFormat.digits(
+                          context,
+                          query['title']?.toString() ?? l10n.query_noTitle,
+                        ),
                         style: GoogleFonts.inter(
                           fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: AppTheme.inkPrimary,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     AppStatusPill(
-                      label: status,
-                      color: _getStatusColor(rawStatus),
-                      icon: _getStatusIcon(rawStatus),
+                      label: _statusLabel(l10n, status),
+                      color: _getStatusColor(status),
+                      icon: _getStatusIcon(status),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  query['description']?.toString() ?? '',
+                  L10nFormat.digits(context, query['description']?.toString() ?? ''),
                   style: GoogleFonts.inter(
                     color: AppTheme.inkSecondary,
                     fontSize: 13.5,
@@ -545,11 +580,14 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                         icon: Icons.event_rounded,
                       ),
                     AppStatusPill(
-                      label: priority.toUpperCase(),
-                      color: _getPriorityColor(rawPriority),
+                      label: _priorityLabel(l10n, priority).toUpperCase(),
+                      color: _getPriorityColor(priority),
                     ),
                     AppStatusPill(
-                      label: category.toUpperCase(),
+                      label: _categoryLabel(
+                        l10n,
+                        query['category']?.toString() ?? '',
+                      ).toUpperCase(),
                       color: AppTheme.primaryDark,
                     ),
                   ],
@@ -578,7 +616,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                             Text(
                               l10n.query_officialResponse,
                               style: GoogleFonts.inter(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 fontSize: 12,
                                 color: AppTheme.successColor,
                               ),
@@ -587,7 +625,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          query['response'].toString(),
+                          L10nFormat.digits(context, query['response'].toString()),
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             color: AppTheme.inkPrimary,

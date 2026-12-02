@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,31 +70,40 @@ class DashboardScreen extends ConsumerWidget {
                 // Top Utility Row
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 14),
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.appName.toUpperCase(),
-                            style: GoogleFonts.inter(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.0,
-                            ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                           ),
-                        ],
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 14),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.appName.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 6),
                     // Language Chip
                     Material(
                       color: Colors.white.withValues(alpha: 0.16),
@@ -106,18 +114,18 @@ class DashboardScreen extends ConsumerWidget {
                         child: SizedBox(
                           height: 40,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 9),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.language_rounded, color: Colors.white, size: 17),
-                                const SizedBox(width: 5),
+                                const Icon(Icons.language_rounded, color: Colors.white, size: 16),
+                                const SizedBox(width: 4),
                                 Text(
                                   _langShortLabel(currentLocale.languageCode, l10n),
                                   style: GoogleFonts.inter(
                                     color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ],
@@ -126,20 +134,20 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     AppHeaderActionButton(
                       icon: Icons.qr_code_scanner_rounded,
                       tooltip: l10n.scanner_title,
                       onTap: () => context.push(AppRoutes.scanner),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     AppHeaderActionButton(
                       icon: Icons.notifications_outlined,
                       tooltip: l10n.notification_title,
                       showBadge: true,
                       onTap: () => context.push(AppRoutes.notifications),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     AppHeaderActionButton(
                       icon: Icons.logout_rounded,
                       tooltip: l10n.dashboard_logout,
@@ -169,7 +177,7 @@ class DashboardScreen extends ConsumerWidget {
                                 style: GoogleFonts.inter(
                                   color: AppTheme.primaryDark,
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               )
                             : const Icon(
@@ -200,7 +208,7 @@ class DashboardScreen extends ConsumerWidget {
                             style: GoogleFonts.inter(
                               color: Colors.white,
                               fontSize: 21,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -254,7 +262,7 @@ class DashboardScreen extends ConsumerWidget {
                           l10n.common_search,
                           style: GoogleFonts.inter(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: AppTheme.primaryDark,
                           ),
                         ),
@@ -278,16 +286,6 @@ class DashboardScreen extends ConsumerWidget {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-                  // ─── Banner Carousel ───
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
-                      child: _BannerCarousel(),
-                    ),
-                  ),
-
-                  const SliverToBoxAdapter(child: SizedBox(height: 20)),
 
                   // ─── Quick Stats KPI Row ───
                   SliverToBoxAdapter(
@@ -483,7 +481,7 @@ class DashboardScreen extends ConsumerWidget {
       title: Text(
         languageName,
         style: GoogleFonts.inter(
-          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
           color: isSelected ? AppTheme.primaryDark : AppTheme.inkPrimary,
         ),
       ),
@@ -555,7 +553,7 @@ class _DashboardCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: AppTheme.inkPrimary,
                   height: 1.2,
                 ),
@@ -616,8 +614,13 @@ class _QuickStatCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 18),
               ),
-              const Spacer(),
-              AppStatusPill(label: badge, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: AppStatusPill(label: badge, color: color),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -633,7 +636,7 @@ class _QuickStatCard extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 12.5,
               color: AppTheme.inkMuted,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -716,154 +719,3 @@ List<_ActionItem> _getActions(AppLocalizations l10n) => [
         route: AppRoutes.about,
       ),
     ];
-
-class _BannerCarousel extends StatefulWidget {
-  const _BannerCarousel();
-
-  @override
-  State<_BannerCarousel> createState() => _BannerCarouselState();
-}
-
-class _BannerCarouselState extends State<_BannerCarousel> {
-  final PageController _pageController = PageController(initialPage: 0);
-  Timer? _timer;
-  int _currentIndex = 0;
-  int _direction = 1; // +1 = left-to-right, -1 = right-to-left (no wrap-around loop)
-
-  final List<String> _banners = const [
-    'assets/images/banner_1.jpg',
-    'assets/images/banner_2.jpg',
-    'assets/images/banner_3.jpg',
-    'assets/images/banner_4.jpg',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || !_pageController.hasClients) return;
-      if (_currentIndex >= _banners.length - 1) {
-        _direction = -1;
-      } else if (_currentIndex <= 0) {
-        _direction = 1;
-      }
-      final nextPage = (_currentIndex + _direction).clamp(0, _banners.length - 1);
-      _pageController.animateToPage(
-        nextPage,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return Column(
-      children: [
-        Container(
-          height: 152,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppTheme.lightBorder),
-            boxShadow: AppTheme.cardShadow,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(17),
-            child: Stack(
-              children: [
-                PageView.builder(
-                  controller: _pageController,
-                  physics: const ClampingScrollPhysics(),
-                  onPageChanged: (index) {
-                    setState(() {
-                      if (index > _currentIndex) {
-                        _direction = 1;
-                      } else if (index < _currentIndex) {
-                        _direction = -1;
-                      }
-                      _currentIndex = index;
-                    });
-                  },
-                  itemCount: _banners.length,
-                  itemBuilder: (context, index) {
-                    return Image.asset(
-                      _banners[index],
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        decoration: const BoxDecoration(gradient: AppTheme.softBlueGradient),
-                        child: Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.campaign_rounded,
-                                size: 34,
-                                color: AppTheme.primaryColor,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                l10n.dashboard_bannerFallback(
-                                  L10nFormat.digits(context, '${index + 1}'),
-                                ),
-                                style: GoogleFonts.inter(
-                                  color: AppTheme.inkMuted,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                // Bottom pill indicator overlay
-                Positioned(
-                  bottom: 10,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: List.generate(
-                        _banners.length,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
-                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                          height: 5,
-                          width: _currentIndex == index ? 16 : 5,
-                          decoration: BoxDecoration(
-                            color: _currentIndex == index
-                                ? Colors.white
-                                : Colors.white.withValues(alpha: 0.45),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}

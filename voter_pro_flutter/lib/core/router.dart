@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 export 'package:voter_pro_flutter/core/routes.dart';
+import 'package:voter_pro_flutter/desktop/adaptive_shell.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
@@ -20,8 +21,6 @@ import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/society_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/special_voters_screen.dart';
-import 'package:voter_pro_flutter/screens/login_screen.dart';
-import 'package:voter_pro_flutter/screens/main_shell.dart';
 import 'package:voter_pro_flutter/screens/notification_screen.dart';
 import 'package:voter_pro_flutter/screens/query_screen.dart';
 import 'package:voter_pro_flutter/screens/reports_screen.dart';
@@ -83,8 +82,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
-      GoRoute(path: AppRoutes.home, builder: (_, _) => const MainShell()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const AdaptiveLoginScreen()),
+      GoRoute(path: AppRoutes.home, builder: (_, _) => const AdaptiveShell()),
       GoRoute(
         path: AppRoutes.search,
         pageBuilder: (_, state) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -58,28 +59,244 @@ class _WardMapScreenState extends State<WardMapScreen> {
   ];
 
   void _handleMapTap(TapPosition tapPosition, LatLng point) {
+    final l10n = AppLocalizations.of(context)!;
     if (_isTracing) {
       setState(() => _customBoundary.add(point));
     } else {
-      final l10n = AppLocalizations.of(context)!;
-      final lat = L10nFormat.digits(context, point.latitude.toStringAsFixed(4));
-      final lng = L10nFormat.digits(context, point.longitude.toStringAsFixed(4));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(l10n.map_selectedCoords(lat, lng)),
-          duration: const Duration(seconds: 2),
-          action: SnackBarAction(
-            label: l10n.map_directions,
-            onPressed: () {},
+          content: Text(
+            l10n.map_selectedCoords(
+              L10nFormat.digits(context, point.latitude.toStringAsFixed(4)),
+              L10nFormat.digits(context, point.longitude.toStringAsFixed(4)),
+            ),
           ),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
   }
 
+  Widget _buildMapArea(BuildContext context, AppLocalizations l10n, bool isDesktop) {
+    final wardStr = L10nFormat.digits(context, '27');
+    final customCountStr = L10nFormat.number(context, _customBoundary.length);
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: const LatLng(18.5011, 73.8428),
+            initialZoom: 15.0,
+            onTap: _handleMapTap,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.voter_pro',
+            ),
+            PolygonLayer(
+              polygons: [
+                Polygon(
+                  points: _officialBoundary,
+                  color: AppTheme.errorColor.withValues(alpha: 0.18),
+                  borderColor: AppTheme.errorColor,
+                  borderStrokeWidth: 3,
+                ),
+                if (_customBoundary.length >= 3)
+                  Polygon(
+                    points: _customBoundary,
+                    color: AppTheme.primaryColor.withValues(alpha: 0.22),
+                    borderColor: AppTheme.primaryDark,
+                    borderStrokeWidth: 2.5,
+                  ),
+              ],
+            ),
+            MarkerLayer(
+              markers: _customBoundary
+                  .map(
+                    (point) => Marker(
+                      point: point,
+                      width: 24,
+                      height: 24,
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        color: AppTheme.primaryDark,
+                        size: 24,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+
+        // Top Legend Pill + Recenter Button on Desktop
+        Positioned(
+          top: 12,
+          left: 16,
+          right: 16,
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.95),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppTheme.lightBorder),
+                  boxShadow: AppTheme.cardShadow,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _legendDot(AppTheme.errorColor, l10n.map_wardLabel(wardStr)),
+                    const SizedBox(width: 12),
+                    _legendDot(AppTheme.primaryDark, l10n.map_customCount(customCountStr)),
+                  ],
+                ),
+              ),
+              if (isDesktop) ...[
+                const Spacer(),
+                ElevatedButton.icon(
+                  onPressed: () => _mapController.move(const LatLng(18.5011, 73.8428), 15.0),
+                  icon: const Icon(Icons.my_location_rounded, size: 17),
+                  label: Text(l10n.map_centerTooltip(wardStr)),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // Bottom Floating Control Dock
+        Positioned(
+          left: 16,
+          right: isDesktop ? null : 16,
+          bottom: 16,
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              width: isDesktop ? 420 : null,
+              child: AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: AppTheme.brand50,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: const Icon(
+                            Icons.polyline_rounded,
+                            size: 18,
+                            color: AppTheme.primaryDark,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isTracing ? l10n.map_tracingActive : l10n.map_boundaryTools,
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 14,
+                                  color: AppTheme.inkPrimary,
+                                ),
+                              ),
+                              Text(
+                                _isTracing
+                                    ? l10n.map_tapToPlace(customCountStr)
+                                    : l10n.map_tapInspectOrTrace,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  color: AppTheme.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (!_isTracing)
+                      ElevatedButton.icon(
+                        onPressed: () => setState(() => _isTracing = true),
+                        icon: const Icon(Icons.edit_location_alt_rounded, size: 18),
+                        label: Text(l10n.map_startTracing),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.successColor,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => setState(() => _isTracing = false),
+                              icon: const Icon(Icons.check_rounded, size: 18),
+                              label: Text(l10n.common_done),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: _customBoundary.isEmpty
+                                ? null
+                                : () => setState(() => _customBoundary.removeLast()),
+                            child: Text(l10n.map_undo),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.errorColor,
+                              side: BorderSide(
+                                color: AppTheme.errorColor.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            onPressed: _customBoundary.isEmpty
+                                ? null
+                                : () => setState(() => _customBoundary.clear()),
+                            child: Text(l10n.map_clear),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+    final wardStr = L10nFormat.digits(context, '27');
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTheme.lightBorder),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: _buildMapArea(context, l10n, true),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -88,210 +305,16 @@ class _WardMapScreenState extends State<WardMapScreen> {
           AppCurvedHeader(
             showBack: true,
             title: l10n.dashboard_map,
-            subtitle: l10n.map_subtitle(L10nFormat.digits(context, '27')),
+            subtitle: l10n.map_subtitle(wardStr),
             actions: [
               AppHeaderActionButton(
                 icon: Icons.my_location_rounded,
-                tooltip: l10n.map_centerTooltip(L10nFormat.digits(context, '27')),
+                tooltip: l10n.map_centerTooltip(wardStr),
                 onTap: () => _mapController.move(const LatLng(18.5011, 73.8428), 15.0),
               ),
             ],
           ),
-          Expanded(
-            child: Stack(
-              children: [
-                FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: const LatLng(18.5011, 73.8428),
-                    initialZoom: 15.0,
-                    onTap: _handleMapTap,
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.voter_pro',
-                    ),
-                    PolygonLayer(
-                      polygons: [
-                        Polygon(
-                          points: _officialBoundary,
-                          color: AppTheme.errorColor.withValues(alpha: 0.18),
-                          borderColor: AppTheme.errorColor,
-                          borderStrokeWidth: 3,
-                        ),
-                        if (_customBoundary.length >= 3)
-                          Polygon(
-                            points: _customBoundary,
-                            color: AppTheme.primaryColor.withValues(alpha: 0.22),
-                            borderColor: AppTheme.primaryDark,
-                            borderStrokeWidth: 2.5,
-                          ),
-                      ],
-                    ),
-                    MarkerLayer(
-                      markers: _customBoundary
-                          .map(
-                            (point) => Marker(
-                              point: point,
-                              width: 24,
-                              height: 24,
-                              child: const Icon(
-                                Icons.location_on_rounded,
-                                color: AppTheme.primaryDark,
-                                size: 24,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ],
-                ),
-
-                // Top Legend Pill
-                Positioned(
-                  top: 12,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: AppTheme.lightBorder),
-                          boxShadow: AppTheme.cardShadow,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _legendDot(
-                              AppTheme.errorColor,
-                              l10n.map_wardLabel(L10nFormat.digits(context, '27')),
-                            ),
-                            const SizedBox(width: 12),
-                            _legendDot(
-                              AppTheme.primaryDark,
-                              l10n.map_customCount(L10nFormat.number(context, _customBoundary.length)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Bottom Floating Control Dock
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 16,
-                  child: SafeArea(
-                    top: false,
-                    child: AppCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(7),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.brand50,
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const Icon(
-                                  Icons.polyline_rounded,
-                                  size: 18,
-                                  color: AppTheme.primaryDark,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _isTracing
-                                          ? l10n.map_tracingActive
-                                          : l10n.map_boundaryTools,
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                        color: AppTheme.inkPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      _isTracing
-                                          ? l10n.map_tapToPlace(
-                                              L10nFormat.number(context, _customBoundary.length),
-                                            )
-                                          : l10n.map_tapInspectOrTrace,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: AppTheme.inkMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          if (!_isTracing)
-                            ElevatedButton.icon(
-                              onPressed: () => setState(() => _isTracing = true),
-                              icon: const Icon(Icons.edit_location_alt_rounded, size: 18),
-                              label: Text(l10n.map_startTracing),
-                            )
-                          else
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppTheme.successColor,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: () => setState(() => _isTracing = false),
-                                    icon: const Icon(Icons.check_rounded, size: 18),
-                                    label: Text(l10n.common_done),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
-                                  onPressed: _customBoundary.isEmpty
-                                      ? null
-                                      : () => setState(() => _customBoundary.removeLast()),
-                                  child: Text(l10n.map_undo),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppTheme.errorColor,
-                                    side: BorderSide(
-                                      color: AppTheme.errorColor.withValues(alpha: 0.4),
-                                    ),
-                                  ),
-                                  onPressed: _customBoundary.isEmpty
-                                      ? null
-                                      : () => setState(() => _customBoundary.clear()),
-                                  child: Text(l10n.map_clear),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _buildMapArea(context, l10n, false)),
         ],
       ),
     );
@@ -311,7 +334,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
           label,
           style: GoogleFonts.inter(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: AppTheme.inkPrimary,
           ),
         ),

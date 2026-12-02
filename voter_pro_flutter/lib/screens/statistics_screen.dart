@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -105,6 +106,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+
+    if (r.isDesktop) {
+      return _buildDesktopLayout(context, l10n, r);
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -116,7 +122,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
             actions: [
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
-                tooltip: l10n.common_retry,
+                tooltip: l10n.common_refresh,
                 onTap: _fetchStatistics,
               ),
               const SizedBox(width: 8),
@@ -147,8 +153,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 ),
                 labelColor: AppTheme.primaryDark,
                 unselectedLabelColor: Colors.white.withValues(alpha: 0.9),
-                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12.5),
-                unselectedLabelStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12.5),
+                labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 12.5),
+                unselectedLabelStyle: GoogleFonts.inter(fontWeight: FontWeight.w400, fontSize: 12.5),
                 tabs: [
                   Tab(text: l10n.stats_tabAge),
                   Tab(text: l10n.stats_tabGender),
@@ -157,7 +163,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
               ),
             ),
           ),
-
           Expanded(
             child: _isLoading
                 ? const AppListShimmer(itemCount: 4, cardHeight: 130)
@@ -169,7 +174,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                       )
                     : Column(
                         children: [
-                          // Summary KPI Row
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                               AppTheme.pagePadding,
@@ -217,6 +221,79 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     );
   }
 
+  Widget _buildDesktopLayout(BuildContext context, AppLocalizations l10n, DesktopResponsive r) {
+    if (_isLoading) {
+      return const AppListShimmer(itemCount: 4, cardHeight: 140);
+    }
+    if (_error != null) {
+      return AppErrorState(
+        message: l10n.stats_rpcErrorText,
+        onRetry: _fetchStatistics,
+        retryLabel: l10n.common_retry,
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: r.screenPadding,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1360),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _SummaryKpiCard(
+                      icon: Icons.people_alt_rounded,
+                      title: l10n.dashboard_totalVoters,
+                      value: L10nFormat.number(context, _totalVoters),
+                      color: AppTheme.primaryDark,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _SummaryKpiCard(
+                      icon: Icons.apartment_rounded,
+                      title: l10n.stats_totalBooths,
+                      value: L10nFormat.number(context, _totalBooths),
+                      color: AppTheme.successColor,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  OutlinedButton.icon(
+                    onPressed: _fetchStatistics,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(l10n.common_refresh),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.stats_exportComingSoon)),
+                      );
+                    },
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: Text(l10n.common_export),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _buildAgeCard(l10n)),
+                  const SizedBox(width: 16),
+                  Expanded(child: _buildGenderCard(l10n)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAgeTab(AppLocalizations l10n) {
     if (_ageData.isEmpty) {
       return AppEmptyState(
@@ -224,112 +301,110 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
         title: l10n.stats_noAgeData,
       );
     }
-
     return RefreshIndicator(
       color: AppTheme.primaryDark,
       onRefresh: _fetchStatistics,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          8,
-          AppTheme.pagePadding,
-          24,
-        ),
+        padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 8, AppTheme.pagePadding, 24),
+        children: [_buildAgeCard(l10n)],
+      ),
+    );
+  }
+
+  Widget _buildAgeCard(AppLocalizations l10n) {
+    if (_ageData.isEmpty) {
+      return AppCard(
+        padding: const EdgeInsets.all(24),
+        child: AppEmptyState(icon: Icons.bar_chart_rounded, title: l10n.stats_noAgeData),
+      );
+    }
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          AppSectionHeader(
+            title: l10n.stats_ageDistribution,
+            subtitle: l10n.stats_ageSubtitle,
+            trailing: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.brand50,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.pie_chart_rounded, color: AppTheme.primaryDark, size: 18),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 220,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                AppSectionHeader(
-                  title: l10n.stats_ageDistribution,
-                  subtitle: l10n.stats_ageSubtitle,
-                  trailing: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brand50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.pie_chart_rounded,
-                      color: AppTheme.primaryDark,
-                      size: 18,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 220,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      PieChart(
-                        PieChartData(
-                          sectionsSpace: 3,
-                          centerSpaceRadius: 60,
-                          sections: _ageData.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            final item = entry.value;
-                            final pct = item['percentage'] as int;
-                            final pctText = L10nFormat.digits(context, '$pct');
-                            return PieChartSectionData(
-                              color: _chartColors[index % _chartColors.length],
-                              value: (item['count'] as num).toDouble(),
-                              title: pct >= 5 ? '$pctText%' : '',
-                              radius: 38,
-                              titleStyle: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            );
-                          }).toList(),
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 3,
+                    centerSpaceRadius: 60,
+                    sections: _ageData.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final item = entry.value;
+                      final pct = item['percentage'] as int;
+                      final pctText = L10nFormat.digits(context, '$pct%');
+                      return PieChartSectionData(
+                        color: _chartColors[index % _chartColors.length],
+                        value: (item['count'] as num).toDouble(),
+                        title: pct >= 5 ? pctText : '',
+                        radius: 38,
+                        titleStyle: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
                         ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            L10nFormat.number(context, _totalVoters),
-                            style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
-                          ),
-                          Text(
-                            l10n.common_total,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: AppTheme.inkMuted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      );
+                    }).toList(),
                   ),
                 ),
-                const SizedBox(height: 24),
-                const Divider(height: 1),
-                const SizedBox(height: 20),
-                ..._ageData.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final item = entry.value;
-                  final color = _chartColors[index % _chartColors.length];
-                  final pct = (item['percentage'] as int).clamp(0, 100);
-                  final rangeText = L10nFormat.digits(context, '${item['range']}');
-                  final countText = L10nFormat.number(context, item['count'] as int);
-                  final pctText = L10nFormat.digits(context, '$pct');
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _DistributionBarRow(
-                      label: '$rangeText ${l10n.stats_years}',
-                      countText: '$countText ($pctText%)',
-                      progress: pct / 100,
-                      color: color,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      L10nFormat.number(context, _totalVoters),
+                      style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
                     ),
-                  );
-                }),
+                    Text(
+                      l10n.common_total,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: AppTheme.inkMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 20),
+          ..._ageData.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final color = _chartColors[index % _chartColors.length];
+            final pct = (item['percentage'] as int).clamp(0, 100);
+            final rangeText = L10nFormat.digits(context, '${item['range']}');
+            final countFormatted = L10nFormat.number(context, item['count'] as num);
+            final pctText = L10nFormat.digits(context, '$pct%');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _DistributionBarRow(
+                label: '$rangeText ${l10n.stats_years}',
+                countText: '$countFormatted ($pctText)',
+                progress: pct / 100,
+                color: color,
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -342,6 +417,23 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
         title: l10n.stats_noGenderData,
       );
     }
+    return RefreshIndicator(
+      color: AppTheme.primaryDark,
+      onRefresh: _fetchStatistics,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 8, AppTheme.pagePadding, 24),
+        children: [_buildGenderCard(l10n)],
+      ),
+    );
+  }
+
+  Widget _buildGenderCard(AppLocalizations l10n) {
+    if (_genderData.isEmpty) {
+      return AppCard(
+        padding: const EdgeInsets.all(24),
+        child: AppEmptyState(icon: Icons.people_outline_rounded, title: l10n.stats_noGenderData),
+      );
+    }
 
     final genderColors = [
       AppTheme.primaryDark,
@@ -350,111 +442,93 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
       AppTheme.inkMuted,
     ];
 
-    return RefreshIndicator(
-      color: AppTheme.primaryDark,
-      onRefresh: _fetchStatistics,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.pagePadding,
-          8,
-          AppTheme.pagePadding,
-          24,
-        ),
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppCard(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          AppSectionHeader(
+            title: l10n.stats_genderDistribution,
+            subtitle: l10n.stats_genderSubtitle,
+            trailing: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.brand50,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.wc_rounded, color: AppTheme.primaryDark, size: 18),
+            ),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 220,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                AppSectionHeader(
-                  title: l10n.stats_genderDistribution,
-                  subtitle: l10n.stats_genderSubtitle,
-                  trailing: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brand50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.wc_rounded,
-                      color: AppTheme.primaryDark,
-                      size: 18,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 210,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      PieChart(
-                        PieChartData(
-                          sectionsSpace: 3,
-                          centerSpaceRadius: 60,
-                          sections: _genderData.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            final item = entry.value;
-                            final pct = item['percentage'] as int;
-                            final pctText = L10nFormat.digits(context, '$pct');
-                            return PieChartSectionData(
-                              color: genderColors[index % genderColors.length],
-                              value: (item['count'] as num).toDouble(),
-                              title: pct >= 5 ? '$pctText%' : '',
-                              radius: 38,
-                              titleStyle: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            );
-                          }).toList(),
+                PieChart(
+                  PieChartData(
+                    sectionsSpace: 3,
+                    centerSpaceRadius: 60,
+                    sections: _genderData.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final item = entry.value;
+                      final pct = item['percentage'] as int;
+                      final pctText = L10nFormat.digits(context, '$pct%');
+                      return PieChartSectionData(
+                        color: genderColors[index % genderColors.length],
+                        value: (item['count'] as num).toDouble(),
+                        title: pct >= 5 ? pctText : '',
+                        radius: 38,
+                        titleStyle: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
                         ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            L10nFormat.number(context, _totalVoters),
-                            style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
-                          ),
-                          Text(
-                            l10n.common_total,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: AppTheme.inkMuted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      );
+                    }).toList(),
                   ),
                 ),
-                const SizedBox(height: 24),
-                const Divider(height: 1),
-                const SizedBox(height: 20),
-                ..._genderData.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final item = entry.value;
-                  final color = genderColors[index % genderColors.length];
-                  final pct = (item['percentage'] as int).clamp(0, 100);
-                  final genderLabel = L10nFormat.gender(context, '${item['gender']}');
-                  final countText = L10nFormat.number(context, item['count'] as int);
-                  final pctText = L10nFormat.digits(context, '$pct');
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: _DistributionBarRow(
-                      label: genderLabel,
-                      countText: '$countText ($pctText%)',
-                      progress: pct / 100,
-                      color: color,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      L10nFormat.number(context, _totalVoters),
+                      style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
                     ),
-                  );
-                }),
+                    Text(
+                      l10n.common_total,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: AppTheme.inkMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 20),
+          ..._genderData.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final color = genderColors[index % genderColors.length];
+            final pct = (item['percentage'] as int).clamp(0, 100);
+            final genderLabel = L10nFormat.gender(context, '${item['gender']}');
+            final countFormatted = L10nFormat.number(context, item['count'] as num);
+            final pctText = L10nFormat.digits(context, '$pct%');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _DistributionBarRow(
+                label: genderLabel,
+                countText: '$countFormatted ($pctText)',
+                progress: pct / 100,
+                color: color,
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -516,7 +590,7 @@ class _SummaryKpiCard extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     color: AppTheme.inkMuted,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -548,29 +622,36 @@ class _DistributionBarRow extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
-                    color: AppTheme.inkPrimary,
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                        color: AppTheme.inkPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
             Text(
               countText,
               style: GoogleFonts.inter(
                 color: AppTheme.inkSecondary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 13,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),

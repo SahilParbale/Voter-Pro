@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class GroupWiseList extends StatefulWidget {
+class GroupWiseList extends ConsumerStatefulWidget {
   final String title;
   final String rpcFunction;
   final String itemKey;
@@ -29,12 +32,10 @@ class GroupWiseList extends StatefulWidget {
   });
 
   @override
-  State<GroupWiseList> createState() => _GroupWiseListState();
+  ConsumerState<GroupWiseList> createState() => _GroupWiseListState();
 }
 
-class _GroupWiseListState extends State<GroupWiseList> {
-  static const String _othersSentinel = '__OTHERS__';
-
+class _GroupWiseListState extends ConsumerState<GroupWiseList> {
   final _supabase = Supabase.instance.client;
   final _searchCtrl = TextEditingController();
 
@@ -98,7 +99,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
     final Map<String, int> aggregate = {};
     for (final row in data) {
       String key = (row[widget.itemKey]?.toString() ?? '').trim();
-      if (key.isEmpty) key = _othersSentinel;
+      if (key.isEmpty) key = 'Others';
 
       final count =
           int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
@@ -117,13 +118,9 @@ class _GroupWiseListState extends State<GroupWiseList> {
     if (_searchQuery.isEmpty) {
       _displayGroups = groups;
     } else {
-      final q = _searchQuery.toLowerCase();
       _displayGroups = groups.where((g) {
-        final raw = g[widget.itemKey]?.toString() ?? '';
-        final display = raw == _othersSentinel
-            ? (mounted ? AppLocalizations.of(context)!.common_others : 'Others')
-            : raw;
-        return display.toLowerCase().contains(q) || raw.toLowerCase().contains(q);
+        final name = (g[widget.itemKey]?.toString() ?? '').toLowerCase();
+        return name.contains(_searchQuery.toLowerCase());
       }).toList();
     }
 
@@ -159,7 +156,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
         query = query.eq('part_no', _selectedAc);
       }
 
-      if (itemName == _othersSentinel) {
+      if (itemName == 'Others') {
         query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
       } else if (widget.isIlikeFilter) {
         query = query.ilike(widget.dbFilterColumn, '%$itemName%');
@@ -172,14 +169,18 @@ class _GroupWiseListState extends State<GroupWiseList> {
 
       if (mounted) {
         Navigator.pop(context);
-        final l10n = AppLocalizations.of(context)!;
-        final displayTitle = itemName == _othersSentinel
-            ? l10n.common_others
-            : L10nFormat.digits(context, itemName);
-        context.push(AppRoutes.search, extra: {
-          'voters': voters,
-          'title': '$displayTitle (${widget.title})',
-        });
+        if (DesktopResponsive.isDesktopMode(context)) {
+          ref.read(desktopNavProvider.notifier).setScreen(
+                'search',
+                voters: voters,
+                title: '$itemName (${widget.title})',
+              );
+        } else {
+          context.push(AppRoutes.search, extra: {
+            'voters': voters,
+            'title': '$itemName (${widget.title})',
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -187,7 +188,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.group_errorLoadingVoters('$e')),
+            content: Text(l10n.group_errorLoadingVoters(e.toString())),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -195,13 +196,263 @@ class _GroupWiseListState extends State<GroupWiseList> {
     }
   }
 
+  Widget _buildAcDropdown(AppLocalizations l10n) {
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: _selectedAc,
+        isExpanded: true,
+        icon: Container(
+          padding: const EdgeInsets.all(2),
+          decoration: BoxDecoration(
+            color: AppTheme.brand50,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: AppTheme.primaryDark,
+            size: 18,
+          ),
+        ),
+        style: GoogleFonts.inter(
+          color: AppTheme.inkPrimary,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        dropdownColor: AppTheme.lightSurface,
+        borderRadius: BorderRadius.circular(14),
+        elevation: 4,
+        menuMaxHeight: 340,
+        items: [
+          DropdownMenuItem(
+            value: 'all',
+            child: Row(
+              children: [
+                const Icon(Icons.layers_rounded, size: 16, color: AppTheme.primaryDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.group_allPartBooths(L10nFormat.number(context, _acNumbers.length)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      color: _selectedAc == 'all' ? AppTheme.primaryDark : AppTheme.inkPrimary,
+                      fontWeight: _selectedAc == 'all' ? FontWeight.w600 : FontWeight.w400,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ..._acNumbers.map(
+            (ac) => DropdownMenuItem(
+              value: ac,
+              child: Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.primaryColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.group_partBoothItem(L10nFormat.digits(context, ac)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: _selectedAc == ac ? AppTheme.primaryDark : AppTheme.inkPrimary,
+                        fontWeight: _selectedAc == ac ? FontWeight.w600 : FontWeight.w400,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        onChanged: (v) {
+          if (v == null) return;
+          _selectedAc = v;
+          _processData();
+        },
+      ),
+    );
+  }
+
+  Widget _buildGroupCard(Map<String, dynamic> group, int index, AppLocalizations l10n) {
+    final rawItemName = group[widget.itemKey]?.toString() ?? l10n.users_unknown;
+    final itemName = rawItemName == 'Others'
+        ? l10n.common_others
+        : L10nFormat.digits(context, rawItemName);
+    final count = (group['count'] as int?) ?? 0;
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: () => _onGroupSelect(group),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppTheme.brand50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.brand200),
+            ),
+            child: Center(
+              child: Text(
+                L10nFormat.number(context, index + 1),
+                style: GoogleFonts.inter(
+                  color: AppTheme.primaryDark,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 13.5,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              itemName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w500,
+                fontSize: 14.5,
+                color: AppTheme.inkPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryDark,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              L10nFormat.number(context, count),
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          const Icon(Icons.chevron_right_rounded, size: 18, color: AppTheme.inkMuted),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
     final totalVoters = _displayGroups.fold<int>(
       0,
       (sum, g) => sum + ((g['count'] as int?) ?? 0),
     );
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1360),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 300,
+                        child: AppSearchBar(
+                          controller: _searchCtrl,
+                          hintText: widget.searchHint,
+                          hasText: _searchQuery.isNotEmpty,
+                          onChanged: _filterGroups,
+                          onClear: () => _filterGroups(''),
+                        ),
+                      ),
+                      if (_acNumbers.isNotEmpty)
+                        Container(
+                          width: 260,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.brand50.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.brand200),
+                          ),
+                          child: _buildAcDropdown(l10n),
+                        ),
+                      AppStatusPill(
+                        label: _isLoading
+                            ? l10n.common_loading
+                            : l10n.group_categoriesCount(
+                                L10nFormat.number(context, _displayGroups.length),
+                              ),
+                        color: AppTheme.primaryDark,
+                        icon: Icons.folder_outlined,
+                      ),
+                      if (!_isLoading && _displayGroups.isNotEmpty)
+                        AppStatusPill(
+                          label: l10n.group_votersCount(
+                            L10nFormat.number(context, totalVoters),
+                          ),
+                          color: AppTheme.successColor,
+                          icon: Icons.people_outline_rounded,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _isLoading
+                      ? const AppListShimmer(itemCount: 6, cardHeight: 68)
+                      : _error != null
+                          ? AppErrorState(
+                              message: l10n.group_unableToLoadCategories,
+                              retryLabel: l10n.common_retry,
+                              onRetry: _fetchGroups,
+                            )
+                          : _displayGroups.isEmpty
+                              ? AppEmptyState(
+                                  icon: Icons.search_off_rounded,
+                                  title: l10n.group_noMatchingCategories,
+                                  subtitle: l10n.group_noMatchingSubtitle,
+                                )
+                              : LayoutBuilder(
+                                  builder: (_, constraints) {
+                                    final cols = constraints.maxWidth < 680
+                                        ? 1
+                                        : (constraints.maxWidth < 1020 ? 2 : 3);
+                                    return GridView.builder(
+                                      itemCount: _displayGroups.length,
+                                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: cols,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                        mainAxisExtent: 74,
+                                      ),
+                                      itemBuilder: (_, index) =>
+                                          _buildGroupCard(_displayGroups[index], index, l10n),
+                                    );
+                                  },
+                                ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -256,68 +507,13 @@ class _GroupWiseListState extends State<GroupWiseList> {
                     const Divider(height: 1),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _selectedAc,
-                          isExpanded: true,
-                          icon: const Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            color: AppTheme.primaryDark,
-                          ),
-                          style: GoogleFonts.inter(
-                            color: AppTheme.inkPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          dropdownColor: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          items: [
-                            DropdownMenuItem(
-                              value: 'all',
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.layers_rounded, size: 16, color: AppTheme.primaryDark),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    l10n.group_allBoothNumbers(
-                                      L10nFormat.number(context, _acNumbers.length),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            ..._acNumbers.map(
-                              (ac) => DropdownMenuItem(
-                                value: ac,
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.location_on_outlined,
-                                      size: 16,
-                                      color: AppTheme.primaryColor,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(l10n.group_partBoothNumber(L10nFormat.digits(context, ac))),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                          onChanged: (v) {
-                            if (v == null) return;
-                            _selectedAc = v;
-                            _processData();
-                          },
-                        ),
-                      ),
+                      child: _buildAcDropdown(l10n),
                     ),
                   ],
                 ],
               ),
             ),
           ),
-
-          // Summary Strip
           Padding(
             padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 14, AppTheme.pagePadding, 8),
             child: Row(
@@ -343,8 +539,6 @@ class _GroupWiseListState extends State<GroupWiseList> {
               ],
             ),
           ),
-
-          // List
           Expanded(
             child: _isLoading
                 ? const AppListShimmer(itemCount: 7, cardHeight: 68)
@@ -372,81 +566,8 @@ class _GroupWiseListState extends State<GroupWiseList> {
                               ),
                               itemCount: _displayGroups.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                final group = _displayGroups[index];
-                                final rawItemName = group[widget.itemKey]?.toString() ?? '';
-                                final itemName = rawItemName == _othersSentinel
-                                    ? l10n.common_others
-                                    : (rawItemName.isEmpty
-                                        ? l10n.users_unknown
-                                        : L10nFormat.digits(context, rawItemName));
-                                final count = (group['count'] as int?) ?? 0;
-
-                                return AppCard(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                                  onTap: () => _onGroupSelect(group),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.brand50,
-                                          borderRadius: BorderRadius.circular(10),
-                                          border: Border.all(color: AppTheme.brand200),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            L10nFormat.number(context, index + 1, groupThousands: false),
-                                            style: GoogleFonts.inter(
-                                              color: AppTheme.primaryDark,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13.5,
-                                              fontFeatures: const [FontFeature.tabularFigures()],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Text(
-                                          itemName,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14.5,
-                                            color: AppTheme.inkPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: AppTheme.primaryDark,
-                                          borderRadius: BorderRadius.circular(999),
-                                        ),
-                                        child: Text(
-                                          L10nFormat.number(context, count),
-                                          style: GoogleFonts.inter(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                            fontFeatures: const [FontFeature.tabularFigures()],
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      const Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 18,
-                                        color: AppTheme.inkMuted,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+                              itemBuilder: (context, index) =>
+                                  _buildGroupCard(_displayGroups[index], index, l10n),
                             ),
                           ),
           ),

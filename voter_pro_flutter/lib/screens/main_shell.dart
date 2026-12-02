@@ -177,7 +177,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 11,
-                              fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: isActive ? FontWeight.w500 : FontWeight.w400,
                               color: isActive ? AppTheme.primaryDark : AppTheme.inkMuted,
                             ),
                           ),

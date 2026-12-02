@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -57,6 +61,73 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: r.formMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TabBar(
+                          controller: _tabController,
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.start,
+                          dividerColor: Colors.transparent,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicator: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            color: AppTheme.primaryDark,
+                          ),
+                          labelColor: Colors.white,
+                          unselectedLabelColor: AppTheme.inkSecondary,
+                          labelStyle: GoogleFonts.inter(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12.5,
+                          ),
+                          tabs: [
+                            Tab(text: l10n.settings_tabGeneral),
+                            Tab(text: l10n.settings_tabNotifications),
+                            Tab(text: l10n.settings_tabSecurity),
+                            Tab(text: l10n.settings_tabData),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        onPressed: _handleSave,
+                        icon: const Icon(Icons.check_rounded, size: 17),
+                        label: Text(l10n.common_save),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildGeneralTab(l10n, isDesktop: true),
+                      _buildNotificationsTab(l10n, isDesktop: true),
+                      _buildSecurityTab(l10n, isDesktop: true),
+                      _buildDataTab(l10n, isDesktop: true),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -93,12 +164,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 labelColor: AppTheme.primaryDark,
                 unselectedLabelColor: Colors.white.withValues(alpha: 0.9),
                 labelStyle: GoogleFonts.inter(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 12,
                   letterSpacing: 0.4,
                 ),
                 unselectedLabelStyle: GoogleFonts.inter(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   fontSize: 12,
                   letterSpacing: 0.4,
                 ),
@@ -111,7 +182,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
             ),
           ),
-
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -128,12 +198,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
   }
 
-  Widget _buildGeneralTab(AppLocalizations l10n) {
+  Widget _buildGeneralTab(AppLocalizations l10n, {bool isDesktop = false}) {
     final currentLocale = ref.watch(languageProvider);
     final currentTheme = ref.watch(themeProvider);
 
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_generalTitle,
@@ -146,14 +216,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             _fieldLabel(l10n.settings_language),
             const SizedBox(height: 8),
             _buildDropdown<String>(
-              value: ['en', 'hi', 'mr', 'ta'].contains(currentLocale.languageCode)
-                  ? currentLocale.languageCode
-                  : 'en',
+              value: currentLocale.languageCode,
               items: [
                 DropdownMenuItem(value: 'en', child: Text(l10n.language_english)),
-                DropdownMenuItem(value: 'hi', child: Text(l10n.language_hindi)),
-                DropdownMenuItem(value: 'mr', child: Text(l10n.language_marathi)),
-                DropdownMenuItem(value: 'ta', child: Text(l10n.language_tamil)),
+                DropdownMenuItem(value: 'hi', child: Text('${l10n.language_hindi} (Hindi)')),
+                DropdownMenuItem(value: 'mr', child: Text('${l10n.language_marathi} (Marathi)')),
+                DropdownMenuItem(value: 'ta', child: Text('${l10n.language_tamil} (Tamil)')),
               ],
               onChanged: (val) {
                 if (val != null) {
@@ -179,13 +247,112 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ],
         ),
+        _SettingsGroup(
+          title: l10n.settings_toolsTitle,
+          icon: Icons.apps_rounded,
+          children: [
+            _buildToolLinkTile(
+              icon: Icons.support_agent_rounded,
+              color: AppTheme.successColor,
+              title: l10n.dashboard_query,
+              subtitle: l10n.dashboard_queryDesc,
+              onTap: () => _openModule('query', AppRoutes.query, isDesktop),
+            ),
+            const Divider(height: 12),
+            _buildToolLinkTile(
+              icon: Icons.notifications_outlined,
+              color: AppTheme.primaryColor,
+              title: l10n.notification_title,
+              subtitle: l10n.settings_notificationsDesc,
+              onTap: () => _openModule('notifications', AppRoutes.notifications, isDesktop),
+            ),
+            const Divider(height: 12),
+            _buildToolLinkTile(
+              icon: Icons.info_outline_rounded,
+              color: AppTheme.brand900,
+              title: l10n.dashboard_about,
+              subtitle: l10n.dashboard_aboutDesc,
+              onTap: () => _openModule('about', AppRoutes.about, isDesktop),
+            ),
+            const Divider(height: 12),
+            _buildToolLinkTile(
+              icon: Icons.qr_code_scanner_rounded,
+              color: AppTheme.primaryDark,
+              title: l10n.scanner_qrTitle,
+              subtitle: l10n.settings_scannerDesc,
+              onTap: () => _openModule('scanner', AppRoutes.scanner, isDesktop),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _buildNotificationsTab(AppLocalizations l10n) {
+  void _openModule(String desktopKey, String mobileRoute, bool isDesktop) {
+    if (isDesktop) {
+      ref.read(desktopNavProvider.notifier).setScreen(desktopKey);
+    } else {
+      context.push(mobileRoute);
+    }
+  }
+
+  Widget _buildToolLinkTile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.11),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
+                      color: AppTheme.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      color: AppTheme.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: AppTheme.inkMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationsTab(AppLocalizations l10n, {bool isDesktop = false}) {
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_notifTitle,
@@ -224,9 +391,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
   }
 
-  Widget _buildSecurityTab(AppLocalizations l10n) {
+  Widget _buildSecurityTab(AppLocalizations l10n, {bool isDesktop = false}) {
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_securityTitle,
@@ -276,9 +443,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
   }
 
-  Widget _buildDataTab(AppLocalizations l10n) {
+  Widget _buildDataTab(AppLocalizations l10n, {bool isDesktop = false}) {
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         _SettingsGroup(
           title: l10n.settings_dataTitle,
@@ -354,7 +521,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       label,
       style: GoogleFonts.inter(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: AppTheme.inkSecondary,
       ),
     );
@@ -372,7 +539,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         _fieldLabel(label),
         const SizedBox(height: 8),
         TextFormField(
-          key: ValueKey('${label}_$initialValue'),
           initialValue: initialValue,
           onChanged: onChanged,
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,
@@ -391,16 +557,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
   }) {
-    return DropdownButtonFormField<T>(
+    return AppDropdownField<T>(
       initialValue: value,
-      isExpanded: true,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
-      style: GoogleFonts.inter(
-        color: AppTheme.inkPrimary,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
-      dropdownColor: Colors.white,
       items: items,
       onChanged: onChanged,
     );
@@ -416,7 +574,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       title: Text(
         title,
         style: GoogleFonts.inter(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           fontSize: 14.5,
           color: AppTheme.inkPrimary,
         ),
@@ -474,7 +632,7 @@ class _SettingsGroup extends StatelessWidget {
                   title,
                   style: GoogleFonts.inter(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.inkPrimary,
                   ),
                 ),

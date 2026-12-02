@@ -19,7 +19,7 @@ class HouseNumberWiseScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               l10n.reports_houseNumberWise,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey)),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.grey)),
             const SizedBox(height: 8),
             Text(
               l10n.common_comingSoonInProgress,

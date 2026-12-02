@@ -129,7 +129,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             l10n.appName.toUpperCase(),
                             style: GoogleFonts.inter(
                               fontSize: 32,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               color: Colors.white,
                               letterSpacing: 2.0,
                             ),
@@ -145,7 +145,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               l10n.splash_officialPortal.toUpperCase(),
                               style: GoogleFonts.inter(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: Colors.white.withValues(alpha: 0.92),
                                 letterSpacing: 1.1,
                               ),

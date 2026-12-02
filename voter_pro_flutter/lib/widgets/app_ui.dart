@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 
 /// Executive curved gradient header that sizes naturally with SafeArea
 /// and never clips or overflows on notched/tall devices.
@@ -100,7 +101,7 @@ class AppCurvedHeader extends StatelessWidget {
                                       style: GoogleFonts.inter(
                                         color: Colors.white,
                                         fontSize: 20,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
                                         letterSpacing: -0.3,
                                       ),
                                     ),
@@ -391,13 +392,17 @@ class AppStatusPill extends StatelessWidget {
             Icon(icon, size: 13, color: color),
             const SizedBox(width: 5),
           ],
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: color,
-              letterSpacing: 0.2,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: color,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ],
@@ -432,7 +437,7 @@ class AppSectionHeader extends StatelessWidget {
                 title,
                 style: GoogleFonts.inter(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppTheme.inkPrimary,
                   letterSpacing: -0.2,
                 ),
@@ -444,7 +449,7 @@ class AppSectionHeader extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     color: AppTheme.inkMuted,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -499,7 +504,7 @@ class AppEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: AppTheme.inkPrimary,
               ),
             ),
@@ -567,7 +572,7 @@ class AppErrorState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: AppTheme.inkPrimary,
                   height: 1.4,
                 ),
@@ -619,4 +624,171 @@ class AppListShimmer extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Consistently themed dropdown form field matching AppTheme colors & borders.
+class AppDropdownField<T> extends StatelessWidget {
+  final T? initialValue;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?>? onChanged;
+  final FormFieldSetter<T>? onSaved;
+  final String? labelText;
+  final Widget? hint;
+
+  const AppDropdownField({
+    super.key,
+    this.initialValue,
+    required this.items,
+    required this.onChanged,
+    this.onSaved,
+    this.labelText,
+    this.hint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<T>(
+      initialValue: initialValue,
+      isExpanded: true,
+      icon: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: AppTheme.brand50,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: AppTheme.primaryDark,
+          size: 18,
+        ),
+      ),
+      dropdownColor: AppTheme.lightSurface,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 4,
+      menuMaxHeight: 320,
+      style: GoogleFonts.inter(
+        color: AppTheme.inkPrimary,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+      ),
+      decoration: InputDecoration(
+        labelText: labelText,
+        filled: true,
+        fillColor: AppTheme.surfaceSubtle,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.brand100),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.brand100),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.primaryColor, width: 1.6),
+        ),
+      ),
+      hint: hint,
+      items: items,
+      onChanged: onChanged,
+      onSaved: onSaved,
+    );
+  }
+}
+
+/// Pure pill-shaped selectable filter chip matching AppTheme.
+class AppFilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const AppFilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.primaryDark : Colors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? AppTheme.primaryDark : AppTheme.brand200,
+              width: 1,
+            ),
+            boxShadow: selected ? AppTheme.cardShadow : null,
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: selected ? Colors.white : AppTheme.inkSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Builds themed language PopupMenuItems with active selection checkmark.
+List<PopupMenuEntry<String>> buildThemedLanguageMenuItems(
+  AppLocalizations l10n,
+  String currentCode, {
+  bool showEnglishNames = false,
+}) {
+  final options = [
+    ('en', l10n.language_english),
+    ('hi', showEnglishNames ? '${l10n.language_hindi} (Hindi)' : l10n.language_hindi),
+    ('mr', showEnglishNames ? '${l10n.language_marathi} (Marathi)' : l10n.language_marathi),
+    ('ta', showEnglishNames ? '${l10n.language_tamil} (Tamil)' : l10n.language_tamil),
+  ];
+
+  return options.map((entry) {
+    final code = entry.$1;
+    final label = entry.$2;
+    final selected = code == currentCode;
+    return PopupMenuItem<String>(
+      value: code,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.brand50 : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.inter(
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: selected ? AppTheme.primaryDark : AppTheme.inkPrimary,
+                ),
+              ),
+            ),
+            if (selected)
+              const Icon(
+                Icons.check_rounded,
+                size: 16,
+                color: AppTheme.primaryDark,
+              ),
+          ],
+        ),
+      ),
+    );
+  }).toList();
 }

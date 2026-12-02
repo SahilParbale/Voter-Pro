@@ -1561,4 +1561,205 @@ class AppLocalizationsTa extends AppLocalizations {
   String voter_valueCopied(String label, String value) {
     return '$label நகலெடுக்கப்பட்டது: $value';
   }
+
+  @override
+  String get common_refresh => 'புதுப்பி';
+
+  @override
+  String get desktop_portal => 'டெஸ்க்டாப் தளம்';
+
+  @override
+  String get desktop_fieldFamily => 'களம் & குடும்பம்';
+
+  @override
+  String get desktop_collapseSidebar => 'பக்கப் பட்டியைச் சுருக்கு';
+
+  @override
+  String get desktop_expandSidebar => 'பக்கப் பட்டியை விரி';
+
+  @override
+  String get desktop_administrator => 'நிர்வாகி';
+
+  @override
+  String desktop_portalSubtitle(String appName, String date) {
+    return '$appName தளம் • $date';
+  }
+
+  @override
+  String get desktop_quickJumpShort => 'விரைவுத் தேடல்...';
+
+  @override
+  String get desktop_quickJumpFull =>
+      'எந்த அறிக்கை அல்லது பகுதிக்கும் செல்லவும்...';
+
+  @override
+  String get desktop_paletteHint =>
+      'பகுதி, அறிக்கை அல்லது செயலைத் தட்டச்சு செய்யவும்...';
+
+  @override
+  String get desktop_noMatchingModules => 'பொருந்தும் பகுதிகள் இல்லை';
+
+  @override
+  String get desktop_catCore => 'முதன்மை';
+
+  @override
+  String get desktop_catReports => 'அறிக்கைகள்';
+
+  @override
+  String get desktop_catFilter => 'வடிகட்டி';
+
+  @override
+  String get desktop_catTools => 'கருவிகள்';
+
+  @override
+  String get desktop_catSystem => 'அமைப்பு';
+
+  @override
+  String get desktop_refreshStats => 'புள்ளிவிவரத்தைப் புதுப்பி';
+
+  @override
+  String get desktop_boothAnalytics => 'சாவடி பகுப்பாய்வு';
+
+  @override
+  String get desktop_viewBadge => 'பார்';
+
+  @override
+  String get desktop_demographics => 'மக்கள்தொகை';
+
+  @override
+  String get desktop_chartsBadge => 'வரைபடம்';
+
+  @override
+  String desktop_reportsCount(String count) {
+    return '$count அறிக்கைகள்';
+  }
+
+  @override
+  String get desktop_selectVoterTitle => 'வாக்காளரைத் தேர்ந்தெடுக்கவும்';
+
+  @override
+  String get desktop_selectVoterSubtitle =>
+      'முழு விவரங்களைக் காண இடதுபுறப் பட்டியலில் உள்ள வாக்காளரைக் கிளிக் செய்யவும்.';
+
+  @override
+  String get desktop_electoralDetails => 'தேர்தல் விவரங்கள்';
+
+  @override
+  String get desktop_loginTagline =>
+      'அதிகாரப்பூர்வ தேர்தல் மற்றும் சாவடி மேலாண்மை டெஸ்க்டாப் தளம்';
+
+  @override
+  String get desktop_featLookupTitle => 'உடனடி வாக்காளர் தேடல்';
+
+  @override
+  String get desktop_featLookupDesc =>
+      'வாக்காளர் பட்டியல்கள், பாகம் எண்கள் மற்றும் சாவடிகளில் தேடுங்கள்.';
+
+  @override
+  String get desktop_featAnalyticsTitle => 'மக்கள்தொகை & சாவடி பகுப்பாய்வு';
+
+  @override
+  String get desktop_featAnalyticsDesc =>
+      'வயது, பாலினம், சாதி மற்றும் முகவரி அடிப்படையிலான பகுப்பாய்வு.';
+
+  @override
+  String get desktop_featSyncTitle =>
+      'ஒருங்கிணைந்த மொபைல் & டெஸ்க்டாப் ஒத்திசைவு';
+
+  @override
+  String get desktop_featSyncDesc =>
+      'சூப்பபேஸ் உடன் தடையின்றி ஒத்திசைக்கப்பட்ட ஒரே தளம்.';
+
+  @override
+  String desktop_loginFooter(String version) {
+    return 'பதிப்பு $version • கிருஷ்ணா கன்சல்டன்ட், புனே';
+  }
+
+  @override
+  String get settings_toolsTitle => 'உதவி, அறிவிப்புகள் & கருவிகள்';
+
+  @override
+  String get settings_notificationsDesc =>
+      'சமீபத்திய வாக்காளர் மற்றும் கணக்கெடுப்பு அறிவிப்புகளைப் பார்க்கவும்';
+
+  @override
+  String get settings_scannerDesc =>
+      'வாக்காளர் அட்டை அல்லது கியூஆர் குறியீட்டை ஸ்கேன் செய்யவும்';
+
+  @override
+  String get scanner_desktopNote =>
+      'நேரடி கேமரா பார்கோடு ஸ்கேனிங் மொபைல் சாதனங்களில் கிடைக்கிறது. டெஸ்க்டாப்பில் படக் கோப்பைத் தேர்ந்தெடுக்கலாம் அல்லது வாக்காளர் அடையாள எண் மூலம் நேரடியாகத் தேடலாம்.';
+
+  @override
+  String get scanner_selectImage => 'படத்தைத் தேர்ந்தெடு';
+
+  @override
+  String get scanner_searchById => 'அடையாள எண்ணால் தேடு';
+
+  @override
+  String group_allPartBooths(String count) {
+    return 'அனைத்து பாகம் / சாவடி எண்கள் ($count)';
+  }
+
+  @override
+  String group_partBoothItem(String ac) {
+    return 'பாகம் / சாவடி $ac';
+  }
+
+  @override
+  String duplicate_clustersTitle(String count) {
+    return '$count நகல் தொகுப்புகள்';
+  }
+
+  @override
+  String special_votersTitle(String count) {
+    return '$count சிறப்பு வாக்காளர்கள்';
+  }
+
+  @override
+  String get survey_backToSurveys => 'கணக்கெடுப்புகளுக்குத் திரும்பு';
+
+  @override
+  String get survey_createFormTitle =>
+      'புதிய வாக்காளர் அல்லாதவர் கணக்கெடுப்பு படிவம்';
+
+  @override
+  String get survey_newSurveyBtn => 'புதிய கணக்கெடுப்பு';
+
+  @override
+  String get survey_profession => 'தொழில்';
+
+  @override
+  String get familyWise_moduleTitle => 'குடும்ப வாரியான பகுதி';
+
+  @override
+  String get familyWise_comingSoon =>
+      'குடும்பக் குழுவாக்கம் மற்றும் பகுப்பாய்வு அடுத்த புதுப்பிப்பில் வரும்.';
+
+  @override
+  String get familySlip_generatorTitle => 'குடும்பச் சீட்டு உருவாக்கி';
+
+  @override
+  String get familySlip_comingSoon =>
+      'அச்சிடக்கூடிய குடும்ப வாக்குச் சீட்டுகள் அடுத்த புதுப்பிப்பில் வரும்.';
+
+  @override
+  String get familySlip_subtitleShort =>
+      'அச்சிடக்கூடிய குடும்ப வாக்குச் சீட்டுகள்';
+
+  @override
+  String get familyVoting_comingSoon =>
+      'குடும்ப வாக்களிப்பு நிலை கண்காணிப்பு அடுத்த புதுப்பிப்பில் வரும்.';
+
+  @override
+  String get familyVoting_subtitleShort =>
+      'குடும்ப வாக்களிப்பு நிலை & தொடர்பு கண்காணிப்பு';
+
+  @override
+  String get familyMemberSlip_comingSoon =>
+      'உறுப்பினர் வாரியான வாக்குச் சீட்டு உருவாக்கம் அடுத்த புதுப்பிப்பில் வரும்.';
+
+  @override
+  String get familyMemberSlip_subtitleShort =>
+      'குடும்ப அடிப்படையிலான தனிநபர் வாக்குச் சீட்டுகள்';
 }

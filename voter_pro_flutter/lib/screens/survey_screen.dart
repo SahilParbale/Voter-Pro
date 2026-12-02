@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -31,7 +32,8 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  void _submitSurvey(AppLocalizations l10n) {
+  void _submitSurvey() {
+    final l10n = AppLocalizations.of(context)!;
     if (_formKey.currentState?.validate() ?? false) {
       _formKey.currentState?.save();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -50,6 +52,101 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: _showForm ? r.formMaxWidth : 1120),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: [
+                      if (!_showForm)
+                        Expanded(
+                          child: TabBar(
+                            controller: _tabController,
+                            isScrollable: true,
+                            tabAlignment: TabAlignment.start,
+                            dividerColor: Colors.transparent,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicator: BoxDecoration(
+                              color: AppTheme.primaryDark,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            labelColor: Colors.white,
+                            unselectedLabelColor: AppTheme.inkSecondary,
+                            labelStyle: GoogleFonts.inter(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
+                            ),
+                            tabs: [
+                              Tab(text: l10n.survey_tabNonVoter),
+                              Tab(text: l10n.survey_tabNameWise),
+                              Tab(text: l10n.survey_tabSocietyWise),
+                            ],
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Text(
+                              l10n.survey_createFormTitle,
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.inkPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (!_showForm)
+                        ElevatedButton.icon(
+                          onPressed: () => setState(() => _showForm = true),
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                          label: Text(l10n.survey_newSurveyBtn),
+                        )
+                      else
+                        OutlinedButton(
+                          onPressed: () => setState(() => _showForm = false),
+                          child: Text(l10n.survey_backToSurveys),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _showForm
+                      ? _buildSurveyForm(l10n, isDesktop: true)
+                      : TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildNonVoterTab(l10n, isDesktop: true),
+                            AppEmptyState(
+                              icon: Icons.people_outline_rounded,
+                              title: l10n.survey_nameWiseTitle,
+                              subtitle: l10n.survey_nameWiseSubtitle,
+                            ),
+                            AppEmptyState(
+                              icon: Icons.business_rounded,
+                              title: l10n.survey_societyWiseTitle,
+                              subtitle: l10n.survey_societyWiseSubtitle,
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -87,7 +184,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                             l10n.survey_newBtn,
                             style: GoogleFonts.inter(
                               color: AppTheme.primaryDark,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               fontSize: 13,
                             ),
                           ),
@@ -116,9 +213,9 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                       ),
                       labelColor: AppTheme.primaryDark,
                       unselectedLabelColor: Colors.white.withValues(alpha: 0.9),
-                      labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12.5),
+                      labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w500, fontSize: 12.5),
                       unselectedLabelStyle:
-                          GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 12.5),
+                          GoogleFonts.inter(fontWeight: FontWeight.w400, fontSize: 12.5),
                       tabs: [
                         Tab(text: l10n.survey_tabNonVoter),
                         Tab(text: l10n.survey_tabNameWise),
@@ -152,9 +249,9 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildNonVoterTab(AppLocalizations l10n) {
+  Widget _buildNonVoterTab(AppLocalizations l10n, {bool isDesktop = false}) {
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         AppCard(
           padding: const EdgeInsets.all(24),
@@ -179,7 +276,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                 l10n.survey_startTitle,
                 style: GoogleFonts.inter(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: AppTheme.inkPrimary,
                 ),
               ),
@@ -211,21 +308,21 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
         _buildRecentActivityItem(
           l10n,
           l10n.survey_mockName1,
-          l10n.survey_hoursAgo(L10nFormat.digits(context, '2')),
+          l10n.survey_hoursAgo(L10nFormat.number(context, 2)),
           l10n.survey_completedVolunteer,
         ),
         const SizedBox(height: 10),
         _buildRecentActivityItem(
           l10n,
           l10n.survey_mockName2,
-          l10n.survey_dayAgo(L10nFormat.digits(context, '1')),
+          l10n.survey_dayAgo(L10nFormat.number(context, 1)),
           l10n.survey_completedFieldWorker,
         ),
         const SizedBox(height: 10),
         _buildRecentActivityItem(
           l10n,
           l10n.survey_mockName3,
-          l10n.survey_daysAgo(L10nFormat.digits(context, '2')),
+          l10n.survey_daysAgo(L10nFormat.number(context, 2)),
           l10n.survey_pendingReview,
           isPending: true,
         ),
@@ -263,7 +360,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                 Text(
                   name,
                   style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14.5,
                     color: AppTheme.inkPrimary,
                   ),
@@ -302,22 +399,9 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildSurveyForm(AppLocalizations l10n) {
-    final politicalOptions = {
-      'party_a': l10n.survey_partyA,
-      'party_b': l10n.survey_partyB,
-      'independent': l10n.survey_independent,
-      'undecided': l10n.survey_undecided,
-    };
-    final likelihoodOptions = {
-      'definitely': l10n.survey_definitely,
-      'probably': l10n.survey_probably,
-      'maybe': l10n.survey_maybe,
-      'unlikely': l10n.survey_unlikely,
-    };
-
+  Widget _buildSurveyForm(AppLocalizations l10n, {bool isDesktop = false}) {
     return ListView(
-      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
         AppCard(
           padding: const EdgeInsets.all(20),
@@ -341,14 +425,12 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.survey_formTitle,
-                        style: GoogleFonts.inter(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.inkPrimary,
-                        ),
+                    Text(
+                      l10n.survey_formTitle,
+                      style: GoogleFonts.inter(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkPrimary,
                       ),
                     ),
                   ],
@@ -360,18 +442,28 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                 const SizedBox(height: 14),
                 _buildTextField(l10n, l10n.survey_addressRequired, 'address', required: true, maxLines: 2),
                 const SizedBox(height: 14),
-                _buildTextField(l10n, l10n.voter_profession, 'profession'),
+                _buildTextField(l10n, l10n.survey_profession, 'profession'),
                 const SizedBox(height: 14),
                 _buildDropdown(
                   l10n.survey_politicalPreference,
                   'politicalPreference',
-                  politicalOptions,
+                  [
+                    l10n.survey_partyA,
+                    l10n.survey_partyB,
+                    l10n.survey_independent,
+                    l10n.survey_undecided,
+                  ],
                 ),
                 const SizedBox(height: 14),
                 _buildDropdown(
                   l10n.survey_likelyToVote,
                   'likelyToVote',
-                  likelihoodOptions,
+                  [
+                    l10n.survey_definitely,
+                    l10n.survey_probably,
+                    l10n.survey_maybe,
+                    l10n.survey_unlikely,
+                  ],
                 ),
                 const SizedBox(height: 14),
                 _buildTextField(l10n, l10n.survey_issuesConcerns, 'issues', maxLines: 2),
@@ -394,7 +486,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                           backgroundColor: AppTheme.successColor,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () => _submitSurvey(l10n),
+                        onPressed: _submitSurvey,
                         icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
                         label: Text(l10n.survey_submitBtn),
                       ),
@@ -428,19 +520,10 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     );
   }
 
-  Widget _buildDropdown(String label, String key, Map<String, String> options) {
-    return DropdownButtonFormField<String>(
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
-      style: GoogleFonts.inter(
-        color: AppTheme.inkPrimary,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
-      dropdownColor: Colors.white,
-      decoration: InputDecoration(labelText: label),
-      items: options.entries
-          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-          .toList(),
+  Widget _buildDropdown(String label, String key, List<String> options) {
+    return AppDropdownField<String>(
+      labelText: label,
+      items: options.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
       onChanged: (_) {},
       onSaved: (v) => _surveyData[key] = v,
     );

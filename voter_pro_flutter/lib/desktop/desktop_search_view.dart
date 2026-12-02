@@ -1,0 +1,667 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
+
+/// Master-Detail split desktop search & voter profile view.
+class DesktopSearchView extends StatefulWidget {
+  final String searchType;
+  final String? title;
+  final List<Map<String, dynamic>>? voters;
+
+  const DesktopSearchView({
+    super.key,
+    required this.searchType,
+    this.title,
+    this.voters,
+  });
+
+  @override
+  State<DesktopSearchView> createState() => _DesktopSearchViewState();
+}
+
+class _DesktopSearchViewState extends State<DesktopSearchView> {
+  final _voterService = VoterService();
+  final _searchCtrl = TextEditingController();
+  final _scrollController = ScrollController();
+  Timer? _debounce;
+
+  List<Map<String, dynamic>> _voters = [];
+  Map<String, dynamic>? _selectedVoter;
+  bool _isLoading = false;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  String? _error;
+  String _searchText = '';
+
+  final int _pageSize = 50;
+  int _currentPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    if (widget.voters != null) {
+      _voters = widget.voters!;
+      _hasMore = false;
+      if (_voters.isNotEmpty) _selectedVoter = _voters.first;
+    } else {
+      _fetchPage(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _scrollController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+      if (!_isLoading && !_isLoadingMore && _hasMore) {
+        _fetchPage(_currentPage + 1);
+      }
+    }
+  }
+
+  Future<void> _fetchPage(int page, {String? query}) async {
+    if (!mounted) return;
+    final isFirstPage = page == 0;
+
+    if (isFirstPage) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    } else {
+      setState(() => _isLoadingMore = true);
+    }
+
+    try {
+      final rawSearchTerm = query ?? _searchCtrl.text;
+      final searchTerm = rawSearchTerm.replaceAll(',', '').trim();
+
+      final needsSpecialFilter = [
+        'dead',
+        'birthday',
+        'visited',
+        'nonvoters',
+        'favourwise',
+        'partyworker',
+        'mobile',
+      ].contains(widget.searchType);
+
+      final isNameSearch =
+          widget.searchType == 'name' || widget.searchType == 'alphabetical';
+
+      List<Map<String, dynamic>> data;
+
+      if (needsSpecialFilter && searchTerm.isEmpty) {
+        data = await _voterService.getSpecialVoters(
+          filterType: widget.searchType,
+          pageSize: _pageSize,
+        );
+        final start = page * _pageSize;
+        final end = start + _pageSize;
+        final total = data.length;
+        data = start >= total ? [] : data.sublist(start, end > total ? total : end);
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+              _selectedVoter = data.isNotEmpty ? data.first : null;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = end < total;
+          });
+        }
+      } else if (isNameSearch) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: AdvancedSearchFilters(term: searchTerm),
+          pageSize: _pageSize,
+          page: page,
+          orderBy: 'applicant_full_name',
+        );
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+              _selectedVoter = data.isNotEmpty ? data.first : null;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
+      } else if (searchTerm.isNotEmpty) {
+        data = await _voterService.searchVoters(
+          searchTerm: searchTerm,
+          pageSize: _pageSize,
+          page: page,
+        );
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+              _selectedVoter = data.isNotEmpty ? data.first : null;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
+      } else {
+        data = await _voterService.fetchPage(page: page, pageSize: _pageSize);
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+              _selectedVoter = data.isNotEmpty ? data.first : null;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
+
+  void _onSearch(String query) {
+    setState(() => _searchText = query);
+
+    if (widget.voters != null) {
+      setState(() {
+        final q = query.toLowerCase();
+        if (q.isEmpty) {
+          _voters = widget.voters!;
+        } else {
+          _voters = widget.voters!.where((v) {
+            final name = ((v['applicant_full_name'] as String?) ??
+                    (v['applicant_full_name_l1'] as String?) ??
+                    '')
+                .toLowerCase();
+            final voterId = (v['voter_id'] as String? ?? '').toLowerCase();
+            final mobile = (v['mobile_no'] as String? ?? '').toLowerCase();
+            return name.contains(q) || voterId.contains(q) || mobile.contains(q);
+          }).toList();
+        }
+        _selectedVoter = _voters.isNotEmpty ? _voters.first : null;
+      });
+      return;
+    }
+
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 450), () {
+      _fetchPage(0, query: query);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
+    final countLabel =
+        '${L10nFormat.number(context, _voters.length)}${_hasMore ? '+' : ''}';
+
+    return Padding(
+      padding: r.screenPadding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Left Master List Pane
+          Expanded(
+            flex: 4,
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppSearchBar(
+                          controller: _searchCtrl,
+                          hintText: l10n.search_placeholder,
+                          hasText: _searchText.isNotEmpty,
+                          onChanged: _onSearch,
+                          onClear: () => _onSearch(''),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            AppStatusPill(
+                              label: l10n.search_showingRecords(countLabel),
+                              color: AppTheme.primaryDark,
+                              icon: Icons.badge_outlined,
+                            ),
+                            if (_isLoading && _voters.isNotEmpty)
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppTheme.primaryDark,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: _isLoading && _voters.isEmpty
+                        ? const AppListShimmer(itemCount: 6, cardHeight: 88)
+                        : _error != null
+                            ? AppErrorState(
+                                message: l10n.search_unableToLoad(_error!),
+                                retryLabel: l10n.common_retry,
+                                onRetry: () => _fetchPage(0),
+                              )
+                            : _voters.isEmpty
+                                ? AppEmptyState(
+                                    icon: Icons.person_search_rounded,
+                                    title: l10n.search_noResults,
+                                    subtitle: l10n.search_emptySubtitle,
+                                  )
+                                : ListView.separated(
+                                    controller: _scrollController,
+                                    padding: const EdgeInsets.all(12),
+                                    itemCount: _voters.length + (_hasMore ? 1 : 0),
+                                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                    itemBuilder: (ctx, i) {
+                                      if (i == _voters.length) {
+                                        return const Padding(
+                                          padding: EdgeInsets.symmetric(vertical: 16),
+                                          child: Center(
+                                            child: CircularProgressIndicator(
+                                              color: AppTheme.primaryDark,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      final voter = _voters[i];
+                                      final isSelected = _selectedVoter == voter ||
+                                          (_selectedVoter?['id'] != null &&
+                                              _selectedVoter?['id'] == voter['id']);
+                                      return _VoterRowTile(
+                                        voter: voter,
+                                        isSelected: isSelected,
+                                        onTap: () => setState(() => _selectedVoter = voter),
+                                      );
+                                    },
+                                  ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 16),
+
+          // Right Detail Pane
+          Expanded(
+            flex: 5,
+            child: _selectedVoter == null
+                ? AppCard(
+                    child: AppEmptyState(
+                      icon: Icons.person_outline_rounded,
+                      title: l10n.desktop_selectVoterTitle,
+                      subtitle: l10n.desktop_selectVoterSubtitle,
+                    ),
+                  )
+                : _DesktopVoterDetailPane(voter: _selectedVoter!),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoterRowTile extends StatelessWidget {
+  final Map<String, dynamic> voter;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _VoterRowTile({
+    required this.voter,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = L10nFormat.voterName(context, voter);
+    final voterId = L10nFormat.digits(
+      context,
+      voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '',
+    );
+    final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
+    final rawGender = voter['gender'] as String? ?? '';
+    final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
+    final isFemale = rawGender.toUpperCase().startsWith('F');
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.brand50 : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppTheme.primaryDark : AppTheme.lightBorder,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isSelected ? AppTheme.primaryDark : AppTheme.brand50,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                isFemale ? Icons.person_3_rounded : Icons.person_rounded,
+                size: 20,
+                color: isSelected ? Colors.white : AppTheme.primaryDark,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.inkPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (voterId.isNotEmpty)
+                        AppStatusPill(label: voterId, color: AppTheme.primaryDark),
+                      if (age.isNotEmpty)
+                        AppStatusPill(label: l10n.voter_ageYears(age), color: AppTheme.inkSecondary),
+                      if (partNo.isNotEmpty)
+                        AppStatusPill(label: l10n.voter_partChip(partNo), color: AppTheme.primaryColor),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: AppTheme.inkMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopVoterDetailPane extends StatelessWidget {
+  final Map<String, dynamic> voter;
+
+  const _DesktopVoterDetailPane({required this.voter});
+
+  void _copy(BuildContext context, String label, String rawValue) {
+    final l10n = AppLocalizations.of(context)!;
+    Clipboard.setData(ClipboardData(text: rawValue));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          l10n.voter_valueCopied(label, L10nFormat.digits(context, rawValue)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = L10nFormat.voterName(context, voter);
+    final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
+    final voterId = L10nFormat.digits(context, rawVoterId);
+    final rawMobile = voter['mobile_no'] as String? ?? voter['mobile_number'] as String? ?? '';
+    final mobile = L10nFormat.digits(context, rawMobile);
+    final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
+    final rawGender = voter['gender'] as String? ?? '';
+    final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
+    final address = L10nFormat.voterAddress(context, voter);
+    final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
+    final serialNo = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '');
+    final caste = L10nFormat.digits(
+      context,
+      voter['caste_name'] as String? ?? voter['caste'] as String? ?? '',
+    );
+    final education = L10nFormat.digits(context, voter['education'] as String? ?? '');
+    final profession = L10nFormat.digits(context, voter['profession'] as String? ?? '');
+    final boothAddr = L10nFormat.voterBoothAddress(context, voter);
+    final houseNo = L10nFormat.digits(context, voter['house_number'] as String? ?? '');
+    final nagar = L10nFormat.digits(context, voter['nagar'] as String? ?? '');
+    final society = L10nFormat.digits(context, voter['society'] as String? ?? '');
+    final isFemale = rawGender.toUpperCase().startsWith('F');
+
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              gradient: AppTheme.headerGradient,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.white,
+                  child: Icon(
+                    isFemale ? Icons.person_3_rounded : Icons.person_rounded,
+                    size: 28,
+                    color: AppTheme.primaryDark,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (voterId.isNotEmpty)
+                            _badge(
+                              '${l10n.voter_id}: $voterId',
+                              onTap: () => _copy(context, l10n.voter_id, rawVoterId),
+                            ),
+                          if (age.isNotEmpty) _badge(l10n.voter_ageYears(age)),
+                          if (gender.isNotEmpty) _badge(gender),
+                          if (partNo.isNotEmpty) _badge(l10n.voter_partChip(partNo)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                _section(l10n.voter_personalInfo, Icons.person_outline_rounded, [
+                  _row(l10n.voter_age, age),
+                  _row(l10n.voter_gender, gender),
+                  _row(
+                    l10n.voter_mobile,
+                    mobile,
+                    onTap: mobile.isNotEmpty
+                        ? () => _copy(context, l10n.voter_mobile, rawMobile)
+                        : null,
+                  ),
+                  _row(l10n.voter_caste, caste),
+                  _row(l10n.voter_education, education),
+                  _row(l10n.voter_profession, profession),
+                ]),
+                const SizedBox(height: 16),
+                _section(l10n.voter_residentialAddress, Icons.location_on_outlined, [
+                  _row(l10n.voter_address, address),
+                  _row(l10n.voter_houseNumber, houseNo),
+                  _row(l10n.voter_nagar, nagar),
+                  _row(l10n.voter_society, society),
+                ]),
+                const SizedBox(height: 16),
+                _section(l10n.desktop_electoralDetails, Icons.how_to_vote_outlined, [
+                  _row(
+                    l10n.voter_id,
+                    voterId,
+                    onTap: voterId.isNotEmpty
+                        ? () => _copy(context, l10n.voter_id, rawVoterId)
+                        : null,
+                  ),
+                  _row(l10n.voter_serialNo, serialNo),
+                  _row(l10n.voter_partNo, partNo),
+                  _row(l10n.voter_boothAddress, boothAddr),
+                ]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(String label, {VoidCallback? onTap}) {
+    final child = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: GoogleFonts.inter(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: Colors.white,
+        ),
+      ),
+    );
+    return onTap != null ? GestureDetector(onTap: onTap, child: child) : child;
+  }
+
+  Widget _section(String title, IconData icon, List<Widget> rows) {
+    final visible = rows.where((w) => w is! SizedBox).toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceSubtle,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.lightBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 17, color: AppTheme.primaryDark),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.inkPrimary,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          ...visible,
+        ],
+      ),
+    );
+  }
+
+  Widget _row(String label, String value, {VoidCallback? onTap}) {
+    if (value.isEmpty) return const SizedBox.shrink();
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: GoogleFonts.inter(fontSize: 13, color: AppTheme.inkMuted),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.inter(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.inkPrimary,
+              ),
+            ),
+          ),
+          if (onTap != null)
+            const Icon(Icons.copy_rounded, size: 14, color: AppTheme.primaryColor),
+        ],
+      ),
+    );
+    return onTap != null ? InkWell(onTap: onTap, child: content) : content;
+  }
+}

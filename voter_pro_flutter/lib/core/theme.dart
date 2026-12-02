@@ -71,7 +71,7 @@ class AppTheme {
 
   static TextStyle headingStyle({
     double size = 18,
-    FontWeight weight = FontWeight.w700,
+    FontWeight weight = FontWeight.w600,
     Color color = inkPrimary,
     double? letterSpacing,
   }) {
@@ -99,7 +99,7 @@ class AppTheme {
 
   static TextStyle numberStyle({
     double size = 24,
-    FontWeight weight = FontWeight.w800,
+    FontWeight weight = FontWeight.w600,
     Color color = inkPrimary,
   }) {
     return GoogleFonts.inter(
@@ -112,21 +112,21 @@ class AppTheme {
 
   static TextTheme _buildTextTheme() {
     return GoogleFonts.interTextTheme().copyWith(
-      displayLarge: GoogleFonts.inter(fontWeight: FontWeight.bold, color: inkPrimary),
-      displayMedium: GoogleFonts.inter(fontWeight: FontWeight.bold, color: inkPrimary),
-      displaySmall: GoogleFonts.inter(fontWeight: FontWeight.bold, color: inkPrimary),
-      headlineLarge: GoogleFonts.inter(fontWeight: FontWeight.w700, color: inkPrimary),
-      headlineMedium: GoogleFonts.inter(fontWeight: FontWeight.w700, color: inkPrimary),
-      headlineSmall: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
-      titleLarge: GoogleFonts.inter(fontWeight: FontWeight.w700, color: inkPrimary),
-      titleMedium: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
-      titleSmall: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      displayLarge: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      displayMedium: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      displaySmall: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      headlineLarge: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      headlineMedium: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      headlineSmall: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkPrimary),
+      titleLarge: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
+      titleMedium: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkPrimary),
+      titleSmall: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkPrimary),
       bodyLarge: GoogleFonts.inter(fontWeight: FontWeight.w400, color: inkPrimary),
       bodyMedium: GoogleFonts.inter(fontWeight: FontWeight.w400, color: inkSecondary),
       bodySmall: GoogleFonts.inter(fontWeight: FontWeight.w400, color: inkMuted),
-      labelLarge: GoogleFonts.inter(fontWeight: FontWeight.w600, color: inkPrimary),
-      labelMedium: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkMuted),
-      labelSmall: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkMuted),
+      labelLarge: GoogleFonts.inter(fontWeight: FontWeight.w500, color: inkPrimary),
+      labelMedium: GoogleFonts.inter(fontWeight: FontWeight.w400, color: inkMuted),
+      labelSmall: GoogleFonts.inter(fontWeight: FontWeight.w400, color: inkMuted),
     );
   }
 
@@ -151,7 +151,7 @@ class AppTheme {
           centerTitle: false,
           titleTextStyle: GoogleFonts.inter(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: Colors.white,
             letterSpacing: -0.2,
           ),
@@ -177,7 +177,7 @@ class AppTheme {
             ),
             textStyle: GoogleFonts.inter(
               fontSize: 15,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
             ),
           ),
@@ -192,7 +192,7 @@ class AppTheme {
             ),
             textStyle: GoogleFonts.inter(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -232,7 +232,48 @@ class AppTheme {
         dialogTheme: DialogThemeData(
           backgroundColor: lightSurface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: inkPrimary),
+          titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w600, color: inkPrimary),
+        ),
+        popupMenuTheme: PopupMenuThemeData(
+          color: lightSurface,
+          surfaceTintColor: Colors.transparent,
+          elevation: 8,
+          shadowColor: brand950.withValues(alpha: 0.12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: brand100),
+          ),
+          textStyle: GoogleFonts.inter(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: inkPrimary,
+          ),
+          labelTextStyle: WidgetStatePropertyAll(
+            GoogleFonts.inter(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: inkPrimary,
+            ),
+          ),
+        ),
+        dropdownMenuTheme: DropdownMenuThemeData(
+          textStyle: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: inkPrimary,
+          ),
+          menuStyle: MenuStyle(
+            backgroundColor: const WidgetStatePropertyAll(lightSurface),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            elevation: const WidgetStatePropertyAll(8),
+            shadowColor: WidgetStatePropertyAll(brand950.withValues(alpha: 0.12)),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: brand100),
+              ),
+            ),
+          ),
         ),
         dividerTheme: const DividerThemeData(
           color: lightBorder,
@@ -245,8 +286,8 @@ class AppTheme {
           unselectedItemColor: inkMuted,
           elevation: 8,
           type: BottomNavigationBarType.fixed,
-          selectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          selectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+          unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
         ),
         dividerColor: lightBorder,
       );

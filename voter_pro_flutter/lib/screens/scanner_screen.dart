@@ -1,34 +1,52 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class ScannerScreen extends StatefulWidget {
+class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
 
   @override
-  State<ScannerScreen> createState() => _ScannerScreenState();
+  ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
 }
 
-class _ScannerScreenState extends State<ScannerScreen> {
-  final MobileScannerController controller = MobileScannerController();
+class _ScannerScreenState extends ConsumerState<ScannerScreen> {
+  MobileScannerController? controller;
   bool _isProcessing = false;
   final ImagePicker _picker = ImagePicker();
 
+  bool get _supportsCameraScanner {
+    if (kIsWeb) return true;
+    return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_supportsCameraScanner) {
+      controller = MobileScannerController();
+    }
+  }
+
   @override
   void dispose() {
-    controller.dispose();
+    controller?.dispose();
     super.dispose();
   }
 
   Future<void> _pickFromGallery() async {
+    final l10n = AppLocalizations.of(context)!;
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null && mounted) {
-      final l10n = AppLocalizations.of(context)!;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -47,6 +65,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _onDetect(BarcodeCapture capture) {
     if (_isProcessing) return;
+    final l10n = AppLocalizations.of(context)!;
 
     final barcodes = capture.barcodes;
     if (barcodes.isNotEmpty) {
@@ -54,7 +73,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
       if (barcode.rawValue != null) {
         setState(() => _isProcessing = true);
 
-        final l10n = AppLocalizations.of(context)!;
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -75,7 +93,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  context.pop();
+                  if (Navigator.canPop(context)) context.pop();
                 },
                 child: Text(l10n.common_done),
               ),
@@ -89,16 +107,88 @@ class _ScannerScreenState extends State<ScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final frameWidth = MediaQuery.of(context).size.width * 0.82;
+    final isDesktop = DesktopResponsive.isDesktopMode(context);
+
+    if (!_supportsCameraScanner || controller == null) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: AppCard(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppTheme.brand50,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.brand200),
+                  ),
+                  child: const Icon(
+                    Icons.qr_code_scanner_rounded,
+                    size: 34,
+                    color: AppTheme.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  l10n.scanner_qrTitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.inkPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.scanner_desktopNote,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    color: AppTheme.inkMuted,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _pickFromGallery,
+                      icon: const Icon(Icons.photo_library_rounded, size: 18),
+                      label: Text(l10n.scanner_selectImage),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        if (isDesktop) {
+                          ref.read(desktopNavProvider.notifier).setScreen('search');
+                        } else if (Navigator.canPop(context)) {
+                          context.pop();
+                        }
+                      },
+                      icon: const Icon(Icons.person_search_rounded, size: 18),
+                      label: Text(l10n.scanner_searchById),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final frameWidth = MediaQuery.of(context).size.width * (isDesktop ? 0.42 : 0.82);
     final frameHeight = MediaQuery.of(context).size.height * 0.48;
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          MobileScanner(controller: controller, onDetect: _onDetect),
-
-          // Dimmed Overlay Cutout
+          MobileScanner(controller: controller!, onDetect: _onDetect),
           ColorFiltered(
             colorFilter: ColorFilter.mode(
               Colors.black.withValues(alpha: 0.55),
@@ -125,8 +215,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ],
             ),
           ),
-
-          // Corner Brackets
           Center(
             child: SizedBox(
               width: frameWidth,
@@ -141,50 +229,47 @@ class _ScannerScreenState extends State<ScannerScreen> {
               ),
             ),
           ),
-
-          // Top SafeArea Header Controls
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Row(
-                children: [
-                  AppHeaderActionButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      l10n.scanner_qrTitle,
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+          if (!isDesktop)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Row(
+                  children: [
+                    AppHeaderActionButton(
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        l10n.scanner_qrTitle,
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  ValueListenableBuilder<MobileScannerState>(
-                    valueListenable: controller,
-                    builder: (context, state, _) {
-                      final isOn =
-                          state.torchState == TorchState.on || state.torchState == TorchState.auto;
-                      return AppHeaderActionButton(
-                        icon: isOn ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,
-                        onTap: () => controller.toggleTorch(),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  AppHeaderActionButton(
-                    icon: Icons.flip_camera_ios_rounded,
-                    onTap: () => controller.switchCamera(),
-                  ),
-                ],
+                    ValueListenableBuilder<MobileScannerState>(
+                      valueListenable: controller!,
+                      builder: (context, state, _) {
+                        final isOn =
+                            state.torchState == TorchState.on || state.torchState == TorchState.auto;
+                        return AppHeaderActionButton(
+                          icon: isOn ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded,
+                          onTap: () => controller!.toggleTorch(),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    AppHeaderActionButton(
+                      icon: Icons.flip_camera_ios_rounded,
+                      onTap: () => controller!.switchCamera(),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-
-          // Bottom Dock
           Positioned(
             bottom: 36,
             left: 16,
@@ -202,7 +287,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ),
                     child: Text(
                       l10n.scanner_alignFrame,
-                      textAlign: TextAlign.center,
                       style: GoogleFonts.inter(
                         color: Colors.white,
                         fontSize: 13,
@@ -223,7 +307,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       _buildControlButton(
                         icon: Icons.flash_on_rounded,
                         label: l10n.scanner_flash,
-                        onTap: () => controller.toggleTorch(),
+                        onTap: () => controller!.toggleTorch(),
                       ),
                     ],
                   ),
@@ -291,7 +375,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             style: GoogleFonts.inter(
               color: Colors.white,
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

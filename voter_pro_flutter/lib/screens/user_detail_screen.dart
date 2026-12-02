@@ -63,7 +63,7 @@ class UserDetailScreen extends StatelessWidget {
                   style: GoogleFonts.inter(
                     color: Colors.white.withValues(alpha: 0.8),
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -74,7 +74,7 @@ class UserDetailScreen extends StatelessWidget {
                   style: GoogleFonts.inter(
                     color: Colors.white,
                     fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -211,7 +211,7 @@ class _HeroChip extends StatelessWidget {
             label,
             style: GoogleFonts.inter(
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Colors.white,
             ),
           ),
@@ -268,7 +268,7 @@ class _SectionCard extends StatelessWidget {
                   title,
                   style: GoogleFonts.inter(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppTheme.inkPrimary,
                   ),
                 ),
@@ -321,7 +321,7 @@ class _FieldRow extends StatelessWidget {
               value,
               style: GoogleFonts.inter(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: AppTheme.inkPrimary,
                 height: 1.35,
               ),

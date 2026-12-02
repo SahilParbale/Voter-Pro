@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -152,16 +153,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             initialValue: langCode,
                             onSelected: (code) =>
                                 ref.read(languageProvider.notifier).setLanguage(code),
-                            color: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            itemBuilder: (_) => [
-                              PopupMenuItem(value: 'en', child: Text(l10n.language_english)),
-                              PopupMenuItem(value: 'hi', child: Text(l10n.language_hindi)),
-                              PopupMenuItem(value: 'mr', child: Text(l10n.language_marathi)),
-                              PopupMenuItem(value: 'ta', child: Text(l10n.language_tamil)),
-                            ],
+                            itemBuilder: (_) => buildThemedLanguageMenuItems(l10n, langCode),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                               decoration: BoxDecoration(
@@ -181,7 +173,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     _langLabel(langCode, l10n),
                                     style: GoogleFonts.inter(
                                       fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -229,7 +221,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             l10n.appName.toUpperCase(),
                             style: GoogleFonts.inter(
                               fontSize: 26,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w600,
                               letterSpacing: 1.6,
                               color: Colors.white,
                             ),
@@ -285,7 +277,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           l10n.login_authorizedOnly.toUpperCase(),
                                           style: GoogleFonts.inter(
                                             fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w500,
                                             letterSpacing: 0.6,
                                             color: AppTheme.primaryDark,
                                           ),
@@ -301,7 +293,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.inter(
                                   fontSize: 22,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: AppTheme.inkPrimary,
                                   letterSpacing: -0.3,
                                 ),
@@ -423,7 +415,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               l10n.login_authenticate,
                                               style: GoogleFonts.inter(
                                                 fontSize: 15.5,
-                                                fontWeight: FontWeight.w700,
+                                                fontWeight: FontWeight.w500,
                                                 letterSpacing: 0.3,
                                               ),
                                             ),

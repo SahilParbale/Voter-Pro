@@ -1535,4 +1535,198 @@ class AppLocalizationsEn extends AppLocalizations {
   String voter_valueCopied(String label, String value) {
     return '$label copied: $value';
   }
+
+  @override
+  String get common_refresh => 'Refresh';
+
+  @override
+  String get desktop_portal => 'Desktop Portal';
+
+  @override
+  String get desktop_fieldFamily => 'Field & Family';
+
+  @override
+  String get desktop_collapseSidebar => 'Collapse Sidebar';
+
+  @override
+  String get desktop_expandSidebar => 'Expand Sidebar';
+
+  @override
+  String get desktop_administrator => 'Administrator';
+
+  @override
+  String desktop_portalSubtitle(String appName, String date) {
+    return '$appName Portal • $date';
+  }
+
+  @override
+  String get desktop_quickJumpShort => 'Quick jump...';
+
+  @override
+  String get desktop_quickJumpFull => 'Jump to any report or module...';
+
+  @override
+  String get desktop_paletteHint => 'Type a module, report, or action...';
+
+  @override
+  String get desktop_noMatchingModules => 'No matching modules';
+
+  @override
+  String get desktop_catCore => 'Core';
+
+  @override
+  String get desktop_catReports => 'Reports';
+
+  @override
+  String get desktop_catFilter => 'Filter';
+
+  @override
+  String get desktop_catTools => 'Tools';
+
+  @override
+  String get desktop_catSystem => 'System';
+
+  @override
+  String get desktop_refreshStats => 'Refresh Stats';
+
+  @override
+  String get desktop_boothAnalytics => 'Booth Analytics';
+
+  @override
+  String get desktop_viewBadge => 'VIEW';
+
+  @override
+  String get desktop_demographics => 'Demographics';
+
+  @override
+  String get desktop_chartsBadge => 'CHARTS';
+
+  @override
+  String desktop_reportsCount(String count) {
+    return '$count Reports';
+  }
+
+  @override
+  String get desktop_selectVoterTitle => 'Select a Voter';
+
+  @override
+  String get desktop_selectVoterSubtitle =>
+      'Click any voter from the list on the left to view full details.';
+
+  @override
+  String get desktop_electoralDetails => 'Electoral Details';
+
+  @override
+  String get desktop_loginTagline =>
+      'Official Electoral & Booth Management Desktop Portal';
+
+  @override
+  String get desktop_featLookupTitle => 'Instant Voter Lookup';
+
+  @override
+  String get desktop_featLookupDesc =>
+      'Search across voter rolls, part numbers, and booths.';
+
+  @override
+  String get desktop_featAnalyticsTitle => 'Demographic & Booth Analytics';
+
+  @override
+  String get desktop_featAnalyticsDesc =>
+      'Visual age, gender, caste, and address breakdowns.';
+
+  @override
+  String get desktop_featSyncTitle => 'Unified Mobile & Desktop Sync';
+
+  @override
+  String get desktop_featSyncDesc =>
+      'One directory codebase synced seamlessly with Supabase.';
+
+  @override
+  String desktop_loginFooter(String version) {
+    return 'Version $version • Krishna Consultant, Pune';
+  }
+
+  @override
+  String get settings_toolsTitle => 'Support, Alerts & Tools';
+
+  @override
+  String get settings_notificationsDesc => 'View recent voter & survey alerts';
+
+  @override
+  String get settings_scannerDesc => 'Scan Voter ID or QR codes';
+
+  @override
+  String get scanner_desktopNote =>
+      'Live camera barcode scanning is available on mobile devices. On desktop, you can select an image file or search voters directly by EPIC ID.';
+
+  @override
+  String get scanner_selectImage => 'Select Image';
+
+  @override
+  String get scanner_searchById => 'Search by ID';
+
+  @override
+  String group_allPartBooths(String count) {
+    return 'All Part / Booth Numbers ($count)';
+  }
+
+  @override
+  String group_partBoothItem(String ac) {
+    return 'Part / Booth $ac';
+  }
+
+  @override
+  String duplicate_clustersTitle(String count) {
+    return '$count Duplicate Clusters';
+  }
+
+  @override
+  String special_votersTitle(String count) {
+    return '$count Special Voters';
+  }
+
+  @override
+  String get survey_backToSurveys => 'Back to Surveys';
+
+  @override
+  String get survey_createFormTitle => 'New Non-Voter Survey Form';
+
+  @override
+  String get survey_newSurveyBtn => 'New Survey';
+
+  @override
+  String get survey_profession => 'Profession';
+
+  @override
+  String get familyWise_moduleTitle => 'Family Wise Module';
+
+  @override
+  String get familyWise_comingSoon =>
+      'Household grouping and family analytics are coming in the next update.';
+
+  @override
+  String get familySlip_generatorTitle => 'Family Slip Generator';
+
+  @override
+  String get familySlip_comingSoon =>
+      'Printable family polling slips are coming in the next update.';
+
+  @override
+  String get familySlip_subtitleShort => 'Printable household polling slips';
+
+  @override
+  String get familyVoting_comingSoon =>
+      'Household voting status tracking is coming in the next update.';
+
+  @override
+  String get familyVoting_subtitleShort =>
+      'Household voting status & outreach tracking';
+
+  @override
+  String get familyMemberSlip_comingSoon =>
+      'Member-level polling slip generation is coming in the next update.';
+
+  @override
+  String get familyMemberSlip_subtitleShort =>
+      'Individual slips grouped by household';
 }

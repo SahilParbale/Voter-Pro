@@ -1548,4 +1548,200 @@ class AppLocalizationsHi extends AppLocalizations {
   String voter_valueCopied(String label, String value) {
     return '$label कॉपी किया गया: $value';
   }
+
+  @override
+  String get common_refresh => 'रिफ्रेश';
+
+  @override
+  String get desktop_portal => 'डेस्कटॉप पोर्टल';
+
+  @override
+  String get desktop_fieldFamily => 'फ़ील्ड और परिवार';
+
+  @override
+  String get desktop_collapseSidebar => 'साइडबार संक्षिप्त करें';
+
+  @override
+  String get desktop_expandSidebar => 'साइडबार विस्तृत करें';
+
+  @override
+  String get desktop_administrator => 'प्रशासक';
+
+  @override
+  String desktop_portalSubtitle(String appName, String date) {
+    return '$appName पोर्टल • $date';
+  }
+
+  @override
+  String get desktop_quickJumpShort => 'त्वरित खोज...';
+
+  @override
+  String get desktop_quickJumpFull => 'किसी भी रिपोर्ट या मॉड्यूल पर जाएँ...';
+
+  @override
+  String get desktop_paletteHint => 'मॉड्यूल, रिपोर्ट या कार्य लिखें...';
+
+  @override
+  String get desktop_noMatchingModules => 'कोई मेल खाने वाला मॉड्यूल नहीं';
+
+  @override
+  String get desktop_catCore => 'मुख्य';
+
+  @override
+  String get desktop_catReports => 'रिपोर्ट्स';
+
+  @override
+  String get desktop_catFilter => 'फ़िल्टर';
+
+  @override
+  String get desktop_catTools => 'उपकरण';
+
+  @override
+  String get desktop_catSystem => 'सिस्टम';
+
+  @override
+  String get desktop_refreshStats => 'आँकड़े रिफ्रेश करें';
+
+  @override
+  String get desktop_boothAnalytics => 'बूथ विश्लेषण';
+
+  @override
+  String get desktop_viewBadge => 'देखें';
+
+  @override
+  String get desktop_demographics => 'जनसांख्यिकी';
+
+  @override
+  String get desktop_chartsBadge => 'चार्ट';
+
+  @override
+  String desktop_reportsCount(String count) {
+    return '$count रिपोर्ट्स';
+  }
+
+  @override
+  String get desktop_selectVoterTitle => 'मतदाता चुनें';
+
+  @override
+  String get desktop_selectVoterSubtitle =>
+      'पूर्ण विवरण देखने के लिए बाईं ओर की सूची से किसी मतदाता पर क्लिक करें।';
+
+  @override
+  String get desktop_electoralDetails => 'निर्वाचन विवरण';
+
+  @override
+  String get desktop_loginTagline =>
+      'आधिकारिक निर्वाचन और बूथ प्रबंधन डेस्कटॉप पोर्टल';
+
+  @override
+  String get desktop_featLookupTitle => 'त्वरित मतदाता खोज';
+
+  @override
+  String get desktop_featLookupDesc =>
+      'मतदाता सूचियों, भाग संख्याओं और बूथों में तुरंत खोजें।';
+
+  @override
+  String get desktop_featAnalyticsTitle => 'जनसांख्यिकीय और बूथ विश्लेषण';
+
+  @override
+  String get desktop_featAnalyticsDesc =>
+      'आयु, लिंग, जाति और पते का विस्तृत विश्लेषण।';
+
+  @override
+  String get desktop_featSyncTitle => 'एकीकृत मोबाइल और डेस्कटॉप सिंक';
+
+  @override
+  String get desktop_featSyncDesc =>
+      'सुपबेस के साथ सहजता से सिंक किया गया एकीकृत कोडबेस।';
+
+  @override
+  String desktop_loginFooter(String version) {
+    return 'संस्करण $version • कृष्णा कन्सल्टंट, पुणे';
+  }
+
+  @override
+  String get settings_toolsTitle => 'सहायता, सूचनाएँ और उपकरण';
+
+  @override
+  String get settings_notificationsDesc =>
+      'हाल के मतदाता और सर्वेक्षण अलर्ट देखें';
+
+  @override
+  String get settings_scannerDesc => 'वोटर आईडी या क्यूआर कोड स्कैन करें';
+
+  @override
+  String get scanner_desktopNote =>
+      'लाइव कैमरा बारकोड स्कैनिंग मोबाइल उपकरणों पर उपलब्ध है। डेस्कटॉप पर आप इमेज फ़ाइल चुन सकते हैं या वोटर आईडी से सीधे मतदाता खोज सकते हैं।';
+
+  @override
+  String get scanner_selectImage => 'इमेज चुनें';
+
+  @override
+  String get scanner_searchById => 'आईडी से खोजें';
+
+  @override
+  String group_allPartBooths(String count) {
+    return 'सभी भाग / बूथ संख्याएँ ($count)';
+  }
+
+  @override
+  String group_partBoothItem(String ac) {
+    return 'भाग / बूथ $ac';
+  }
+
+  @override
+  String duplicate_clustersTitle(String count) {
+    return '$count संभावित डुप्लीकेट समूह';
+  }
+
+  @override
+  String special_votersTitle(String count) {
+    return '$count विशेष मतदाता';
+  }
+
+  @override
+  String get survey_backToSurveys => 'सर्वेक्षण पर वापस जाएँ';
+
+  @override
+  String get survey_createFormTitle => 'नया गैर-मतदाता सर्वेक्षण फ़ॉर्म';
+
+  @override
+  String get survey_newSurveyBtn => 'नया सर्वेक्षण';
+
+  @override
+  String get survey_profession => 'व्यवसाय';
+
+  @override
+  String get familyWise_moduleTitle => 'परिवारवार मॉड्यूल';
+
+  @override
+  String get familyWise_comingSoon =>
+      'परिवार समूहीकरण और विश्लेषण अगले अपडेट में उपलब्ध होगा।';
+
+  @override
+  String get familySlip_generatorTitle => 'परिवार पर्ची जनरेटर';
+
+  @override
+  String get familySlip_comingSoon =>
+      'प्रिंट करने योग्य परिवार मतदान पर्चियाँ अगले अपडेट में उपलब्ध होंगी।';
+
+  @override
+  String get familySlip_subtitleShort =>
+      'प्रिंट करने योग्य परिवार मतदान पर्चियाँ';
+
+  @override
+  String get familyVoting_comingSoon =>
+      'परिवार मतदान स्थिति ट्रैकिंग अगले अपडेट में उपलब्ध होगी।';
+
+  @override
+  String get familyVoting_subtitleShort =>
+      'परिवार मतदान स्थिति और संपर्क ट्रैकिंग';
+
+  @override
+  String get familyMemberSlip_comingSoon =>
+      'सदस्य-स्तरीय मतदान पर्ची निर्माण अगले अपडेट में उपलब्ध होगा।';
+
+  @override
+  String get familyMemberSlip_subtitleShort =>
+      'परिवार के अनुसार व्यक्तिगत पर्चियाँ';
 }

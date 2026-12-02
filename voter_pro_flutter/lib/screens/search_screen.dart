@@ -367,7 +367,7 @@ class _VoterCard extends StatelessWidget {
                   name,
                   style: GoogleFonts.inter(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: AppTheme.inkPrimary,
                   ),
                 ),
@@ -406,9 +406,9 @@ class _VoterCard extends StatelessWidget {
                       Text(
                         mobile,
                         style: GoogleFonts.inter(
-                          fontSize: 13,
                           color: AppTheme.inkPrimary,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),

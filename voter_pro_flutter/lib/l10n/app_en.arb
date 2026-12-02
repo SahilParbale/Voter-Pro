@@ -881,5 +881,113 @@
         "type": "String"
       }
     }
-  }
+  },
+  "common_refresh": "Refresh",
+  "desktop_portal": "Desktop Portal",
+  "desktop_fieldFamily": "Field & Family",
+  "desktop_collapseSidebar": "Collapse Sidebar",
+  "desktop_expandSidebar": "Expand Sidebar",
+  "desktop_administrator": "Administrator",
+  "desktop_portalSubtitle": "{appName} Portal • {date}",
+  "@desktop_portalSubtitle": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "desktop_quickJumpShort": "Quick jump...",
+  "desktop_quickJumpFull": "Jump to any report or module...",
+  "desktop_paletteHint": "Type a module, report, or action...",
+  "desktop_noMatchingModules": "No matching modules",
+  "desktop_catCore": "Core",
+  "desktop_catReports": "Reports",
+  "desktop_catFilter": "Filter",
+  "desktop_catTools": "Tools",
+  "desktop_catSystem": "System",
+  "desktop_refreshStats": "Refresh Stats",
+  "desktop_boothAnalytics": "Booth Analytics",
+  "desktop_viewBadge": "VIEW",
+  "desktop_demographics": "Demographics",
+  "desktop_chartsBadge": "CHARTS",
+  "desktop_reportsCount": "{count} Reports",
+  "@desktop_reportsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "desktop_selectVoterTitle": "Select a Voter",
+  "desktop_selectVoterSubtitle": "Click any voter from the list on the left to view full details.",
+  "desktop_electoralDetails": "Electoral Details",
+  "desktop_loginTagline": "Official Electoral & Booth Management Desktop Portal",
+  "desktop_featLookupTitle": "Instant Voter Lookup",
+  "desktop_featLookupDesc": "Search across voter rolls, part numbers, and booths.",
+  "desktop_featAnalyticsTitle": "Demographic & Booth Analytics",
+  "desktop_featAnalyticsDesc": "Visual age, gender, caste, and address breakdowns.",
+  "desktop_featSyncTitle": "Unified Mobile & Desktop Sync",
+  "desktop_featSyncDesc": "One directory codebase synced seamlessly with Supabase.",
+  "desktop_loginFooter": "Version {version} • Krishna Consultant, Pune",
+  "@desktop_loginFooter": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_toolsTitle": "Support, Alerts & Tools",
+  "settings_notificationsDesc": "View recent voter & survey alerts",
+  "settings_scannerDesc": "Scan Voter ID or QR codes",
+  "scanner_desktopNote": "Live camera barcode scanning is available on mobile devices. On desktop, you can select an image file or search voters directly by EPIC ID.",
+  "scanner_selectImage": "Select Image",
+  "scanner_searchById": "Search by ID",
+  "group_allPartBooths": "All Part / Booth Numbers ({count})",
+  "@group_allPartBooths": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "group_partBoothItem": "Part / Booth {ac}",
+  "@group_partBoothItem": {
+    "placeholders": {
+      "ac": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicate_clustersTitle": "{count} Duplicate Clusters",
+  "@duplicate_clustersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "special_votersTitle": "{count} Special Voters",
+  "@special_votersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "survey_backToSurveys": "Back to Surveys",
+  "survey_createFormTitle": "New Non-Voter Survey Form",
+  "survey_newSurveyBtn": "New Survey",
+  "survey_profession": "Profession",
+  "familyWise_moduleTitle": "Family Wise Module",
+  "familyWise_comingSoon": "Household grouping and family analytics are coming in the next update.",
+  "familySlip_generatorTitle": "Family Slip Generator",
+  "familySlip_comingSoon": "Printable family polling slips are coming in the next update.",
+  "familySlip_subtitleShort": "Printable household polling slips",
+  "familyVoting_comingSoon": "Household voting status tracking is coming in the next update.",
+  "familyVoting_subtitleShort": "Household voting status & outreach tracking",
+  "familyMemberSlip_comingSoon": "Member-level polling slip generation is coming in the next update.",
+  "familyMemberSlip_subtitleShort": "Individual slips grouped by household"
 }

@@ -2867,6 +2867,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label} copied: {value}'**
   String voter_valueCopied(String label, String value);
+
+  /// No description provided for @common_refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get common_refresh;
+
+  /// No description provided for @desktop_portal.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop Portal'**
+  String get desktop_portal;
+
+  /// No description provided for @desktop_fieldFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Field & Family'**
+  String get desktop_fieldFamily;
+
+  /// No description provided for @desktop_collapseSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse Sidebar'**
+  String get desktop_collapseSidebar;
+
+  /// No description provided for @desktop_expandSidebar.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand Sidebar'**
+  String get desktop_expandSidebar;
+
+  /// No description provided for @desktop_administrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator'**
+  String get desktop_administrator;
+
+  /// No description provided for @desktop_portalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} Portal • {date}'**
+  String desktop_portalSubtitle(String appName, String date);
+
+  /// No description provided for @desktop_quickJumpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick jump...'**
+  String get desktop_quickJumpShort;
+
+  /// No description provided for @desktop_quickJumpFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to any report or module...'**
+  String get desktop_quickJumpFull;
+
+  /// No description provided for @desktop_paletteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a module, report, or action...'**
+  String get desktop_paletteHint;
+
+  /// No description provided for @desktop_noMatchingModules.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching modules'**
+  String get desktop_noMatchingModules;
+
+  /// No description provided for @desktop_catCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Core'**
+  String get desktop_catCore;
+
+  /// No description provided for @desktop_catReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get desktop_catReports;
+
+  /// No description provided for @desktop_catFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get desktop_catFilter;
+
+  /// No description provided for @desktop_catTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get desktop_catTools;
+
+  /// No description provided for @desktop_catSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get desktop_catSystem;
+
+  /// No description provided for @desktop_refreshStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh Stats'**
+  String get desktop_refreshStats;
+
+  /// No description provided for @desktop_boothAnalytics.
+  ///
+  /// In en, this message translates to:
+  /// **'Booth Analytics'**
+  String get desktop_boothAnalytics;
+
+  /// No description provided for @desktop_viewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'VIEW'**
+  String get desktop_viewBadge;
+
+  /// No description provided for @desktop_demographics.
+  ///
+  /// In en, this message translates to:
+  /// **'Demographics'**
+  String get desktop_demographics;
+
+  /// No description provided for @desktop_chartsBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'CHARTS'**
+  String get desktop_chartsBadge;
+
+  /// No description provided for @desktop_reportsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Reports'**
+  String desktop_reportsCount(String count);
+
+  /// No description provided for @desktop_selectVoterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a Voter'**
+  String get desktop_selectVoterTitle;
+
+  /// No description provided for @desktop_selectVoterSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Click any voter from the list on the left to view full details.'**
+  String get desktop_selectVoterSubtitle;
+
+  /// No description provided for @desktop_electoralDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Electoral Details'**
+  String get desktop_electoralDetails;
+
+  /// No description provided for @desktop_loginTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Electoral & Booth Management Desktop Portal'**
+  String get desktop_loginTagline;
+
+  /// No description provided for @desktop_featLookupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant Voter Lookup'**
+  String get desktop_featLookupTitle;
+
+  /// No description provided for @desktop_featLookupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Search across voter rolls, part numbers, and booths.'**
+  String get desktop_featLookupDesc;
+
+  /// No description provided for @desktop_featAnalyticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Demographic & Booth Analytics'**
+  String get desktop_featAnalyticsTitle;
+
+  /// No description provided for @desktop_featAnalyticsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual age, gender, caste, and address breakdowns.'**
+  String get desktop_featAnalyticsDesc;
+
+  /// No description provided for @desktop_featSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unified Mobile & Desktop Sync'**
+  String get desktop_featSyncTitle;
+
+  /// No description provided for @desktop_featSyncDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One directory codebase synced seamlessly with Supabase.'**
+  String get desktop_featSyncDesc;
+
+  /// No description provided for @desktop_loginFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} • Krishna Consultant, Pune'**
+  String desktop_loginFooter(String version);
+
+  /// No description provided for @settings_toolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support, Alerts & Tools'**
+  String get settings_toolsTitle;
+
+  /// No description provided for @settings_notificationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'View recent voter & survey alerts'**
+  String get settings_notificationsDesc;
+
+  /// No description provided for @settings_scannerDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Voter ID or QR codes'**
+  String get settings_scannerDesc;
+
+  /// No description provided for @scanner_desktopNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Live camera barcode scanning is available on mobile devices. On desktop, you can select an image file or search voters directly by EPIC ID.'**
+  String get scanner_desktopNote;
+
+  /// No description provided for @scanner_selectImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Image'**
+  String get scanner_selectImage;
+
+  /// No description provided for @scanner_searchById.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by ID'**
+  String get scanner_searchById;
+
+  /// No description provided for @group_allPartBooths.
+  ///
+  /// In en, this message translates to:
+  /// **'All Part / Booth Numbers ({count})'**
+  String group_allPartBooths(String count);
+
+  /// No description provided for @group_partBoothItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Part / Booth {ac}'**
+  String group_partBoothItem(String ac);
+
+  /// No description provided for @duplicate_clustersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Duplicate Clusters'**
+  String duplicate_clustersTitle(String count);
+
+  /// No description provided for @special_votersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Special Voters'**
+  String special_votersTitle(String count);
+
+  /// No description provided for @survey_backToSurveys.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Surveys'**
+  String get survey_backToSurveys;
+
+  /// No description provided for @survey_createFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Non-Voter Survey Form'**
+  String get survey_createFormTitle;
+
+  /// No description provided for @survey_newSurveyBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'New Survey'**
+  String get survey_newSurveyBtn;
+
+  /// No description provided for @survey_profession.
+  ///
+  /// In en, this message translates to:
+  /// **'Profession'**
+  String get survey_profession;
+
+  /// No description provided for @familyWise_moduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Wise Module'**
+  String get familyWise_moduleTitle;
+
+  /// No description provided for @familyWise_comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Household grouping and family analytics are coming in the next update.'**
+  String get familyWise_comingSoon;
+
+  /// No description provided for @familySlip_generatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Slip Generator'**
+  String get familySlip_generatorTitle;
+
+  /// No description provided for @familySlip_comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Printable family polling slips are coming in the next update.'**
+  String get familySlip_comingSoon;
+
+  /// No description provided for @familySlip_subtitleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Printable household polling slips'**
+  String get familySlip_subtitleShort;
+
+  /// No description provided for @familyVoting_comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Household voting status tracking is coming in the next update.'**
+  String get familyVoting_comingSoon;
+
+  /// No description provided for @familyVoting_subtitleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Household voting status & outreach tracking'**
+  String get familyVoting_subtitleShort;
+
+  /// No description provided for @familyMemberSlip_comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Member-level polling slip generation is coming in the next update.'**
+  String get familyMemberSlip_comingSoon;
+
+  /// No description provided for @familyMemberSlip_subtitleShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual slips grouped by household'**
+  String get familyMemberSlip_subtitleShort;
 }
 
 class _AppLocalizationsDelegate

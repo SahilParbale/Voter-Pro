@@ -281,7 +281,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   style: GoogleFonts.inter(
                     color: Colors.white,
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -296,9 +296,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
 
-          // Category Filter Chips
+          // Category Filter Pills
           SizedBox(
-            height: 54,
+            height: 52,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(
@@ -311,27 +311,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final cat = _ReportCategory.values[index];
-                final isSelected = _selectedCategory == cat;
-                return ChoiceChip(
-                  label: Text(_categoryLabel(l10n, cat)),
-                  selected: isSelected,
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    HapticFeedback.selectionClick();
-                    setState(() => _selectedCategory = cat);
-                  },
-                  backgroundColor: Colors.white,
-                  selectedColor: AppTheme.primaryDark,
-                  side: BorderSide(
-                    color: isSelected ? AppTheme.primaryDark : AppTheme.lightBorder,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  labelStyle: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : AppTheme.inkSecondary,
+                return Center(
+                  child: AppFilterPill(
+                    label: _categoryLabel(l10n, cat),
+                    selected: _selectedCategory == cat,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedCategory = cat);
+                    },
                   ),
                 );
               },
@@ -454,7 +441,7 @@ class _ReportCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: AppTheme.inkPrimary,
                   height: 1.2,
                 ),

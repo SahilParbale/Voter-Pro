@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -68,9 +69,156 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       l10n.users_permSettings: true,
     };
 
-    final userName = user['name']?.toString() ?? l10n.users_unknownUser;
-    final userMobile = L10nFormat.digits(context, user['mobile_number']?.toString() ?? '');
-    final initials = _initials(userName);
+    final isDesktop = DesktopResponsive.isDesktopMode(context);
+
+    Widget buildPermissionsBody(BuildContext dialogContext, StateSetter setModalState) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.users_permissionsTitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.inkPrimary,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, color: AppTheme.inkMuted),
+                onPressed: () => Navigator.pop(dialogContext),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppTheme.brand50,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.brand100),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: AppTheme.primaryDark,
+                  foregroundColor: Colors.white,
+                  child: Text(
+                    (user['name']?.toString() ?? 'U').isNotEmpty
+                        ? user['name'].toString()[0].toUpperCase()
+                        : 'U',
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user['name']?.toString() ?? l10n.users_unknownUser,
+                        style: GoogleFonts.inter(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.inkPrimary,
+                        ),
+                      ),
+                      Text(
+                        L10nFormat.digits(
+                          context,
+                          user['mobile_number']?.toString() ?? '',
+                        ),
+                        style: GoogleFonts.inter(
+                          color: AppTheme.inkMuted,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            l10n.users_availablePermissions,
+            style: GoogleFonts.inter(
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
+              color: AppTheme.inkPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...permState.entries.map((entry) {
+            return CheckboxListTile(
+              title: Text(
+                entry.key,
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.inkPrimary,
+                ),
+              ),
+              value: entry.value,
+              activeColor: AppTheme.primaryDark,
+              onChanged: (v) {
+                setModalState(() => permState[entry.key] = v ?? false);
+              },
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+            );
+          }),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.common_cancel),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.users_permissionsSaved)),
+                    );
+                  },
+                  child: Text(l10n.common_save),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    if (isDesktop) {
+      showDialog(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: StatefulBuilder(
+            builder: (ctx, setModalState) => Container(
+              width: 480,
+              padding: const EdgeInsets.all(24),
+              child: SingleChildScrollView(
+                child: buildPermissionsBody(ctx, setModalState),
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
 
     showModalBottomSheet(
       context: context,
@@ -88,141 +236,23 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               minChildSize: 0.45,
               maxChildSize: 0.9,
               builder: (context, scrollController) {
-                return Padding(
+                return ListView(
+                  controller: scrollController,
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  child: ListView(
-                    controller: scrollController,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: AppTheme.lightBorder,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.users_permissionsTitle,
-                              style: GoogleFonts.inter(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.inkPrimary,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded, color: AppTheme.inkMuted),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(14),
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: AppTheme.brand50,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.brand100),
-                        ),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppTheme.primaryDark,
-                              foregroundColor: Colors.white,
-                              child: initials.isNotEmpty
-                                  ? Text(
-                                      initials,
-                                      style: const TextStyle(fontWeight: FontWeight.bold),
-                                    )
-                                  : const Icon(Icons.person_rounded, size: 18),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    userName,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.inkPrimary,
-                                    ),
-                                  ),
-                                  Text(
-                                    userMobile,
-                                    style: GoogleFonts.inter(
-                                      color: AppTheme.inkMuted,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                          color: AppTheme.lightBorder,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        l10n.users_availablePermissions,
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: AppTheme.inkPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ...permState.entries.map((entry) {
-                        return CheckboxListTile(
-                          title: Text(
-                            entry.key,
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: AppTheme.inkPrimary,
-                            ),
-                          ),
-                          value: entry.value,
-                          activeColor: AppTheme.primaryDark,
-                          onChanged: (v) {
-                            setModalState(() => permState[entry.key] = v ?? false);
-                          },
-                          controlAffinity: ListTileControlAffinity.leading,
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                        );
-                      }),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: Text(l10n.common_cancel),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(this.context).showSnackBar(
-                                  SnackBar(content: Text(l10n.users_permissionsSaved)),
-                                );
-                              },
-                              child: Text(l10n.common_save),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                    buildPermissionsBody(context, setModalState),
+                  ],
                 );
               },
             );
@@ -234,7 +264,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '';
+    if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
@@ -242,6 +272,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final r = DesktopResponsive.of(context);
 
     final filteredAdmins = _admins.where((admin) {
       final name = admin['name']?.toString().toLowerCase() ?? '';
@@ -249,6 +280,88 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       final query = _searchQuery.toLowerCase();
       return name.contains(query) || mobile.contains(query);
     }).toList();
+
+    if (r.isDesktop) {
+      return Padding(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1360),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 340,
+                        child: AppSearchBar(
+                          controller: _searchCtrl,
+                          hintText: l10n.users_searchPlaceholder,
+                          hasText: _searchQuery.isNotEmpty,
+                          onChanged: (val) => setState(() => _searchQuery = val),
+                          onClear: () => setState(() => _searchQuery = ''),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      AppStatusPill(
+                        label: l10n.users_authorizedCount(
+                          L10nFormat.number(context, filteredAdmins.length),
+                        ),
+                        color: AppTheme.primaryDark,
+                        icon: Icons.verified_user_outlined,
+                      ),
+                      const Spacer(),
+                      OutlinedButton.icon(
+                        onPressed: _fetchAdmins,
+                        icon: const Icon(Icons.refresh_rounded, size: 17),
+                        label: Text(l10n.common_refresh),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: _isLoading
+                      ? const AppListShimmer(itemCount: 4, cardHeight: 150)
+                      : _error != null
+                          ? AppErrorState(
+                              message: l10n.users_error,
+                              onRetry: _fetchAdmins,
+                              retryLabel: l10n.common_retry,
+                            )
+                          : filteredAdmins.isEmpty
+                              ? AppEmptyState(
+                                  icon: Icons.people_outline_rounded,
+                                  title: l10n.users_noUsersFound,
+                                  subtitle: l10n.users_noMatchSubtitle,
+                                )
+                              : LayoutBuilder(
+                                  builder: (_, constraints) {
+                                    final cols = constraints.maxWidth < 740
+                                        ? 1
+                                        : (constraints.maxWidth < 1080 ? 2 : 3);
+                                    return GridView.builder(
+                                      itemCount: filteredAdmins.length,
+                                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: cols,
+                                        crossAxisSpacing: 14,
+                                        mainAxisSpacing: 14,
+                                        mainAxisExtent: 222,
+                                      ),
+                                      itemBuilder: (_, index) =>
+                                          _buildAdminCard(filteredAdmins[index], l10n),
+                                    );
+                                  },
+                                ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -260,7 +373,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             actions: [
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
-                tooltip: l10n.common_retry,
+                tooltip: l10n.common_refresh,
                 onTap: _fetchAdmins,
               ),
             ],
@@ -272,7 +385,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               onClear: () => setState(() => _searchQuery = ''),
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 14, AppTheme.pagePadding, 8),
             child: Row(
@@ -287,7 +399,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               ],
             ),
           ),
-
           Expanded(
             child: _isLoading
                 ? const AppListShimmer(itemCount: 5, cardHeight: 150)
@@ -315,156 +426,146 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               ),
                               itemCount: filteredAdmins.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 12),
-                              itemBuilder: (context, index) {
-                                final admin = filteredAdmins[index];
-                                final name = admin['name']?.toString() ?? l10n.users_unknown;
-                                final mobile = L10nFormat.digits(
-                                  context,
-                                  admin['mobile_number']?.toString() ?? '-',
-                                );
-                                final email = admin['email']?.toString();
-                                final displayEmail =
-                                    (email != null && email.trim().isNotEmpty)
-                                        ? email
-                                        : l10n.users_notProvided;
-                                final lastLoginStr = admin['last_login']?.toString();
-
-                                String formattedDate = '-';
-                                if (lastLoginStr != null) {
-                                  try {
-                                    final dt = DateTime.parse(lastLoginStr).toLocal();
-                                    formattedDate = L10nFormat.date(context, dt);
-                                  } catch (_) {}
-                                }
-                                final initials = _initials(name);
-
-                                return AppCard(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 44,
-                                            height: 44,
-                                            decoration: BoxDecoration(
-                                              color: AppTheme.brand50,
-                                              borderRadius: BorderRadius.circular(13),
-                                              border: Border.all(color: AppTheme.brand200),
-                                            ),
-                                            child: Center(
-                                              child: initials.isNotEmpty
-                                                  ? Text(
-                                                      initials,
-                                                      style: GoogleFonts.inter(
-                                                        color: AppTheme.primaryDark,
-                                                        fontWeight: FontWeight.w800,
-                                                        fontSize: 15,
-                                                      ),
-                                                    )
-                                                  : const Icon(
-                                                      Icons.person_rounded,
-                                                      color: AppTheme.primaryDark,
-                                                      size: 20,
-                                                    ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  name,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 15.5,
-                                                    color: AppTheme.inkPrimary,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  mobile,
-                                                  style: GoogleFonts.inter(
-                                                    color: AppTheme.inkMuted,
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w500,
-                                                    fontFeatures: const [
-                                                      FontFeature.tabularFigures()
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          AppStatusPill(
-                                            label: l10n.users_statusActive,
-                                            color: AppTheme.successColor,
-                                            showDot: true,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 14),
-                                      _DetailRow(Icons.email_outlined, l10n.users_email, displayEmail),
-                                      const SizedBox(height: 6),
-                                      _DetailRow(
-                                        Icons.access_time_rounded,
-                                        l10n.users_lastLogin,
-                                        formattedDate,
-                                      ),
-                                      const Divider(height: 22),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: _ActionBtn(
-                                              icon: Icons.admin_panel_settings_outlined,
-                                              label: l10n.users_btnAccess,
-                                              onPressed: () => _showPermissionsDialog(admin, l10n),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: _ActionBtn(
-                                              icon: Icons.history_rounded,
-                                              label: l10n.users_btnActivity,
-                                              onPressed: () {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      l10n.users_lastActiveOn(formattedDate),
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: _ActionBtn(
-                                              icon: Icons.assignment_outlined,
-                                              label: l10n.dashboard_survey,
-                                              onPressed: () {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      l10n.users_surveyLogsFor(name),
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
+                              itemBuilder: (context, index) =>
+                                  _buildAdminCard(filteredAdmins[index], l10n),
                             ),
                           ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdminCard(Map<String, dynamic> admin, AppLocalizations l10n) {
+    final name = admin['name']?.toString() ?? l10n.users_unknown;
+    final mobile = L10nFormat.digits(
+      context,
+      admin['mobile_number']?.toString() ?? '-',
+    );
+    final email = admin['email']?.toString();
+    final displayEmail = (email != null && email.trim().isNotEmpty)
+        ? L10nFormat.digits(context, email)
+        : l10n.users_notProvided;
+    final lastLoginStr = admin['last_login']?.toString();
+
+    String formattedDate = '-';
+    if (lastLoginStr != null) {
+      try {
+        final dt = DateTime.parse(lastLoginStr).toLocal();
+        formattedDate = L10nFormat.date(context, dt);
+      } catch (_) {}
+    }
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppTheme.brand50,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: AppTheme.brand200),
+                    ),
+                    child: Center(
+                      child: Text(
+                        _initials(name),
+                        style: GoogleFonts.inter(
+                          color: AppTheme.primaryDark,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15.5,
+                            color: AppTheme.inkPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          mobile,
+                          style: GoogleFonts.inter(
+                            color: AppTheme.inkMuted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppStatusPill(
+                    label: l10n.users_statusActive,
+                    color: AppTheme.successColor,
+                    showDot: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _DetailRow(Icons.email_outlined, l10n.users_email, displayEmail),
+              const SizedBox(height: 5),
+              _DetailRow(Icons.access_time_rounded, l10n.users_lastLogin, formattedDate),
+            ],
+          ),
+          Column(
+            children: [
+              const Divider(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ActionBtn(
+                      icon: Icons.admin_panel_settings_outlined,
+                      label: l10n.users_btnAccess,
+                      onPressed: () => _showPermissionsDialog(admin, l10n),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionBtn(
+                      icon: Icons.history_rounded,
+                      label: l10n.users_btnActivity,
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.users_lastActiveOn(formattedDate))),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionBtn(
+                      icon: Icons.assignment_outlined,
+                      label: l10n.dashboard_survey,
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.users_surveyLogsFor(name))),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
@@ -497,7 +598,7 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             value,
             style: GoogleFonts.inter(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 12.5,
               color: AppTheme.inkPrimary,
             ),
@@ -522,21 +623,29 @@ class _ActionBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
+    return OutlinedButton(
       onPressed: onPressed,
-      icon: Icon(icon, size: 15),
-      label: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w600),
-      ),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
         foregroundColor: AppTheme.primaryDark,
         backgroundColor: AppTheme.brand50.withValues(alpha: 0.5),
         side: const BorderSide(color: AppTheme.brand200),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              maxLines: 1,
+              style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
       ),
     );
   }
