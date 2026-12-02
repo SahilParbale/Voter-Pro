@@ -585,17 +585,10 @@ packages:
     dependency: transitive
     description:
       name: meta
-<<<<<<< HEAD
-      sha256: "1741988757a65eb6b36abe716829688cf01910bbf91c34354ff7ec1c3de2b349"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.18.0"
-=======
       sha256: "307249ce4ff29d58a18e97f6345f539382eb9c9c29ecda628900f31de0443dd9"
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
->>>>>>> 49953523a10b007d8530c69356ee585e14b03c4e
   mgrs_dart:
     dependency: transitive
     description:
@@ -1069,17 +1062,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-<<<<<<< HEAD
-      sha256: "949a932224383300f01be9221c39180316445ecb8e7547f70a41a35bf421fb9e"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.7.11"
-=======
       sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
->>>>>>> 49953523a10b007d8530c69356ee585e14b03c4e
   typed_data:
     dependency: transitive
     description:

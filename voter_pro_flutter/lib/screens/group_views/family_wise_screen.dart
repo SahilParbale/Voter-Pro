@@ -1,27 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class FamilyWiseScreen extends StatelessWidget {
   const FamilyWiseScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Family Wise'),
-        leading: Navigator.canPop(context) ? const BackButton() : null),
-      body: const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.family_restroom_rounded, size: 64, color: Color(0xFFCBD5E1)),
-            SizedBox(height: 16),
-            Text(
-              'Family Wise',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey)),
-            SizedBox(height: 8),
-            Text(
-              'Coming soon — implementation in progress',
-              style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
-          ])));
+    return const Scaffold(
+      backgroundColor: AppTheme.lightBg,
+      body: Column(
+        children: [
+          AppCurvedHeader(
+            showBack: true,
+            title: 'Family Wise',
+            subtitle: 'Household & family voter grouping',
+          ),
+          Expanded(
+            child: AppEmptyState(
+              icon: Icons.family_restroom_rounded,
+              title: 'Family Wise Module',
+              subtitle: 'Household grouping and family analytics are coming in the next update.',
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

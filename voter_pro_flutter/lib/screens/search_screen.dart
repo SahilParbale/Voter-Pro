@@ -1,17 +1,19 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String searchType;
   final String? title;
-  final List<Map<String, dynamic>>? voters; // pre-loaded voters from group views
+  final List<Map<String, dynamic>>? voters;
 
   const SearchScreen({super.key, required this.searchType, this.title, this.voters});
 
@@ -23,6 +25,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _voterService = VoterService();
   final _searchCtrl = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final _numFmt = NumberFormat.decimalPattern();
   Timer? _debounce;
 
   List<Map<String, dynamic>> _voters = [];
@@ -30,6 +33,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   String? _error;
+  String _searchText = '';
 
   final int _pageSize = 50;
   int _currentPage = 0;
@@ -40,7 +44,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _scrollController.addListener(_onScroll);
     if (widget.voters != null) {
       _voters = widget.voters!;
-      _hasMore = false; // Disable infinite scroll if using pre-filtered static list
+      _hasMore = false;
     } else {
       _fetchPage(0);
     }
@@ -56,7 +60,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _fetchPage(int page, {String? query}) async {
     if (!mounted) return;
-
     final isFirstPage = page == 0;
 
     if (isFirstPage) {
@@ -65,33 +68,34 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         _error = null;
       });
     } else {
-      setState(() {
-        _isLoadingMore = true;
-      });
+      setState(() => _isLoadingMore = true);
     }
 
     try {
-      // Get search term
       final rawSearchTerm = query ?? _searchCtrl.text;
       final searchTerm = rawSearchTerm.replaceAll(',', '').trim();
 
-      // Check if we need special filter (non-search based)
-      final needsSpecialFilter = ['dead', 'birthday', 'visited', 'nonvoters', 'favourwise', 'partyworker', 'mobile']
-          .contains(widget.searchType);
+      final needsSpecialFilter = [
+        'dead',
+        'birthday',
+        'visited',
+        'nonvoters',
+        'favourwise',
+        'partyworker',
+        'mobile',
+      ].contains(widget.searchType);
 
-      // Check if this is a name-wise search (uses advanced filters like web)
-      final isNameSearch = widget.searchType == 'name' || widget.searchType == 'alphabetical';
+      final isNameSearch =
+          widget.searchType == 'name' || widget.searchType == 'alphabetical';
 
       List<Map<String, dynamic>> data;
 
       if (needsSpecialFilter && searchTerm.isEmpty) {
-        // Use getSpecialVoters for special filters without search term
         data = await _voterService.getSpecialVoters(
           filterType: widget.searchType,
           pageSize: _pageSize,
         );
 
-        // Apply pagination manually since getSpecialVoters fetches all
         final start = page * _pageSize;
         final end = start + _pageSize;
         final total = data.length;
@@ -114,12 +118,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           });
         }
       } else if (isNameSearch) {
-        // Use advanced search - mirrors the web's SearchView logic
         data = await _voterService.searchVotersAdvanced(
-          filters: AdvancedSearchFilters(
-            term: searchTerm,
-            // For name-wise, we can add more filters here if UI supports it
-          ),
+          filters: AdvancedSearchFilters(term: searchTerm),
           pageSize: _pageSize,
           page: page,
           orderBy: 'applicant_full_name',
@@ -137,7 +137,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           });
         }
       } else if (searchTerm.isNotEmpty) {
-        // Use searchVoters for search functionality
         data = await _voterService.searchVoters(
           searchTerm: searchTerm,
           pageSize: _pageSize,
@@ -156,7 +155,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           });
         }
       } else {
-        // Use fetchPage for general pagination
         data = await _voterService.fetchPage(
           page: page,
           pageSize: _pageSize,
@@ -175,9 +173,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         }
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _error = e.toString());
-      }
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) {
         setState(() {
@@ -189,7 +185,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   void _onSearch(String query) {
-    // If a pre-filtered list was passed down, do a fast local search
+    setState(() => _searchText = query);
+
     if (widget.voters != null) {
       setState(() {
         final q = query.toLowerCase();
@@ -197,7 +194,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           _voters = widget.voters!;
         } else {
           _voters = widget.voters!.where((v) {
-            final name = ((v['applicant_full_name'] as String?) ?? (v['applicant_full_name_l1'] as String?) ?? '').toLowerCase();
+            final name = ((v['applicant_full_name'] as String?) ??
+                    (v['applicant_full_name_l1'] as String?) ??
+                    '')
+                .toLowerCase();
             final voterId = (v['voter_id'] as String? ?? '').toLowerCase();
             final mobile = (v['mobile_no'] as String? ?? '').toLowerCase();
             return name.contains(q) || voterId.contains(q) || mobile.contains(q);
@@ -207,9 +207,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
 
-    // Otherwise, do a live Debounced Postgres Search
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 500), () {
+    _debounce = Timer(const Duration(milliseconds: 450), () {
       _fetchPage(0, query: query);
     });
   }
@@ -225,178 +224,92 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
-      body: Stack(
+      body: Column(
         children: [
-          // Background Curve
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 160,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.primaryDark,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
-              ),
+          AppCurvedHeader(
+            showBack: true,
+            title: widget.title ?? l10n.search_title,
+            subtitle: 'Search by voter name, EPIC ID, or mobile number',
+            bottom: AppSearchBar(
+              controller: _searchCtrl,
+              hintText: l10n.search_placeholder,
+              hasText: _searchText.isNotEmpty,
+              onChanged: _onSearch,
+              onClear: () => _onSearch(''),
             ),
           ),
-          
-          SafeArea(
-            child: Column(
+
+          // Count Bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 14, AppTheme.pagePadding, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Custom AppBar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        (widget.title ?? l10n.search_title).toUpperCase(),
-                        style: GoogleFonts.inter(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ],
-                  ),
+                AppStatusPill(
+                  label:
+                      '${_numFmt.format(_voters.length)}${_hasMore ? '+' : ''} RECORDS',
+                  color: AppTheme.primaryDark,
+                  icon: Icons.badge_outlined,
                 ),
-                
-                // Search bar
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: _onSearch,
-                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w500),
-                      decoration: InputDecoration(
-                        hintText: l10n.search_placeholder,
-                        hintStyle: GoogleFonts.inter(fontSize: 15, color: Colors.black38),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                        suffixIcon: _searchCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, color: Colors.black38),
-                                onPressed: () {
-                                  _searchCtrl.clear();
-                                  _onSearch('');
-                                })
-                            : null,
-                      ),
+                if (_isLoading && _voters.isNotEmpty)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppTheme.primaryDark,
                     ),
                   ),
-                ),
-
-                // Count bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          'SHOWING ${_voters.length}${_hasMore ? '+' : ''} RECORDS',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                            color: AppTheme.primaryDark,
-                          ),
-                        ),
-                      ),
-                      
-                      if (_isLoading)
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                    ],
-                  ),
-                ),
-
-                // List
-                Expanded(
-                  child: _isLoading && _voters.isEmpty
-                      ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
-                      : _error != null
-                          ? Center(child: Text('Error: $_error'))
-                          : _voters.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.search_off_rounded, size: 64, color: Colors.black12),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        l10n.search_noResults, 
-                                        style: GoogleFonts.inter(fontSize: 16, color: Colors.black38, fontWeight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.builder(
-                                  controller: _scrollController,
-                                  itemCount: _voters.length + (_hasMore ? 1 : 0),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                  itemBuilder: (ctx, i) {
-                                    if (i == _voters.length) {
-                                      // Loading indicator at the bottom
-                                      return const Padding(
-                                        padding: EdgeInsets.symmetric(vertical: 32),
-                                        child: Center(child: CircularProgressIndicator(color: AppTheme.primaryDark)),
-                                      );
-                                    }
-                                    
-                                    return _VoterCard(
-                                      voter: _voters[i],
-                                      onTap: () => context.push(
-                                        AppRoutes.userDetail,
-                                        extra: _voters[i],
-                                      ),
-                                    );
-                                  },
-                                ),
-                ),
               ],
             ),
+          ),
+
+          // Results List
+          Expanded(
+            child: _isLoading && _voters.isEmpty
+                ? const AppListShimmer(itemCount: 6, cardHeight: 112)
+                : _error != null
+                    ? AppErrorState(
+                        message: 'Unable to load voter records.\n$_error',
+                        onRetry: () => _fetchPage(0),
+                      )
+                    : _voters.isEmpty
+                        ? AppEmptyState(
+                            icon: Icons.person_search_rounded,
+                            title: l10n.search_noResults,
+                            subtitle: 'Try a different name, voter ID, or mobile number.',
+                          )
+                        : ListView.separated(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(
+                              AppTheme.pagePadding,
+                              4,
+                              AppTheme.pagePadding,
+                              24,
+                            ),
+                            itemCount: _voters.length + (_hasMore ? 1 : 0),
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
+                            itemBuilder: (ctx, i) {
+                              if (i == _voters.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 20),
+                                  child: Center(
+                                    child: CircularProgressIndicator(color: AppTheme.primaryDark),
+                                  ),
+                                );
+                              }
+                              return _VoterCard(
+                                voter: _voters[i],
+                                onTap: () => context.push(
+                                  AppRoutes.userDetail,
+                                  extra: _voters[i],
+                                ),
+                              );
+                            },
+                          ),
           ),
         ],
       ),
@@ -407,143 +320,110 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 class _VoterCard extends StatelessWidget {
   final Map<String, dynamic> voter;
   final VoidCallback onTap;
+
   const _VoterCard({required this.voter, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final name    = voter['applicant_full_name'] as String? ?? voter['applicant_full_name_l1'] as String? ?? 'Unknown';
+    final name = voter['applicant_full_name'] as String? ??
+        voter['applicant_full_name_l1'] as String? ??
+        'Unknown';
     final voterId = voter['voter_id'] as String? ?? '';
-    final mobile  = voter['mobile_no'] as String? ?? '';
-    final age     = voter['age']?.toString() ?? '';
-    final gender  = voter['gender'] as String? ?? '';
-    final partNo  = voter['part_no']?.toString() ?? '';
+    final mobile = voter['mobile_no'] as String? ?? '';
+    final age = voter['age']?.toString() ?? '';
+    final gender = voter['gender'] as String? ?? '';
+    final partNo = voter['part_no']?.toString() ?? '';
+    final isFemale = gender.toUpperCase().startsWith('F');
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: AppTheme.brand50,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: AppTheme.brand200),
+            ),
+            child: Icon(
+              isFemale ? Icons.person_3_rounded : Icons.person_rounded,
+              color: AppTheme.primaryDark,
+              size: 24,
+            ),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Avatar
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryDark.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      gender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
-                      color: AppTheme.primaryDark,
-                      size: 28,
-                    ),
+                Text(
+                  name,
+                  style: GoogleFonts.inter(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.inkPrimary,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (voterId.isNotEmpty)
+                      AppStatusPill(label: voterId, color: AppTheme.primaryDark),
+                    if (age.isNotEmpty)
+                      AppStatusPill(label: '$age YRS', color: AppTheme.inkSecondary),
+                    if (gender.isNotEmpty)
+                      AppStatusPill(label: gender.toUpperCase(), color: AppTheme.inkSecondary),
+                    if (partNo.isNotEmpty)
+                      AppStatusPill(label: 'PART $partNo', color: AppTheme.primaryColor),
+                  ],
+                ),
+                if (mobile.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
                     children: [
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.successColor.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.phone_rounded,
+                          size: 12,
+                          color: AppTheme.successColor,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
                       Text(
-                        name,
+                        mobile,
                         style: GoogleFonts.inter(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          fontSize: 13,
+                          color: AppTheme.inkPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // Chips row
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (voterId.isNotEmpty) _Chip(voterId, AppTheme.primaryDark),
-                          if (age.isNotEmpty) _Chip('$age YRS', Colors.black54),
-                          if (gender.isNotEmpty) _Chip(gender.toUpperCase(), Colors.black54),
-                          if (partNo.isNotEmpty) _Chip('PART $partNo', Colors.black54),
-                        ],
-                      ),
-                      if (mobile.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.successColor.withOpacity(0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.phone_rounded, size: 12, color: AppTheme.successColor),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                mobile, 
-                                style: GoogleFonts.inter(
-                                  fontSize: 13, 
-                                  color: Colors.black87,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                     ],
                   ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.black26),
-                ),
+                ],
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _Chip(this.label, this.color);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label, 
-        style: GoogleFonts.inter(
-          fontSize: 10, 
-          fontWeight: FontWeight.bold,
-          color: color,
-          letterSpacing: 0.5,
-        ),
+          const Padding(
+            padding: EdgeInsets.only(top: 12, left: 6),
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppTheme.inkMuted,
+            ),
+          ),
+        ],
       ),
     );
   }

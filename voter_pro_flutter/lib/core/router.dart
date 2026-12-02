@@ -1,40 +1,65 @@
-// router.dart — no direct Flutter material import needed here
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
-import 'package:voter_pro_flutter/screens/splash_screen.dart';
-import 'package:voter_pro_flutter/screens/login_screen.dart';
-import 'package:voter_pro_flutter/screens/main_shell.dart';
-import 'package:voter_pro_flutter/screens/reports_screen.dart';
-import 'package:voter_pro_flutter/screens/search_screen.dart';
-import 'package:voter_pro_flutter/screens/user_detail_screen.dart';
-import 'package:voter_pro_flutter/screens/statistics_screen.dart';
-import 'package:voter_pro_flutter/screens/settings_screen.dart';
-import 'package:voter_pro_flutter/screens/user_management_screen.dart';
+import 'package:voter_pro_flutter/screens/about_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/duplicate_voters_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/education_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/house_number_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/last_name_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/society_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/education_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/duplicate_voters_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/society_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/special_voters_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.dart';
-import 'package:voter_pro_flutter/screens/survey_screen.dart';
-import 'package:voter_pro_flutter/screens/survey_form_screen.dart';
-import 'package:voter_pro_flutter/screens/ward_map_screen.dart';
-import 'package:voter_pro_flutter/screens/query_screen.dart';
-import 'package:voter_pro_flutter/screens/about_screen.dart';
-import 'package:voter_pro_flutter/screens/scanner_screen.dart';
+import 'package:voter_pro_flutter/screens/login_screen.dart';
+import 'package:voter_pro_flutter/screens/main_shell.dart';
 import 'package:voter_pro_flutter/screens/notification_screen.dart';
+import 'package:voter_pro_flutter/screens/query_screen.dart';
+import 'package:voter_pro_flutter/screens/reports_screen.dart';
+import 'package:voter_pro_flutter/screens/scanner_screen.dart';
+import 'package:voter_pro_flutter/screens/search_screen.dart';
+import 'package:voter_pro_flutter/screens/settings_screen.dart';
+import 'package:voter_pro_flutter/screens/splash_screen.dart';
+import 'package:voter_pro_flutter/screens/statistics_screen.dart';
+import 'package:voter_pro_flutter/screens/survey_form_screen.dart';
+import 'package:voter_pro_flutter/screens/survey_screen.dart';
+import 'package:voter_pro_flutter/screens/user_detail_screen.dart';
+import 'package:voter_pro_flutter/screens/user_management_screen.dart';
+import 'package:voter_pro_flutter/screens/ward_map_screen.dart';
+
+CustomTransitionPage<void> _slidePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final slideIn = Tween<Offset>(
+        begin: const Offset(1.0, 0.0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
+
+      final slideOut = Tween<Offset>(
+        begin: Offset.zero,
+        end: const Offset(-0.25, 0.0),
+      ).animate(CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeOutCubic));
+
+      return SlideTransition(
+        position: slideOut,
+        child: SlideTransition(position: slideIn, child: child),
+      );
+    },
+  );
+}
 
 // ───────────────────────────────────────────────
 // Router provider
@@ -50,131 +75,143 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isOnAuth = state.matchedLocation == AppRoutes.login;
       final isOnSplash = state.matchedLocation == AppRoutes.splash;
 
-      if (isLoading) return null; // Wait for session restore
-      if (isOnSplash) return null; // Always allow splash
+      if (isLoading) return null;
+      if (isOnSplash) return null;
       if (!isLoggedIn && !isOnAuth) return AppRoutes.login;
       if (isLoggedIn && isOnAuth) return AppRoutes.home;
       return null;
     },
     routes: [
-      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
-      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
-      GoRoute(path: AppRoutes.home, builder: (_, __) => const MainShell()),
+      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: AppRoutes.home, builder: (_, _) => const MainShell()),
       GoRoute(
         path: AppRoutes.search,
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final extra = state.extra as Map<String, dynamic>?;
-          return SearchScreen(
-            searchType: extra?['searchType'] as String? ?? '',
-            title: extra?['title'] as String?,
-            voters: extra?['voters'] as List<Map<String, dynamic>>?,
+          return _slidePage(
+            state,
+            SearchScreen(
+              searchType: extra?['searchType'] as String? ?? '',
+              title: extra?['title'] as String?,
+              voters: extra?['voters'] as List<Map<String, dynamic>>?,
+            ),
           );
         },
       ),
       GoRoute(
         path: AppRoutes.reports,
-        builder: (_, __) => const ReportsScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const ReportsScreen()),
       ),
       GoRoute(
         path: AppRoutes.userDetail,
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final voter = state.extra as Map<String, dynamic>;
-          return UserDetailScreen(voter: voter);
+          return _slidePage(state, UserDetailScreen(voter: voter));
         },
       ),
-      GoRoute(path: AppRoutes.survey, builder: (_, __) => const SurveyScreen()),
+      GoRoute(
+        path: AppRoutes.survey,
+        pageBuilder: (_, state) => _slidePage(state, const SurveyScreen()),
+      ),
       GoRoute(
         path: AppRoutes.surveyForm,
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final voters = state.extra as List<Map<String, dynamic>>? ?? [];
-          return SurveyFormScreen(voters: voters);
+          return _slidePage(state, SurveyFormScreen(voters: voters));
         },
       ),
       GoRoute(
         path: AppRoutes.wardMap,
-        builder: (_, __) => const WardMapScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const WardMapScreen()),
       ),
-      GoRoute(path: AppRoutes.query, builder: (_, __) => const QueryScreen()),
-      GoRoute(path: AppRoutes.about, builder: (_, __) => const AboutScreen()),
+      GoRoute(
+        path: AppRoutes.query,
+        pageBuilder: (_, state) => _slidePage(state, const QueryScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.about,
+        pageBuilder: (_, state) => _slidePage(state, const AboutScreen()),
+      ),
       GoRoute(
         path: AppRoutes.addressWise,
-        builder: (_, __) => const AddressWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const AddressWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.casteWise,
-        builder: (_, __) => const CasteWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const CasteWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.familyWise,
-        builder: (_, __) => const FamilyWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const FamilyWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.boothWise,
-        builder: (_, __) => const BoothWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const BoothWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.houseNumWise,
-        builder: (_, __) => const HouseNumberWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const HouseNumberWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.lastNameWise,
-        builder: (_, __) => const LastNameWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const LastNameWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.nagarWise,
-        builder: (_, __) => const NagarWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const NagarWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.societyWise,
-        builder: (_, __) => const SocietyWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const SocietyWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.educationWise,
-        builder: (_, __) => const EducationWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const EducationWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.professionWise,
-        builder: (_, __) => const ProfessionWiseScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const ProfessionWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.duplicateVoters,
-        builder: (_, __) => const DuplicateVotersScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const DuplicateVotersScreen()),
       ),
       GoRoute(
         path: AppRoutes.specialVoters,
-        builder: (_, __) => const SpecialVotersScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const SpecialVotersScreen()),
       ),
       GoRoute(
         path: AppRoutes.familySlip,
-        builder: (_, __) => const FamilySlipScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const FamilySlipScreen()),
       ),
       GoRoute(
         path: AppRoutes.familyVoting,
-        builder: (_, __) => const FamilyVotingListScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const FamilyVotingListScreen()),
       ),
       GoRoute(
         path: AppRoutes.familyMemberSlip,
-        builder: (_, __) => const FamilyMemberSlipScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const FamilyMemberSlipScreen()),
       ),
       GoRoute(
         path: AppRoutes.statistics,
-        builder: (_, __) => const StatisticsScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const StatisticsScreen()),
       ),
       GoRoute(
         path: AppRoutes.settings,
-        builder: (_, __) => const SettingsScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const SettingsScreen()),
       ),
       GoRoute(
         path: AppRoutes.userManagement,
-        builder: (_, __) => const UserManagementScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const UserManagementScreen()),
       ),
       GoRoute(
         path: AppRoutes.scanner,
-        builder: (_, __) => const ScannerScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const ScannerScreen()),
       ),
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (_, __) => const NotificationScreen(),
+        pageBuilder: (_, state) => _slidePage(state, const NotificationScreen()),
       ),
     ],
   );
