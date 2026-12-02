@@ -4,13 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-<<<<<<< HEAD
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
-=======
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key});
@@ -32,29 +27,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Future<void> _pickFromGallery() async {
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
-<<<<<<< HEAD
-    if (image != null) {
-      if (!mounted) return;
+    if (image != null && mounted) {
       final l10n = AppLocalizations.of(context)!;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(
-            l10n.scanner_imageSelected,
-            style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-          ),
-          content: Text(
-            l10n.scanner_galleryNote(image.path),
-=======
-    if (image != null && mounted) {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Image Selected'),
-          content: Text(
-            'Selected image: ${image.name}\n\nGallery OCR/QR scanning will be added in an upcoming update.',
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
-          ),
+          title: Text(l10n.scanner_imageSelected),
+          content: Text(l10n.scanner_galleryNote(image.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -75,25 +54,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
       if (barcode.rawValue != null) {
         setState(() => _isProcessing = true);
 
-<<<<<<< HEAD
         final l10n = AppLocalizations.of(context)!;
-        // Show result dialog
-=======
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
         showDialog(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-<<<<<<< HEAD
-            title: Text(
-              l10n.scanner_scannedData,
-              style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-=======
-            title: const Text('Scanned Data'),
+            title: Text(l10n.scanner_scannedData),
             content: SelectableText(
               barcode.rawValue!,
               style: GoogleFonts.inter(fontSize: 14, color: AppTheme.inkPrimary),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
             ),
             actions: [
               TextButton(
@@ -108,14 +77,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   Navigator.pop(context);
                   context.pop();
                 },
-<<<<<<< HEAD
-                child: Text(
-                  l10n.common_done,
-                  style: const TextStyle(color: AppTheme.primaryDark),
-                ),
-=======
-                child: const Text('Done'),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
+                child: Text(l10n.common_done),
               ),
             ],
           ),
@@ -126,56 +88,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< HEAD
     final l10n = AppLocalizations.of(context)!;
-
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        elevation: 0,
-        title: Text(
-          l10n.scanner_title,
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: ValueListenableBuilder<MobileScannerState>(
-              valueListenable: controller,
-              builder: (context, state, child) {
-                switch (state.torchState) {
-                  case TorchState.off:
-                  case TorchState.unavailable:
-                    return const Icon(Icons.flashlight_off);
-                  case TorchState.on:
-                  case TorchState.auto:
-                    return const Icon(
-                      Icons.flashlight_on,
-                      color: Colors.yellow,
-                    );
-                }
-              },
-            ),
-            onPressed: () => controller.toggleTorch(),
-          ),
-          IconButton(
-            icon: const Icon(Icons.flip_camera_ios),
-            onPressed: () => controller.switchCamera(),
-          ),
-        ],
-      ),
-      extendBodyBehindAppBar: true,
-=======
     final frameWidth = MediaQuery.of(context).size.width * 0.82;
     final frameHeight = MediaQuery.of(context).size.height * 0.48;
 
     return Scaffold(
       backgroundColor: Colors.black,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
       body: Stack(
         children: [
           MobileScanner(controller: controller, onDetect: _onDetect),
@@ -183,11 +101,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           // Dimmed Overlay Cutout
           ColorFiltered(
             colorFilter: ColorFilter.mode(
-<<<<<<< HEAD
-              Colors.black.withValues(alpha: 0.5),
-=======
               Colors.black.withValues(alpha: 0.55),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
               BlendMode.srcOut,
             ),
             child: Stack(
@@ -219,108 +133,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
               height: frameHeight,
               child: Stack(
                 children: [
-<<<<<<< HEAD
-                  // Top left
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: Colors.white, width: 4),
-                          left: BorderSide(color: Colors.white, width: 4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Top right
-                  Positioned(
-                    top: 0,
-                    right: 0,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: Colors.white, width: 4),
-                          right: BorderSide(color: Colors.white, width: 4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Bottom left
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: Colors.white, width: 4),
-                          left: BorderSide(color: Colors.white, width: 4),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Bottom right
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(color: Colors.white, width: 4),
-                          right: BorderSide(color: Colors.white, width: 4),
-                        ),
-                      ),
-                    ),
-                  ),
-=======
                   _corner(top: 0, left: 0, isTop: true, isLeft: true),
                   _corner(top: 0, right: 0, isTop: true, isLeft: false),
                   _corner(bottom: 0, left: 0, isTop: false, isLeft: true),
                   _corner(bottom: 0, right: 0, isTop: false, isLeft: false),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                 ],
               ),
             ),
           ),
-<<<<<<< HEAD
-          // Bottom controls
-          Positioned(
-            bottom: 60,
-            left: 0,
-            right: 0,
-            child: Column(
-              children: [
-                Text(
-                  l10n.scanner_placeFrame,
-                  style: GoogleFonts.inter(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildControlButton(
-                      icon: Icons.photo_library,
-                      label: l10n.scanner_gallery,
-                      onTap: _pickFromGallery,
-                    ),
-                    _buildCaptureButton(),
-                    _buildControlButton(
-                      icon: Icons.flash_on,
-                      label: l10n.scanner_flash,
-                      onTap: () => controller.toggleTorch(),
-=======
 
           // Top SafeArea Header Controls
           SafeArea(
@@ -335,7 +155,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'QR & ID Scanner',
+                      l10n.scanner_qrTitle,
                       style: GoogleFonts.inter(
                         color: Colors.white,
                         fontSize: 18,
@@ -379,10 +199,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       color: Colors.black.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                     ),
                     child: Text(
-                      'Align Voter ID / QR code inside the frame',
+                      l10n.scanner_alignFrame,
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.inter(
                         color: Colors.white,
                         fontSize: 13,
@@ -396,13 +216,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     children: [
                       _buildControlButton(
                         icon: Icons.photo_library_rounded,
-                        label: 'Gallery',
+                        label: l10n.scanner_gallery,
                         onTap: _pickFromGallery,
                       ),
                       _buildCaptureButton(),
                       _buildControlButton(
                         icon: Icons.flash_on_rounded,
-                        label: 'Flash',
+                        label: l10n.scanner_flash,
                         onTap: () => controller.toggleTorch(),
                       ),
                     ],
@@ -459,11 +279,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-<<<<<<< HEAD
-              color: Colors.white.withValues(alpha: 0.2),
-=======
               color: Colors.white.withValues(alpha: 0.18),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
             ),

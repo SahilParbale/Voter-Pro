@@ -1,15 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-<<<<<<< HEAD
-import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -20,7 +16,6 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerProviderStateMixin {
   final _supabase = Supabase.instance.client;
-  final _numFmt = NumberFormat.decimalPattern();
   late final TabController _tabController;
 
   bool _isLoading = true;
@@ -117,11 +112,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
         children: [
           AppCurvedHeader(
             title: l10n.dashboard_statistics,
-            subtitle: 'Electoral demographics & booth distribution',
+            subtitle: l10n.stats_subtitle,
             actions: [
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
-                tooltip: 'Refresh',
+                tooltip: l10n.common_retry,
                 onTap: _fetchStatistics,
               ),
               const SizedBox(width: 8),
@@ -182,87 +177,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               AppTheme.pagePadding,
                               8,
                             ),
-<<<<<<< HEAD
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.download_rounded, color: Colors.white),
-                        tooltip: l10n.common_export,
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l10n.stats_exportComingSoon, style: const TextStyle(color: Colors.white)), backgroundColor: AppTheme.primaryDark),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                
-                if (_isLoading)
-                  const Expanded(child: Center(child: CircularProgressIndicator(color: Colors.white)))
-                else if (_error != null)
-                  Expanded(
-                    child: Center(
-                      child: Container(
-                        margin: const EdgeInsets.all(24),
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-                        child: Text(
-                          l10n.stats_rpcErrorText,
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(color: AppTheme.errorColor, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: Column(
-                      children: [
-                        // Summary Cards
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
-                          child: Row(
-                            children: [
-                              _buildSummaryCard(
-                                Icons.people_alt_rounded,
-                                l10n.dashboard_totalVoters,
-                                L10nFormat.number(context, _totalVoters),
-                                Colors.white,
-                                AppTheme.primaryDark,
-                              ),
-                              const SizedBox(width: 16),
-                              _buildSummaryCard(
-                                Icons.apartment_rounded,
-                                l10n.stats_totalBooths,
-                                L10nFormat.number(context, _totalBooths),
-                                Colors.white,
-                                const Color(0xFFF59E0B),
-                              ),
-                            ],
-                          ),
-                        ),
-                        
-                        // Custom Tab Bar
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 8),
-=======
                             child: Row(
                               children: [
                                 Expanded(
                                   child: _SummaryKpiCard(
                                     icon: Icons.people_alt_rounded,
                                     title: l10n.dashboard_totalVoters,
-                                    value: _numFmt.format(_totalVoters),
+                                    value: L10nFormat.number(context, _totalVoters),
                                     color: AppTheme.primaryDark,
                                   ),
                                 ),
@@ -271,10 +192,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                                   child: _SummaryKpiCard(
                                     icon: Icons.apartment_rounded,
                                     title: l10n.stats_totalBooths,
-                                    value: _numFmt.format(_totalBooths),
+                                    value: L10nFormat.number(context, _totalBooths),
                                     color: AppTheme.successColor,
                                   ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                                 ),
                               ],
                             ),
@@ -323,7 +243,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
               children: [
                 AppSectionHeader(
                   title: l10n.stats_ageDistribution,
-                  subtitle: 'Breakdown by age bracket',
+                  subtitle: l10n.stats_ageSubtitle,
                   trailing: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -351,22 +271,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             final index = entry.key;
                             final item = entry.value;
                             final pct = item['percentage'] as int;
+                            final pctText = L10nFormat.digits(context, '$pct');
                             return PieChartSectionData(
                               color: _chartColors[index % _chartColors.length],
                               value: (item['count'] as num).toDouble(),
-<<<<<<< HEAD
-                              title: '${L10nFormat.digits(context, '${item['percentage']}')}%',
-                              radius: 40,
-                              titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-=======
-                              title: pct >= 5 ? '$pct%' : '',
+                              title: pct >= 5 ? '$pctText%' : '',
                               radius: 38,
                               titleStyle: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                             );
                           }).toList(),
                         ),
@@ -375,13 +290,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-<<<<<<< HEAD
                             L10nFormat.number(context, _totalVoters),
-                            style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87),
-=======
-                            _numFmt.format(_totalVoters),
                             style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                           ),
                           Text(
                             l10n.common_total,
@@ -403,48 +313,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                   final index = entry.key;
                   final item = entry.value;
                   final color = _chartColors[index % _chartColors.length];
-<<<<<<< HEAD
+                  final pct = (item['percentage'] as int).clamp(0, 100);
                   final rangeText = L10nFormat.digits(context, '${item['range']}');
                   final countText = L10nFormat.number(context, item['count'] as int);
-                  final pctText = L10nFormat.digits(context, '${item['percentage']}');
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                                const SizedBox(width: 8),
-                                Text('$rangeText ${l10n.stats_years}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
-                              ],
-                            ),
-                            Text('$countText ($pctText%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: item['percentage'] / 100,
-                            backgroundColor: AppTheme.lightBg,
-                            valueColor: AlwaysStoppedAnimation<Color>(color),
-                            minHeight: 12,
-                          ),
-                        ),
-                      ],
-=======
-                  final pct = (item['percentage'] as int).clamp(0, 100);
+                  final pctText = L10nFormat.digits(context, '$pct');
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: _DistributionBarRow(
-                      label: '${item['range']} ${l10n.stats_years}',
-                      countText: '${_numFmt.format(item['count'])} ($pct%)',
+                      label: '$rangeText ${l10n.stats_years}',
+                      countText: '$countText ($pctText%)',
                       progress: pct / 100,
                       color: color,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                     ),
                   );
                 }),
@@ -487,50 +366,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-<<<<<<< HEAD
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(l10n.stats_genderDistribution, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
-                    Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppTheme.lightBg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.pie_chart_rounded, color: Colors.black45, size: 20)),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                
-                // Pie chart
-                if (_genderData.length >= 2)
-                  SizedBox(
-                    height: 220,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        PieChart(
-                          PieChartData(
-                            sectionsSpace: 4,
-                            centerSpaceRadius: 65,
-                            sections: [
-                              PieChartSectionData(
-                                color: const Color(0xFF3B82F6),
-                                value: (_genderData[0]['count'] as num).toDouble(),
-                                title: '${L10nFormat.digits(context, '${_genderData[0]['percentage']}')}%',
-                                radius: 40,
-                                titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                              PieChartSectionData(
-                                color: const Color(0xFFF472B6),
-                                value: (_genderData[1]['count'] as num).toDouble(),
-                                title: '${L10nFormat.digits(context, '${_genderData[1]['percentage']}')}%',
-                                radius: 40,
-                                titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-=======
                 AppSectionHeader(
                   title: l10n.stats_genderDistribution,
-                  subtitle: 'Registered voters by gender',
+                  subtitle: l10n.stats_genderSubtitle,
                   trailing: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -541,7 +379,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                       Icons.wc_rounded,
                       color: AppTheme.primaryDark,
                       size: 18,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                     ),
                   ),
                 ),
@@ -559,10 +396,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             final index = entry.key;
                             final item = entry.value;
                             final pct = item['percentage'] as int;
+                            final pctText = L10nFormat.digits(context, '$pct');
                             return PieChartSectionData(
                               color: genderColors[index % genderColors.length],
                               value: (item['count'] as num).toDouble(),
-                              title: pct >= 5 ? '$pct%' : '',
+                              title: pct >= 5 ? '$pctText%' : '',
                               radius: 38,
                               titleStyle: GoogleFonts.inter(
                                 fontSize: 12,
@@ -577,7 +415,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _numFmt.format(_totalVoters),
+                            L10nFormat.number(context, _totalVoters),
                             style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
                           ),
                           Text(
@@ -599,50 +437,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 ..._genderData.asMap().entries.map((entry) {
                   final index = entry.key;
                   final item = entry.value;
-<<<<<<< HEAD
-                  final color = index == 0 ? const Color(0xFF3B82F6) : const Color(0xFFF472B6);
-                  final genderLabel = L10nFormat.gender(context, '${item['gender']}');
-                  final countText = L10nFormat.number(context, item['count'] as int);
-                  final pctText = L10nFormat.digits(context, '${item['percentage']}');
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                                const SizedBox(width: 8),
-                                Text(genderLabel, style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
-                              ],
-                            ),
-                            Text('$countText ($pctText%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: LinearProgressIndicator(
-                            value: item['percentage'] / 100,
-                            backgroundColor: AppTheme.lightBg,
-                            valueColor: AlwaysStoppedAnimation<Color>(color),
-                            minHeight: 16,
-                          ),
-                        ),
-                      ],
-=======
                   final color = genderColors[index % genderColors.length];
                   final pct = (item['percentage'] as int).clamp(0, 100);
+                  final genderLabel = L10nFormat.gender(context, '${item['gender']}');
+                  final countText = L10nFormat.number(context, item['count'] as int);
+                  final pctText = L10nFormat.digits(context, '$pct');
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: _DistributionBarRow(
-                      label: '${item['gender']}',
-                      countText: '${_numFmt.format(item['count'])} ($pct%)',
+                      label: genderLabel,
+                      countText: '$countText ($pctText%)',
                       progress: pct / 100,
                       color: color,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                     ),
                   );
                 }),

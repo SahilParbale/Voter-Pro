@@ -2339,6 +2339,534 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voting: {status}'**
   String special_voting(String status);
+
+  /// No description provided for @about_brandShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Krishna Consultant'**
+  String get about_brandShort;
+
+  /// No description provided for @about_overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get about_overview;
+
+  /// No description provided for @about_phoneCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {phone}'**
+  String about_phoneCopied(String phone);
+
+  /// No description provided for @dashboard_bannerFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner {number}'**
+  String dashboard_bannerFallback(String number);
+
+  /// No description provided for @dashboard_liveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get dashboard_liveBadge;
+
+  /// No description provided for @dashboard_logoutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to log out of {appName}?'**
+  String dashboard_logoutConfirm(String appName);
+
+  /// No description provided for @dashboard_modulesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} modules'**
+  String dashboard_modulesCount(String count);
+
+  /// No description provided for @duplicate_allUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'All voter records in the active directory appear unique.'**
+  String get duplicate_allUnique;
+
+  /// No description provided for @duplicate_clustersIdentified.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} potential duplicate clusters identified'**
+  String duplicate_clustersIdentified(String count);
+
+  /// No description provided for @duplicate_entriesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} entries'**
+  String duplicate_entriesCount(String count);
+
+  /// No description provided for @duplicate_scanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning voter directory...'**
+  String get duplicate_scanning;
+
+  /// No description provided for @duplicate_unableToFetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to fetch duplicate list'**
+  String get duplicate_unableToFetch;
+
+  /// No description provided for @familyMemberSlip_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share digital voting slips by family'**
+  String get familyMemberSlip_subtitle;
+
+  /// No description provided for @familyMemberSlip_emptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Families Available'**
+  String get familyMemberSlip_emptyTitle;
+
+  /// No description provided for @familyMemberSlip_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No family clusters are loaded in the directory.'**
+  String get familyMemberSlip_emptySubtitle;
+
+  /// No description provided for @familySlip_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send family slips directly via WhatsApp'**
+  String get familySlip_subtitle;
+
+  /// No description provided for @familySlip_emptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Families Found'**
+  String get familySlip_emptyTitle;
+
+  /// No description provided for @familySlip_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No family clusters were found in this directory.'**
+  String get familySlip_emptySubtitle;
+
+  /// No description provided for @familyVoting_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group-wise family voting rolls'**
+  String get familyVoting_subtitle;
+
+  /// No description provided for @familyVoting_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No family voting groups found in this directory.'**
+  String get familyVoting_emptySubtitle;
+
+  /// No description provided for @familyWise_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse families grouped by surname'**
+  String get familyWise_subtitle;
+
+  /// No description provided for @familyWise_emptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Family Groups Found'**
+  String get familyWise_emptyTitle;
+
+  /// No description provided for @familyWise_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No family groups match the current filters.'**
+  String get familyWise_emptySubtitle;
+
+  /// No description provided for @group_allBoothNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'All Booth Numbers ({count})'**
+  String group_allBoothNumbers(String count);
+
+  /// No description provided for @group_partBoothNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Part / Booth No. {ac}'**
+  String group_partBoothNumber(String ac);
+
+  /// No description provided for @group_categoriesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} categories'**
+  String group_categoriesCount(String count);
+
+  /// No description provided for @group_loadingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading voter categories...'**
+  String get group_loadingCategories;
+
+  /// No description provided for @group_noMatchingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No Matching Categories'**
+  String get group_noMatchingCategories;
+
+  /// No description provided for @group_noMatchingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups match your current search or booth filter.'**
+  String get group_noMatchingSubtitle;
+
+  /// No description provided for @group_tapCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any category to view filtered voters'**
+  String get group_tapCategoryHint;
+
+  /// No description provided for @group_unableToLoadCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load categories'**
+  String get group_unableToLoadCategories;
+
+  /// No description provided for @group_votersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} voters'**
+  String group_votersCount(String count);
+
+  /// No description provided for @language_englishShort.
+  ///
+  /// In en, this message translates to:
+  /// **'EN'**
+  String get language_englishShort;
+
+  /// No description provided for @login_encryptedSession.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} v{version} • Encrypted Session'**
+  String login_encryptedSession(String appName, String version);
+
+  /// No description provided for @map_boundaryTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Ward Boundary Tools'**
+  String get map_boundaryTools;
+
+  /// No description provided for @map_centerTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Center on Ward {ward}'**
+  String map_centerTooltip(String ward);
+
+  /// No description provided for @map_customCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom ({count})'**
+  String map_customCount(String count);
+
+  /// No description provided for @map_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ward {ward} Boundary & Coordinate Tracing'**
+  String map_subtitle(String ward);
+
+  /// No description provided for @map_tapInspectOrTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap map to inspect coordinates or trace a custom zone'**
+  String get map_tapInspectOrTrace;
+
+  /// No description provided for @map_tapToPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap anywhere on the map to place points ({count} added)'**
+  String map_tapToPlace(String count);
+
+  /// No description provided for @map_tracingActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual Tracing Active'**
+  String get map_tracingActive;
+
+  /// No description provided for @map_wardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ward {ward}'**
+  String map_wardLabel(String ward);
+
+  /// No description provided for @notification_allCaughtUp.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up — no pending alerts'**
+  String get notification_allCaughtUp;
+
+  /// No description provided for @notification_unreadAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread alerts'**
+  String notification_unreadAlerts(String count);
+
+  /// No description provided for @query_headerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit feedback or track official responses'**
+  String get query_headerSubtitle;
+
+  /// No description provided for @query_headerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support & Queries'**
+  String get query_headerTitle;
+
+  /// No description provided for @reports_catAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get reports_catAll;
+
+  /// No description provided for @reports_catDemographics.
+  ///
+  /// In en, this message translates to:
+  /// **'Demographics'**
+  String get reports_catDemographics;
+
+  /// No description provided for @reports_catFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get reports_catFamily;
+
+  /// No description provided for @reports_catLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get reports_catLocation;
+
+  /// No description provided for @reports_catVoterLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter Lists'**
+  String get reports_catVoterLists;
+
+  /// No description provided for @reports_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports match your selected filter or search query.'**
+  String get reports_emptySubtitle;
+
+  /// No description provided for @reports_resetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get reports_resetFilters;
+
+  /// No description provided for @scanner_alignFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Align Voter ID / QR code inside the frame'**
+  String get scanner_alignFrame;
+
+  /// No description provided for @scanner_qrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'QR & ID Scanner'**
+  String get scanner_qrTitle;
+
+  /// No description provided for @search_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try refining your search query or booth filters.'**
+  String get search_emptySubtitle;
+
+  /// No description provided for @search_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live filter across 15+ voter attributes'**
+  String get search_subtitle;
+
+  /// No description provided for @search_unableToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load search directory: {error}'**
+  String search_unableToLoad(String error);
+
+  /// No description provided for @settings_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account, display & application preferences'**
+  String get settings_subtitle;
+
+  /// No description provided for @special_emptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No voters are marked as priority in this booth.'**
+  String get special_emptySubtitle;
+
+  /// No description provided for @special_loadingPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading priority voters...'**
+  String get special_loadingPriority;
+
+  /// No description provided for @special_priorityCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} priority voters'**
+  String special_priorityCount(String count);
+
+  /// No description provided for @special_unableToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load priority list'**
+  String get special_unableToLoad;
+
+  /// No description provided for @splash_officialPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Electoral Management Portal'**
+  String get splash_officialPortal;
+
+  /// No description provided for @splash_version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String splash_version(String version);
+
+  /// No description provided for @stats_ageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter count segmented by age brackets'**
+  String get stats_ageSubtitle;
+
+  /// No description provided for @stats_genderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage share across male & female voters'**
+  String get stats_genderSubtitle;
+
+  /// No description provided for @stats_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Real-time electoral demographics breakdown'**
+  String get stats_subtitle;
+
+  /// No description provided for @surveyForm_comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Targeted batch voter survey form is coming in the next update.'**
+  String get surveyForm_comingSoon;
+
+  /// No description provided for @surveyForm_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Targeted voter survey workflow'**
+  String get surveyForm_subtitle;
+
+  /// No description provided for @survey_dashboardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Field survey tracking & outreach logs'**
+  String get survey_dashboardSubtitle;
+
+  /// No description provided for @survey_formSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture voter outreach & feedback'**
+  String get survey_formSubtitle;
+
+  /// No description provided for @survey_latestSubmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest field submissions'**
+  String get survey_latestSubmissions;
+
+  /// No description provided for @survey_nameWiseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name-based field survey workflows are coming soon.'**
+  String get survey_nameWiseSubtitle;
+
+  /// No description provided for @survey_newVoterSurvey.
+  ///
+  /// In en, this message translates to:
+  /// **'New Voter Survey'**
+  String get survey_newVoterSurvey;
+
+  /// No description provided for @survey_pendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Review'**
+  String get survey_pendingReview;
+
+  /// No description provided for @survey_societyWiseSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Society-level survey workflows are coming soon.'**
+  String get survey_societyWiseSubtitle;
+
+  /// No description provided for @survey_startDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Record voter preferences, issues, and suggestions directly from the field.'**
+  String get survey_startDesc;
+
+  /// No description provided for @survey_startTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a Field Survey'**
+  String get survey_startTitle;
+
+  /// No description provided for @users_authorizedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} authorized'**
+  String users_authorizedCount(String count);
+
+  /// No description provided for @users_lastActiveOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active: {date}'**
+  String users_lastActiveOn(String date);
+
+  /// No description provided for @users_noMatchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No users match your search filter.'**
+  String get users_noMatchSubtitle;
+
+  /// No description provided for @users_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized field team & survey logs'**
+  String get users_subtitle;
+
+  /// No description provided for @users_surveyLogsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey Logs • {name}'**
+  String users_surveyLogsFor(String name);
+
+  /// No description provided for @voter_profileHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter Profile'**
+  String get voter_profileHeader;
+
+  /// No description provided for @voter_residentialAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Residential Address'**
+  String get voter_residentialAddress;
+
+  /// No description provided for @voter_serialNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial No.'**
+  String get voter_serialNo;
+
+  /// No description provided for @voter_valueCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} copied: {value}'**
+  String voter_valueCopied(String label, String value);
 }
 
 class _AppLocalizationsDelegate

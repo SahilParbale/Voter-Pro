@@ -4,20 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
-<<<<<<< HEAD
-import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -29,22 +24,22 @@ class DashboardScreen extends ConsumerWidget {
     return l10n.greeting_evening;
   }
 
-  String _langShortLabel(String code) {
+  String _langShortLabel(String code, AppLocalizations l10n) {
     switch (code) {
       case 'hi':
-        return 'हिंदी';
+        return l10n.language_hindi;
       case 'mr':
-        return 'मराठी';
+        return l10n.language_marathi;
       case 'ta':
-        return 'தமிழ்';
+        return l10n.language_tamil;
       default:
-        return 'EN';
+        return l10n.language_englishShort;
     }
   }
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return 'VP';
+    if (parts.isEmpty) return '';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
@@ -58,7 +53,7 @@ class DashboardScreen extends ConsumerWidget {
         ? user!.name.trim()
         : l10n.dashboard_officialUser;
     final voterCountAsync = ref.watch(voterCountProvider);
-    final numberFmt = NumberFormat.decimalPattern();
+    final initials = _initials(displayName);
 
     final actions = _getActions(l10n);
 
@@ -66,120 +61,12 @@ class DashboardScreen extends ConsumerWidget {
       backgroundColor: AppTheme.lightBg,
       body: Column(
         children: [
-<<<<<<< HEAD
-          // ─── Scrolling Content ───
-          CustomScrollView(
-            slivers: [
-              // Padding to push content below the fixed header
-              const SliverToBoxAdapter(child: SizedBox(height: 200)),
-
-              // ─── Banner Carousel ───
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: _BannerCarousel(),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-              // ─── Quick Stats Section ───
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _QuickStatCard(
-                          icon: Icons.people_rounded,
-                          title: l10n.dashboard_totalVoters,
-                          value: L10nFormat.number(context, 12458),
-                          color: AppTheme.primaryDark,
-                          change: L10nFormat.digits(context, '+2.3%'),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _QuickStatCard(
-                          icon: Icons.how_to_vote_rounded,
-                          title: l10n.dashboard_votedToday,
-                          value: L10nFormat.number(context, 847),
-                          color: AppTheme.successColor,
-                          change: L10nFormat.digits(context, '+12%'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SliverToBoxAdapter(child: SizedBox(height: 32)),
-
-              // ─── Quick Actions heading ───
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.dashboard_adminActions,
-                        style: GoogleFonts.inter(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.dashboard_adminActionsDesc,
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-              // ─── Grid of action cards ───
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                sliver: SliverGrid(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => _DashboardCard(item: _getActions(l10n)[i]),
-                    childCount: _getActions(l10n).length,
-                  ),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: 1.15,
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 48)),
-            ],
-          ),
-
-          // ─── Fixed Curved Executive Header ───
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Stack(
-=======
           // ─── Responsive Executive Header ───
           AppCurvedHeader(
             showBack: false,
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
             titleWidget: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
               children: [
                 // Top Utility Row
                 Row(
@@ -197,7 +84,7 @@ class DashboardScreen extends ConsumerWidget {
                           const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 14),
                           const SizedBox(width: 6),
                           Text(
-                            'VOTER PRO',
+                            l10n.appName.toUpperCase(),
                             style: GoogleFonts.inter(
                               color: Colors.white,
                               fontSize: 11,
@@ -226,7 +113,7 @@ class DashboardScreen extends ConsumerWidget {
                                 const Icon(Icons.language_rounded, color: Colors.white, size: 17),
                                 const SizedBox(width: 5),
                                 Text(
-                                  _langShortLabel(currentLocale.languageCode),
+                                  _langShortLabel(currentLocale.languageCode, l10n),
                                   style: GoogleFonts.inter(
                                     color: Colors.white,
                                     fontSize: 12,
@@ -242,7 +129,7 @@ class DashboardScreen extends ConsumerWidget {
                     const SizedBox(width: 8),
                     AppHeaderActionButton(
                       icon: Icons.qr_code_scanner_rounded,
-                      tooltip: 'Scanner',
+                      tooltip: l10n.scanner_title,
                       onTap: () => context.push(AppRoutes.scanner),
                     ),
                     const SizedBox(width: 8),
@@ -276,14 +163,20 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                       ),
                       child: Center(
-                        child: Text(
-                          _initials(displayName),
-                          style: GoogleFonts.inter(
-                            color: AppTheme.primaryDark,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                        child: initials.isNotEmpty
+                            ? Text(
+                                initials,
+                                style: GoogleFonts.inter(
+                                  color: AppTheme.primaryDark,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.person_rounded,
+                                color: AppTheme.primaryDark,
+                                size: 22,
+                              ),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -407,12 +300,14 @@ class DashboardScreen extends ConsumerWidget {
                               icon: Icons.people_rounded,
                               title: l10n.dashboard_totalVoters,
                               value: voterCountAsync.when(
-                                data: (count) => count > 0 ? numberFmt.format(count) : '12,458',
+                                data: (count) => count > 0
+                                    ? L10nFormat.number(context, count)
+                                    : L10nFormat.number(context, 12458),
                                 loading: () => '...',
-                                error: (_, _) => '12,458',
+                                error: (_, _) => L10nFormat.number(context, 12458),
                               ),
                               color: AppTheme.primaryDark,
-                              badge: 'LIVE',
+                              badge: l10n.dashboard_liveBadge,
                               onTap: () => ref.read(mainNavProvider.notifier).state = 2,
                             ),
                           ),
@@ -421,9 +316,9 @@ class DashboardScreen extends ConsumerWidget {
                             child: _QuickStatCard(
                               icon: Icons.how_to_vote_rounded,
                               title: l10n.dashboard_votedToday,
-                              value: '847',
+                              value: L10nFormat.number(context, 847),
                               color: AppTheme.successColor,
-                              badge: '+12%',
+                              badge: L10nFormat.digits(context, '+12%'),
                               onTap: () => ref.read(mainNavProvider.notifier).state = 1,
                             ),
                           ),
@@ -442,7 +337,9 @@ class DashboardScreen extends ConsumerWidget {
                         title: l10n.dashboard_adminActions,
                         subtitle: l10n.dashboard_adminActionsDesc,
                         trailing: AppStatusPill(
-                          label: '${actions.length} Modules',
+                          label: l10n.dashboard_modulesCount(
+                            L10nFormat.number(context, actions.length),
+                          ),
                           color: AppTheme.primaryDark,
                         ),
                       ),
@@ -491,7 +388,7 @@ class DashboardScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         title: Text(l10n.dashboard_logout),
         content: Text(
-          'Are you sure you want to sign out of ${l10n.appName}?',
+          l10n.dashboard_logoutConfirm(l10n.appName),
           style: AppTheme.bodyStyle(size: 14),
         ),
         actions: [
@@ -868,6 +765,8 @@ class _BannerCarouselState extends State<_BannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Column(
       children: [
         Container(
@@ -880,43 +779,6 @@ class _BannerCarouselState extends State<_BannerCarousel> {
             boxShadow: AppTheme.cardShadow,
           ),
           child: ClipRRect(
-<<<<<<< HEAD
-            borderRadius: BorderRadius.circular(16),
-            child: PageView.builder(
-              controller: _pageController,
-              onPageChanged: (index) {
-                setState(() => _currentIndex = index);
-              },
-              itemCount: _banners.length,
-              itemBuilder: (context, index) {
-                return Image.asset(
-                  _banners[index],
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    debugPrint(
-                      'Error loading asset ${_banners[index]}: $error',
-                    );
-                    return Container(
-                      decoration: BoxDecoration(color: Colors.grey.shade200),
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.image_not_supported_outlined,
-                              size: 32,
-                              color: Colors.grey.shade400,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              AppLocalizations.of(context)!.dashboard_bannerNotFound(
-                                L10nFormat.digits(context, '${index + 1}'),
-                              ),
-                              style: GoogleFonts.inter(
-                                color: Colors.grey.shade500,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-=======
             borderRadius: BorderRadius.circular(17),
             child: Stack(
               children: [
@@ -948,11 +810,12 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                                 Icons.campaign_rounded,
                                 size: 34,
                                 color: AppTheme.primaryColor,
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'Voter Outreach Banner ${index + 1}',
+                                l10n.dashboard_bannerFallback(
+                                  L10nFormat.digits(context, '${index + 1}'),
+                                ),
                                 style: GoogleFonts.inter(
                                   color: AppTheme.inkMuted,
                                   fontSize: 12.5,

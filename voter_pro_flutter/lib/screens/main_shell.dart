@@ -4,10 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-<<<<<<< HEAD
-=======
 import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 import 'package:voter_pro_flutter/screens/dashboard_screen.dart';
 import 'package:voter_pro_flutter/screens/reports_screen.dart';
 import 'package:voter_pro_flutter/screens/settings_screen.dart';
@@ -34,19 +31,6 @@ class _MainShellState extends ConsumerState<MainShell> {
     _KeepAlivePage(child: SettingsScreen()),
   ];
 
-<<<<<<< HEAD
-  @override
-  Widget build(BuildContext context) {
-    final currentIndex = ref.watch(mainNavProvider);
-    final l10n = AppLocalizations.of(context)!;
-
-    final navItems = [
-      _NavItem(icon: Icons.home_rounded, label: l10n.nav_home),
-      _NavItem(icon: Icons.bar_chart_rounded, label: l10n.reports_title),
-      _NavItem(icon: Icons.pie_chart_rounded, label: l10n.nav_stats),
-      _NavItem(icon: Icons.group_rounded, label: l10n.nav_users),
-      _NavItem(icon: Icons.settings_rounded, label: l10n.settings_title),
-=======
   PageController _ensureController() {
     return _pageController ??= PageController(initialPage: ref.read(mainNavProvider));
   }
@@ -98,29 +82,28 @@ class _MainShellState extends ConsumerState<MainShell> {
       _NavItem(
         icon: Icons.home_outlined,
         activeIcon: Icons.home_rounded,
-        label: l10n.dashboard_title,
+        label: l10n.nav_home,
       ),
       _NavItem(
         icon: Icons.insert_chart_outlined_rounded,
         activeIcon: Icons.insert_chart_rounded,
-        label: l10n.dashboard_reports,
+        label: l10n.reports_title,
       ),
       _NavItem(
         icon: Icons.pie_chart_outline_rounded,
         activeIcon: Icons.pie_chart_rounded,
-        label: l10n.dashboard_statistics,
+        label: l10n.nav_stats,
       ),
       _NavItem(
         icon: Icons.group_outlined,
         activeIcon: Icons.group_rounded,
-        label: l10n.dashboard_users,
+        label: l10n.nav_users,
       ),
       _NavItem(
         icon: Icons.settings_outlined,
         activeIcon: Icons.settings_rounded,
-        label: l10n.dashboard_settings,
+        label: l10n.settings_title,
       ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
     ];
 
     return Scaffold(
@@ -139,11 +122,6 @@ class _MainShellState extends ConsumerState<MainShell> {
         children: _pages,
       ),
       bottomNavigationBar: Container(
-<<<<<<< HEAD
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
-=======
         decoration: BoxDecoration(
           color: AppTheme.lightSurface,
           border: const Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
@@ -154,40 +132,12 @@ class _MainShellState extends ConsumerState<MainShell> {
               offset: const Offset(0, -4),
             ),
           ],
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
         ),
         child: SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
-<<<<<<< HEAD
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(navItems.length, (i) {
-                final item = navItems[i];
-                final isActive = currentIndex == i;
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => ref.read(mainNavProvider.notifier).state = i,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          item.icon,
-                          color: isActive ? AppTheme.primaryColor : Colors.black38,
-                          size: 26),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.label,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                            color: isActive ? AppTheme.primaryColor : Colors.black45)),
-                      ],
-=======
               children: List.generate(navItems.length, (i) {
                 final item = navItems[i];
                 final isActive = currentIndex == i;
@@ -233,7 +183,6 @@ class _MainShellState extends ConsumerState<MainShell> {
                           ),
                         ],
                       ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                     ),
                   ),
                 );
@@ -243,8 +192,6 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
       ),
     );
-<<<<<<< HEAD
-=======
   }
 }
 
@@ -265,7 +212,6 @@ class _KeepAlivePageState extends State<_KeepAlivePage>
   Widget build(BuildContext context) {
     super.build(context);
     return widget.child;
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
   }
 }
 

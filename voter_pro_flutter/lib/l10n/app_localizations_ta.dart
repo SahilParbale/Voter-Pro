@@ -1219,4 +1219,346 @@ class AppLocalizationsTa extends AppLocalizations {
   String special_voting(String status) {
     return 'வாக்களிப்பு: $status';
   }
+
+  @override
+  String get about_brandShort => 'கிருஷ்ணா கன்சல்டன்ட்';
+
+  @override
+  String get about_overview => 'மேலோட்டம்';
+
+  @override
+  String about_phoneCopied(String phone) {
+    return '$phone நகலெடுக்கப்பட்டது';
+  }
+
+  @override
+  String dashboard_bannerFallback(String number) {
+    return 'பதாகை $number';
+  }
+
+  @override
+  String get dashboard_liveBadge => 'நேரலை';
+
+  @override
+  String dashboard_logoutConfirm(String appName) {
+    return '$appName இலிருந்து வெளியேற விரும்புகிறீர்களா?';
+  }
+
+  @override
+  String dashboard_modulesCount(String count) {
+    return '$count பிரிவுகள்';
+  }
+
+  @override
+  String get duplicate_allUnique =>
+      'செயலில் உள்ள பட்டியலில் உள்ள அனைத்து வாக்காளர் பதிவுகளும் தனித்துவமானவை.';
+
+  @override
+  String duplicate_clustersIdentified(String count) {
+    return '$count சாத்தியமான இரட்டைப் பதிவு குழுக்கள் கண்டறியப்பட்டன';
+  }
+
+  @override
+  String duplicate_entriesCount(String count) {
+    return '$count பதிவுகள்';
+  }
+
+  @override
+  String get duplicate_scanning => 'வாக்காளர் பட்டியல் சரிபார்க்கப்படுகிறது...';
+
+  @override
+  String get duplicate_unableToFetch =>
+      'இரட்டைப் பதிவு பட்டியலைப் பெற முடியவில்லை';
+
+  @override
+  String get familyMemberSlip_subtitle =>
+      'குடும்ப வாரியாக டிஜிட்டல் வாக்குச் சீட்டுகளைப் பகிரவும்';
+
+  @override
+  String get familyMemberSlip_emptyTitle => 'குடும்பங்கள் எதுவும் இல்லை';
+
+  @override
+  String get familyMemberSlip_emptySubtitle =>
+      'பட்டியலில் குடும்பக் குழுக்கள் எதுவும் இல்லை.';
+
+  @override
+  String get familySlip_subtitle =>
+      'வாட்ஸ்அப் வழியாக குடும்பச் சீட்டுகளை நேரடியாக அனுப்பவும்';
+
+  @override
+  String get familySlip_emptyTitle => 'குடும்பங்கள் எதுவும் கிடைக்கவில்லை';
+
+  @override
+  String get familySlip_emptySubtitle =>
+      'இந்தப் பட்டியலில் குடும்பக் குழுக்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get familyVoting_subtitle =>
+      'குழு வாரியான குடும்ப வாக்காளர் பட்டியல்கள்';
+
+  @override
+  String get familyVoting_emptySubtitle =>
+      'இந்தப் பட்டியலில் குடும்ப வாக்காளர் குழுக்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get familyWise_subtitle =>
+      'குடும்பப் பெயர் வாரியாகப் பிரிக்கப்பட்ட குடும்பங்களைப் பார்க்கவும்';
+
+  @override
+  String get familyWise_emptyTitle =>
+      'குடும்பக் குழுக்கள் எதுவும் கிடைக்கவில்லை';
+
+  @override
+  String get familyWise_emptySubtitle =>
+      'தற்போதைய வடிகட்டிகளுடன் எந்தக் குடும்பக் குழுவும் பொருந்தவில்லை.';
+
+  @override
+  String group_allBoothNumbers(String count) {
+    return 'அனைத்து சாவடி எண்களும் ($count)';
+  }
+
+  @override
+  String group_partBoothNumber(String ac) {
+    return 'பகுதி / சாவடி எண் $ac';
+  }
+
+  @override
+  String group_categoriesCount(String count) {
+    return '$count வகைகள்';
+  }
+
+  @override
+  String get group_loadingCategories => 'வாக்காளர் வகைகள் ஏற்றப்படுகின்றன...';
+
+  @override
+  String get group_noMatchingCategories => 'பொருந்தும் வகைகள் எதுவுமில்லை';
+
+  @override
+  String get group_noMatchingSubtitle =>
+      'உங்கள் தற்போதைய தேடல் அல்லது சாவடி வடிகட்டியுடன் எந்தக் குழுவும் பொருந்தவில்லை.';
+
+  @override
+  String get group_tapCategoryHint =>
+      'வடிகட்டப்பட்ட வாக்காளர்களைப் பார்க்க எந்த வகையையும் தட்டவும்';
+
+  @override
+  String get group_unableToLoadCategories => 'வகைகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String group_votersCount(String count) {
+    return '$count வாக்காளர்கள்';
+  }
+
+  @override
+  String get language_englishShort => 'ஆங்';
+
+  @override
+  String login_encryptedSession(String appName, String version) {
+    return '$appName பதிப்பு $version • பாதுகாக்கப்பட்ட அமர்வு';
+  }
+
+  @override
+  String get map_boundaryTools => 'வார்டு எல்லைக் கருவிகள்';
+
+  @override
+  String map_centerTooltip(String ward) {
+    return 'வார்டு $ward-இல் மையப்படுத்தவும்';
+  }
+
+  @override
+  String map_customCount(String count) {
+    return 'தனிப்பயன் ($count)';
+  }
+
+  @override
+  String map_subtitle(String ward) {
+    return 'வார்டு $ward எல்லை மற்றும் ஆயத்தொலைவு வரைபடம்';
+  }
+
+  @override
+  String get map_tapInspectOrTrace =>
+      'ஆயத்தொலைவுகளைக் காண அல்லது தனிப்பயன் பகுதியை வரைய வரைபடத்தைத் தட்டவும்';
+
+  @override
+  String map_tapToPlace(String count) {
+    return 'புள்ளிகளைச் சேர்க்க வரைபடத்தில் எங்கும் தட்டவும் ($count சேர்க்கப்பட்டது)';
+  }
+
+  @override
+  String get map_tracingActive => 'கைமுறை வரைதல் செயலில்';
+
+  @override
+  String map_wardLabel(String ward) {
+    return 'வார்டு $ward';
+  }
+
+  @override
+  String get notification_allCaughtUp =>
+      'அனைத்தும் பார்க்கப்பட்டன — நிலுவை அறிவிப்புகள் இல்லை';
+
+  @override
+  String notification_unreadAlerts(String count) {
+    return '$count படிக்காத அறிவிப்புகள்';
+  }
+
+  @override
+  String get query_headerSubtitle =>
+      'கருத்துகளை அனுப்பவும் அல்லது அதிகாரப்பூர்வ பதில்களைப் பார்க்கவும்';
+
+  @override
+  String get query_headerTitle => 'ஆதரவு மற்றும் கேள்விகள்';
+
+  @override
+  String get reports_catAll => 'அனைத்தும்';
+
+  @override
+  String get reports_catDemographics => 'மக்கள்தொகை விவரம்';
+
+  @override
+  String get reports_catFamily => 'குடும்பம்';
+
+  @override
+  String get reports_catLocation => 'இடம்';
+
+  @override
+  String get reports_catVoterLists => 'வாக்காளர் பட்டியல்கள்';
+
+  @override
+  String get reports_emptySubtitle =>
+      'உங்கள் வடிகட்டி அல்லது தேடலுடன் எந்த அறிக்கையும் பொருந்தவில்லை.';
+
+  @override
+  String get reports_resetFilters => 'வடிகட்டிகளை மீட்டமை';
+
+  @override
+  String get scanner_alignFrame =>
+      'சட்டத்திற்குள் வாக்காளர் அட்டை / கியூஆர் குறியீட்டை வைக்கவும்';
+
+  @override
+  String get scanner_qrTitle => 'கியூஆர் & அடையாள அட்டை ஸ்கேனர்';
+
+  @override
+  String get search_emptySubtitle =>
+      'உங்கள் தேடல் அல்லது சாவடி வடிகட்டிகளை மாற்றி முயற்சிக்கவும்.';
+
+  @override
+  String get search_subtitle => '௧௫+ வாக்காளர் விவரங்களில் உடனடி வடிகட்டல்';
+
+  @override
+  String search_unableToLoad(String error) {
+    return 'தேடல் பட்டியலை ஏற்ற முடியவில்லை: $error';
+  }
+
+  @override
+  String get settings_subtitle => 'கணக்கு, காட்சி மற்றும் செயலி விருப்பங்கள்';
+
+  @override
+  String get special_emptySubtitle =>
+      'இந்தச் சாவடியில் முன்னுரிமை வாக்காளர்கள் யாரும் குறிக்கப்படவில்லை.';
+
+  @override
+  String get special_loadingPriority =>
+      'முன்னுரிமை வாக்காளர்கள் ஏற்றப்படுகிறார்கள்...';
+
+  @override
+  String special_priorityCount(String count) {
+    return '$count முன்னுரிமை வாக்காளர்கள்';
+  }
+
+  @override
+  String get special_unableToLoad => 'முன்னுரிமைப் பட்டியலை ஏற்ற முடியவில்லை';
+
+  @override
+  String get splash_officialPortal => 'அதிகாரப்பூர்வ தேர்தல் மேலாண்மை தளம்';
+
+  @override
+  String splash_version(String version) {
+    return 'பதிப்பு $version';
+  }
+
+  @override
+  String get stats_ageSubtitle => 'வயது வாரியான வாக்காளர் எண்ணிக்கை';
+
+  @override
+  String get stats_genderSubtitle =>
+      'ஆண் மற்றும் பெண் வாக்காளர்களின் சதவீதப் பங்கு';
+
+  @override
+  String get stats_subtitle => 'நேரடி வாக்காளர் மக்கள்தொகை பகுப்பாய்வு';
+
+  @override
+  String get surveyForm_comingSoon =>
+      'இலக்கு வாக்காளர் கணக்கெடுப்பு படிவம் அடுத்த புதுப்பிப்பில் வரும்.';
+
+  @override
+  String get surveyForm_subtitle => 'இலக்கு வாக்காளர் கணக்கெடுப்பு செயல்முறை';
+
+  @override
+  String get survey_dashboardSubtitle =>
+      'களக் கணக்கெடுப்பு கண்காணிப்பு மற்றும் தொடர்பு பதிவுகள்';
+
+  @override
+  String get survey_formSubtitle =>
+      'வாக்காளர் தொடர்பு மற்றும் கருத்துகளைப் பதிவு செய்யவும்';
+
+  @override
+  String get survey_latestSubmissions => 'சமீபத்திய களப் பதிவுகள்';
+
+  @override
+  String get survey_nameWiseSubtitle =>
+      'பெயர் அடிப்படையிலான களக் கணக்கெடுப்பு விரைவில் வருகிறது.';
+
+  @override
+  String get survey_newVoterSurvey => 'புதிய வாக்காளர் கணக்கெடுப்பு';
+
+  @override
+  String get survey_pendingReview => 'மதிப்பாய்வு நிலுவையில்';
+
+  @override
+  String get survey_societyWiseSubtitle =>
+      'குடியிருப்பு சங்க அளவிலான கணக்கெடுப்பு விரைவில் வருகிறது.';
+
+  @override
+  String get survey_startDesc =>
+      'களத்திலிருந்து நேரடியாக வாக்காளர்களின் விருப்பங்கள், பிரச்சினைகள் மற்றும் பரிந்துரைகளைப் பதிவு செய்யவும்.';
+
+  @override
+  String get survey_startTitle => 'களக் கணக்கெடுப்பைத் தொடங்கவும்';
+
+  @override
+  String users_authorizedCount(String count) {
+    return '$count அங்கீகரிக்கப்பட்டவர்கள்';
+  }
+
+  @override
+  String users_lastActiveOn(String date) {
+    return 'கடைசி செயல்பாடு: $date';
+  }
+
+  @override
+  String get users_noMatchSubtitle =>
+      'உங்கள் தேடலுடன் எந்தப் பயனரும் பொருந்தவில்லை.';
+
+  @override
+  String get users_subtitle =>
+      'அங்கீகரிக்கப்பட்ட களக் குழு மற்றும் கணக்கெடுப்பு பதிவுகள்';
+
+  @override
+  String users_surveyLogsFor(String name) {
+    return 'கணக்கெடுப்பு பதிவுகள் • $name';
+  }
+
+  @override
+  String get voter_profileHeader => 'வாக்காளர் விவரம்';
+
+  @override
+  String get voter_residentialAddress => 'குடியிருப்பு முகவரி';
+
+  @override
+  String get voter_serialNo => 'வரிசை எண்';
+
+  @override
+  String voter_valueCopied(String label, String value) {
+    return '$label நகலெடுக்கப்பட்டது: $value';
+  }
 }

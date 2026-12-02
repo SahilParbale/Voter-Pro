@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -235,18 +236,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
     super.dispose();
   }
 
-  String _categoryLabel(_ReportCategory cat) {
+  String _categoryLabel(AppLocalizations l10n, _ReportCategory cat) {
     switch (cat) {
       case _ReportCategory.all:
-        return 'All';
+        return l10n.reports_catAll;
       case _ReportCategory.voterLists:
-        return 'Voter Lists';
+        return l10n.reports_catVoterLists;
       case _ReportCategory.location:
-        return 'Location';
+        return l10n.reports_catLocation;
       case _ReportCategory.demographics:
-        return 'Demographics';
+        return l10n.reports_catDemographics;
       case _ReportCategory.family:
-        return 'Family';
+        return l10n.reports_catFamily;
     }
   }
 
@@ -265,134 +266,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       backgroundColor: AppTheme.lightBg,
       body: Column(
         children: [
-<<<<<<< HEAD
-          // Background Curve Header
-          Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 180,
-          child: Container(
-            decoration: const BoxDecoration(
-              color: AppTheme.primaryDark,
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(32),
-                bottomRight: Radius.circular(32),
-              ),
-            ),
-          ),
-        ),
-          
-          SafeArea(
-            child: Column(
-              children: [
-                // Header Content
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (Navigator.canPop(context))
-                            IconButton(
-                              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                              onPressed: () => context.pop(),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.reports_title,
-                        style: GoogleFonts.inter(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.reports_subtitle,
-                        style: GoogleFonts.inter(color: Colors.white.withOpacity(0.9), fontSize: 13, fontWeight: FontWeight.w500),
-                      ),
-                      const SizedBox(height: 24),
-                      
-                      // Search Bar
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 16,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: TextField(
-                          controller: _searchCtrl,
-                          onChanged: (val) => setState(() => _searchQuery = val),
-                          style: GoogleFonts.inter(color: Colors.black87, fontWeight: FontWeight.w500),
-                          decoration: InputDecoration(
-                            hintText: l10n.reports_searchPlaceholder,
-                            hintStyle: GoogleFonts.inter(color: Colors.black38),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, color: Colors.black38),
-                                    onPressed: () {
-                                      _searchCtrl.clear();
-                                      setState(() => _searchQuery = '');
-                                    })
-                                : null,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                
-                // Grid
-                Expanded(
-                  child: filteredOptions.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.insert_chart_outlined, size: 64, color: Colors.black12),
-                              const SizedBox(height: 16),
-                              Text(
-                                l10n.reports_noReportsFound,
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black38,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : GridView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                          itemCount: filteredOptions.length,
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
-                            childAspectRatio: 1.15,
-                          ),
-                          itemBuilder: (context, index) {
-                            final option = filteredOptions[index];
-                            return _ReportCard(option: option);
-                          },
-                        ),
-                ),
-              ],
-=======
           AppCurvedHeader(
             title: l10n.reports_title,
-            subtitle: 'Structured voter segmentation & analytical reports',
+            subtitle: l10n.reports_subtitle,
             actions: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -401,7 +277,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${filteredOptions.length}',
+                  L10nFormat.number(context, filteredOptions.length),
                   style: GoogleFonts.inter(
                     color: Colors.white,
                     fontSize: 12,
@@ -413,11 +289,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ],
             bottom: AppSearchBar(
               controller: _searchCtrl,
-              hintText: l10n.search_placeholder,
+              hintText: l10n.reports_searchPlaceholder,
               hasText: _searchQuery.isNotEmpty,
               onChanged: (val) => setState(() => _searchQuery = val),
               onClear: () => setState(() => _searchQuery = ''),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
             ),
           ),
 
@@ -438,7 +313,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 final cat = _ReportCategory.values[index];
                 final isSelected = _selectedCategory == cat;
                 return ChoiceChip(
-                  label: Text(_categoryLabel(cat)),
+                  label: Text(_categoryLabel(l10n, cat)),
                   selected: isSelected,
                   showCheckmark: false,
                   onSelected: (_) {
@@ -468,9 +343,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: filteredOptions.isEmpty
                 ? AppEmptyState(
                     icon: Icons.insert_chart_outlined_rounded,
-                    title: 'No matching reports',
-                    subtitle: 'Try adjusting your search keyword or category filter.',
-                    actionLabel: 'Reset Filters',
+                    title: l10n.reports_noReportsFound,
+                    subtitle: l10n.reports_emptySubtitle,
+                    actionLabel: l10n.reports_resetFilters,
                     onAction: () {
                       _searchCtrl.clear();
                       setState(() {
@@ -495,7 +370,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     ),
                     itemBuilder: (context, index) => _ReportCard(
                       option: filteredOptions[index],
-                      categoryLabel: _categoryLabel(filteredOptions[index].category),
+                      categoryLabel: _categoryLabel(l10n, filteredOptions[index].category),
                     ),
                   ),
           ),

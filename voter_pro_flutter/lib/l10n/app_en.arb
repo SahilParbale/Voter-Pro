@@ -24,7 +24,9 @@
   "login_copyright": "© {year} Voter Pro Intelligence Systems",
   "@login_copyright": {
     "placeholders": {
-      "year": { "type": "String" }
+      "year": {
+        "type": "String"
+      }
     }
   },
   "nav_home": "Home",
@@ -44,7 +46,9 @@
   "dashboard_bannerNotFound": "Banner {number} not found",
   "@dashboard_bannerNotFound": {
     "placeholders": {
-      "number": { "type": "String" }
+      "number": {
+        "type": "String"
+      }
     }
   },
   "search_title": "Search Voters",
@@ -54,7 +58,9 @@
   "search_showingRecords": "SHOWING {count} RECORDS",
   "@search_showingRecords": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "reports_title": "Reports",
@@ -95,7 +101,9 @@
   "common_errorWithDetails": "Error: {error}",
   "@common_errorWithDetails": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "common_loading": "Loading...",
@@ -115,13 +123,17 @@
   "voter_ageYears": "{age} YRS",
   "@voter_ageYears": {
     "placeholders": {
-      "age": { "type": "String" }
+      "age": {
+        "type": "String"
+      }
     }
   },
   "voter_partChip": "PART {partNo}",
   "@voter_partChip": {
     "placeholders": {
-      "partNo": { "type": "String" }
+      "partNo": {
+        "type": "String"
+      }
     }
   },
   "voter_personalInfo": "Personal Information",
@@ -267,28 +279,36 @@
   "notification_item1Msg": "A new voter has been registered in Ward {ward}.",
   "@notification_item1Msg": {
     "placeholders": {
-      "ward": { "type": "String" }
+      "ward": {
+        "type": "String"
+      }
     }
   },
   "notification_item2Title": "Survey Completed",
   "notification_item2Msg": "The booth-level survey for Booth {booth} is now complete.",
   "@notification_item2Msg": {
     "placeholders": {
-      "booth": { "type": "String" }
+      "booth": {
+        "type": "String"
+      }
     }
   },
   "notification_item3Title": "System Update",
   "notification_item3Msg": "Application version {version} is now available for download.",
   "@notification_item3Msg": {
     "placeholders": {
-      "version": { "type": "String" }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "notification_item4Title": "Meeting Reminder",
   "notification_item4Msg": "Party worker meeting scheduled for tomorrow at {time}.",
   "@notification_item4Msg": {
     "placeholders": {
-      "time": { "type": "String" }
+      "time": {
+        "type": "String"
+      }
     }
   },
   "notification_time10Am": "10 AM",
@@ -296,14 +316,20 @@
   "about_experienceBadge": "{years}+ Years Experience",
   "@about_experienceBadge": {
     "placeholders": {
-      "years": { "type": "String" }
+      "years": {
+        "type": "String"
+      }
     }
   },
   "about_description": "For the past {years} years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over {candidates} candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.",
   "@about_description": {
     "placeholders": {
-      "years": { "type": "String" },
-      "candidates": { "type": "String" }
+      "years": {
+        "type": "String"
+      },
+      "candidates": {
+        "type": "String"
+      }
     }
   },
   "about_softwareTitle": "Our Software Solutions",
@@ -319,14 +345,18 @@
   "about_copyright": "© {year} Krishna Consultant. All rights reserved.",
   "@about_copyright": {
     "placeholders": {
-      "year": { "type": "String" }
+      "year": {
+        "type": "String"
+      }
     }
   },
   "query_userNotSynced": "User not synced to database yet.",
   "query_errorFetching": "Error fetching queries: {error}",
   "@query_errorFetching": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "query_fillRequired": "Please fill all required fields",
@@ -334,7 +364,9 @@
   "query_errorSubmitting": "Error submitting query: {error}",
   "@query_errorSubmitting": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "query_submitTab": "Submit Query",
@@ -399,19 +431,25 @@
   "survey_hoursAgo": "{count} hours ago",
   "@survey_hoursAgo": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "survey_dayAgo": "{count} day ago",
   "@survey_dayAgo": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "survey_daysAgo": "{count} days ago",
   "@survey_daysAgo": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "survey_completedVolunteer": "Completed by Volunteer",
@@ -422,7 +460,9 @@
   "scanner_galleryNote": "Selected image from: {path}\n\nNote: Image processing for OCR/QR is not implemented for gallery yet.",
   "@scanner_galleryNote": {
     "placeholders": {
-      "path": { "type": "String" }
+      "path": {
+        "type": "String"
+      }
     }
   },
   "scanner_scannedData": "Scanned Data",
@@ -434,15 +474,21 @@
   "map_selectedCoords": "Selected: {lat}, {lng}",
   "@map_selectedCoords": {
     "placeholders": {
-      "lat": { "type": "String" },
-      "lng": { "type": "String" }
+      "lat": {
+        "type": "String"
+      },
+      "lng": {
+        "type": "String"
+      }
     }
   },
   "map_directions": "Directions",
   "map_wardTitle": "Ward {ward} Map",
   "@map_wardTitle": {
     "placeholders": {
-      "ward": { "type": "String" }
+      "ward": {
+        "type": "String"
+      }
     }
   },
   "map_tapHint": "Tap map to view coordinates/location details.",
@@ -451,7 +497,9 @@
   "map_pointsPrompt": "Click map to add points.\nPoints: {count}",
   "@map_pointsPrompt": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "map_stopTracing": "Stop Tracing",
@@ -460,26 +508,34 @@
   "group_errorLoadingVoters": "Error loading voters: {error}",
   "@group_errorLoadingVoters": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "group_allAcNumbers": "All AC Numbers",
   "group_acNumber": "AC Number {ac}",
   "@group_acNumber": {
     "placeholders": {
-      "ac": { "type": "String" }
+      "ac": {
+        "type": "String"
+      }
     }
   },
   "group_totalCategories": "TOTAL CATEGORIES: {count}",
   "@group_totalCategories": {
     "placeholders": {
-      "count": { "type": "String" }
+      "count": {
+        "type": "String"
+      }
     }
   },
   "group_rpcError": "Error: {error}\nMake sure the RPC exists in Supabase.",
   "@group_rpcError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "group_searchAddress": "Search Address...",
@@ -495,21 +551,29 @@
   "duplicate_relation": "Relation: {relation}",
   "@duplicate_relation": {
     "placeholders": {
-      "relation": { "type": "String" }
+      "relation": {
+        "type": "String"
+      }
     }
   },
   "duplicate_serialPart": "Serial: {serial} | Part: {partNo}",
   "@duplicate_serialPart": {
     "placeholders": {
-      "serial": { "type": "String" },
-      "partNo": { "type": "String" }
+      "serial": {
+        "type": "String"
+      },
+      "partNo": {
+        "type": "String"
+      }
     }
   },
   "special_removedSuccess": "Removed successfully",
   "special_errorRemoving": "Error removing: {error}",
   "@special_errorRemoving": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
   },
   "special_noFound": "No special voters found",
@@ -519,31 +583,303 @@
   "special_serial": "Serial: {serial}",
   "@special_serial": {
     "placeholders": {
-      "serial": { "type": "String" }
+      "serial": {
+        "type": "String"
+      }
     }
   },
   "special_part": "Part: {partNo}",
   "@special_part": {
     "placeholders": {
-      "partNo": { "type": "String" }
+      "partNo": {
+        "type": "String"
+      }
     }
   },
   "special_age": "Age: {age}",
   "@special_age": {
     "placeholders": {
-      "age": { "type": "String" }
+      "age": {
+        "type": "String"
+      }
     }
   },
   "special_gender": "Gender: {gender}",
   "@special_gender": {
     "placeholders": {
-      "gender": { "type": "String" }
+      "gender": {
+        "type": "String"
+      }
     }
   },
   "special_voting": "Voting: {status}",
   "@special_voting": {
     "placeholders": {
-      "status": { "type": "String" }
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "about_brandShort": "Krishna Consultant",
+  "about_overview": "Overview",
+  "about_phoneCopied": "Copied {phone}",
+  "@about_phoneCopied": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_bannerFallback": "Banner {number}",
+  "@dashboard_bannerFallback": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_liveBadge": "LIVE",
+  "dashboard_logoutConfirm": "Are you sure you want to log out of {appName}?",
+  "@dashboard_logoutConfirm": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_modulesCount": "{count} modules",
+  "@dashboard_modulesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicate_allUnique": "All voter records in the active directory appear unique.",
+  "duplicate_clustersIdentified": "{count} potential duplicate clusters identified",
+  "@duplicate_clustersIdentified": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicate_entriesCount": "{count} entries",
+  "@duplicate_entriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicate_scanning": "Scanning voter directory...",
+  "duplicate_unableToFetch": "Unable to fetch duplicate list",
+  "familyMemberSlip_subtitle": "Share digital voting slips by family",
+  "familyMemberSlip_emptyTitle": "No Families Available",
+  "familyMemberSlip_emptySubtitle": "No family clusters are loaded in the directory.",
+  "familySlip_subtitle": "Send family slips directly via WhatsApp",
+  "familySlip_emptyTitle": "No Families Found",
+  "familySlip_emptySubtitle": "No family clusters were found in this directory.",
+  "familyVoting_subtitle": "Group-wise family voting rolls",
+  "familyVoting_emptySubtitle": "No family voting groups found in this directory.",
+  "familyWise_subtitle": "Browse families grouped by surname",
+  "familyWise_emptyTitle": "No Family Groups Found",
+  "familyWise_emptySubtitle": "No family groups match the current filters.",
+  "group_allBoothNumbers": "All Booth Numbers ({count})",
+  "@group_allBoothNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "group_partBoothNumber": "Part / Booth No. {ac}",
+  "@group_partBoothNumber": {
+    "placeholders": {
+      "ac": {
+        "type": "String"
+      }
+    }
+  },
+  "group_categoriesCount": "{count} categories",
+  "@group_categoriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "group_loadingCategories": "Loading voter categories...",
+  "group_noMatchingCategories": "No Matching Categories",
+  "group_noMatchingSubtitle": "No groups match your current search or booth filter.",
+  "group_tapCategoryHint": "Tap any category to view filtered voters",
+  "group_unableToLoadCategories": "Unable to load categories",
+  "group_votersCount": "{count} voters",
+  "@group_votersCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "language_englishShort": "EN",
+  "login_encryptedSession": "{appName} v{version} • Encrypted Session",
+  "@login_encryptedSession": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "map_boundaryTools": "Ward Boundary Tools",
+  "map_centerTooltip": "Center on Ward {ward}",
+  "@map_centerTooltip": {
+    "placeholders": {
+      "ward": {
+        "type": "String"
+      }
+    }
+  },
+  "map_customCount": "Custom ({count})",
+  "@map_customCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "map_subtitle": "Ward {ward} Boundary & Coordinate Tracing",
+  "@map_subtitle": {
+    "placeholders": {
+      "ward": {
+        "type": "String"
+      }
+    }
+  },
+  "map_tapInspectOrTrace": "Tap map to inspect coordinates or trace a custom zone",
+  "map_tapToPlace": "Tap anywhere on the map to place points ({count} added)",
+  "@map_tapToPlace": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "map_tracingActive": "Manual Tracing Active",
+  "map_wardLabel": "Ward {ward}",
+  "@map_wardLabel": {
+    "placeholders": {
+      "ward": {
+        "type": "String"
+      }
+    }
+  },
+  "notification_allCaughtUp": "All caught up — no pending alerts",
+  "notification_unreadAlerts": "{count} unread alerts",
+  "@notification_unreadAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "query_headerSubtitle": "Submit feedback or track official responses",
+  "query_headerTitle": "Support & Queries",
+  "reports_catAll": "All",
+  "reports_catDemographics": "Demographics",
+  "reports_catFamily": "Family",
+  "reports_catLocation": "Location",
+  "reports_catVoterLists": "Voter Lists",
+  "reports_emptySubtitle": "No reports match your selected filter or search query.",
+  "reports_resetFilters": "Reset Filters",
+  "scanner_alignFrame": "Align Voter ID / QR code inside the frame",
+  "scanner_qrTitle": "QR & ID Scanner",
+  "search_emptySubtitle": "Try refining your search query or booth filters.",
+  "search_subtitle": "Live filter across 15+ voter attributes",
+  "search_unableToLoad": "Unable to load search directory: {error}",
+  "@search_unableToLoad": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settings_subtitle": "Account, display & application preferences",
+  "special_emptySubtitle": "No voters are marked as priority in this booth.",
+  "special_loadingPriority": "Loading priority voters...",
+  "special_priorityCount": "{count} priority voters",
+  "@special_priorityCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "special_unableToLoad": "Unable to load priority list",
+  "splash_officialPortal": "Official Electoral Management Portal",
+  "splash_version": "Version {version}",
+  "@splash_version": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "stats_ageSubtitle": "Voter count segmented by age brackets",
+  "stats_genderSubtitle": "Percentage share across male & female voters",
+  "stats_subtitle": "Real-time electoral demographics breakdown",
+  "surveyForm_comingSoon": "Targeted batch voter survey form is coming in the next update.",
+  "surveyForm_subtitle": "Targeted voter survey workflow",
+  "survey_dashboardSubtitle": "Field survey tracking & outreach logs",
+  "survey_formSubtitle": "Capture voter outreach & feedback",
+  "survey_latestSubmissions": "Latest field submissions",
+  "survey_nameWiseSubtitle": "Name-based field survey workflows are coming soon.",
+  "survey_newVoterSurvey": "New Voter Survey",
+  "survey_pendingReview": "Pending Review",
+  "survey_societyWiseSubtitle": "Society-level survey workflows are coming soon.",
+  "survey_startDesc": "Record voter preferences, issues, and suggestions directly from the field.",
+  "survey_startTitle": "Start a Field Survey",
+  "users_authorizedCount": "{count} authorized",
+  "@users_authorizedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "users_lastActiveOn": "Last active: {date}",
+  "@users_lastActiveOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "users_noMatchSubtitle": "No users match your search filter.",
+  "users_subtitle": "Authorized field team & survey logs",
+  "users_surveyLogsFor": "Survey Logs • {name}",
+  "@users_surveyLogsFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "voter_profileHeader": "Voter Profile",
+  "voter_residentialAddress": "Residential Address",
+  "voter_serialNo": "Serial No.",
+  "voter_valueCopied": "{label} copied: {value}",
+  "@voter_valueCopied": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
     }
   }
 }

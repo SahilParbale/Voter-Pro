@@ -1213,4 +1213,339 @@ class AppLocalizationsHi extends AppLocalizations {
   String special_voting(String status) {
     return 'मतदान: $status';
   }
+
+  @override
+  String get about_brandShort => 'कृष्णा कंसल्टंट';
+
+  @override
+  String get about_overview => 'संक्षिप्त परिचय';
+
+  @override
+  String about_phoneCopied(String phone) {
+    return '$phone कॉपी किया गया';
+  }
+
+  @override
+  String dashboard_bannerFallback(String number) {
+    return 'बैनर $number';
+  }
+
+  @override
+  String get dashboard_liveBadge => 'लाइव';
+
+  @override
+  String dashboard_logoutConfirm(String appName) {
+    return 'क्या आप वाकई $appName से लॉग आउट करना चाहते हैं?';
+  }
+
+  @override
+  String dashboard_modulesCount(String count) {
+    return '$count मॉड्यूल';
+  }
+
+  @override
+  String get duplicate_allUnique =>
+      'सक्रिय निर्देशिका में सभी मतदाता रिकॉर्ड अद्वितीय हैं।';
+
+  @override
+  String duplicate_clustersIdentified(String count) {
+    return '$count संभावित दोहरे समूह पहचाने गए';
+  }
+
+  @override
+  String duplicate_entriesCount(String count) {
+    return '$count प्रविष्टियाँ';
+  }
+
+  @override
+  String get duplicate_scanning => 'मतदाता निर्देशिका स्कैन हो रही है...';
+
+  @override
+  String get duplicate_unableToFetch => 'दोहरी सूची लोड करने में असमर्थ';
+
+  @override
+  String get familyMemberSlip_subtitle =>
+      'परिवार के अनुसार डिजिटल मतदान पर्ची साझा करें';
+
+  @override
+  String get familyMemberSlip_emptyTitle => 'कोई परिवार उपलब्ध नहीं';
+
+  @override
+  String get familyMemberSlip_emptySubtitle =>
+      'निर्देशिका में कोई परिवार समूह लोड नहीं है।';
+
+  @override
+  String get familySlip_subtitle =>
+      'व्हाट्सएप के माध्यम से सीधे परिवार की पर्ची भेजें';
+
+  @override
+  String get familySlip_emptyTitle => 'कोई परिवार नहीं मिला';
+
+  @override
+  String get familySlip_emptySubtitle =>
+      'इस निर्देशिका में कोई परिवार समूह नहीं मिला।';
+
+  @override
+  String get familyVoting_subtitle => 'समूह-वार पारिवारिक मतदान सूची';
+
+  @override
+  String get familyVoting_emptySubtitle =>
+      'इस निर्देशिका में कोई पारिवारिक मतदान समूह नहीं मिला।';
+
+  @override
+  String get familyWise_subtitle => 'उपनाम के अनुसार समूहीकृत परिवार देखें';
+
+  @override
+  String get familyWise_emptyTitle => 'कोई परिवार समूह नहीं मिला';
+
+  @override
+  String get familyWise_emptySubtitle =>
+      'वर्तमान फ़िल्टर से कोई परिवार समूह मेल नहीं खाता।';
+
+  @override
+  String group_allBoothNumbers(String count) {
+    return 'सभी बूथ नंबर ($count)';
+  }
+
+  @override
+  String group_partBoothNumber(String ac) {
+    return 'भाग / बूथ क्र. $ac';
+  }
+
+  @override
+  String group_categoriesCount(String count) {
+    return '$count श्रेणियाँ';
+  }
+
+  @override
+  String get group_loadingCategories => 'मतदाता श्रेणियाँ लोड हो रही हैं...';
+
+  @override
+  String get group_noMatchingCategories => 'कोई मेल खाती श्रेणी नहीं';
+
+  @override
+  String get group_noMatchingSubtitle =>
+      'आपकी वर्तमान खोज या बूथ फ़िल्टर से कोई समूह मेल नहीं खाता।';
+
+  @override
+  String get group_tapCategoryHint =>
+      'फ़िल्टर किए गए मतदाताओं को देखने के लिए किसी श्रेणी पर टैप करें';
+
+  @override
+  String get group_unableToLoadCategories => 'श्रेणियाँ लोड करने में असमर्थ';
+
+  @override
+  String group_votersCount(String count) {
+    return '$count मतदाता';
+  }
+
+  @override
+  String get language_englishShort => 'अं';
+
+  @override
+  String login_encryptedSession(String appName, String version) {
+    return '$appName सं.$version • एन्क्रिप्टेड सत्र';
+  }
+
+  @override
+  String get map_boundaryTools => 'वार्ड सीमा उपकरण';
+
+  @override
+  String map_centerTooltip(String ward) {
+    return 'वार्ड $ward पर केंद्रित करें';
+  }
+
+  @override
+  String map_customCount(String count) {
+    return 'कस्टम ($count)';
+  }
+
+  @override
+  String map_subtitle(String ward) {
+    return 'वार्ड $ward सीमा और निर्देशांक ट्रेसिंग';
+  }
+
+  @override
+  String get map_tapInspectOrTrace =>
+      'निर्देशांक देखने या कस्टम क्षेत्र बनाने के लिए मानचित्र पर टैप करें';
+
+  @override
+  String map_tapToPlace(String count) {
+    return 'बिंदु जोड़ने के लिए मानचित्र पर कहीं भी टैप करें ($count जोड़े गए)';
+  }
+
+  @override
+  String get map_tracingActive => 'मैनुअल ट्रेसिंग सक्रिय';
+
+  @override
+  String map_wardLabel(String ward) {
+    return 'वार्ड $ward';
+  }
+
+  @override
+  String get notification_allCaughtUp =>
+      'सब पढ़ लिया गया — कोई लंबित सूचना नहीं';
+
+  @override
+  String notification_unreadAlerts(String count) {
+    return '$count अपठित सूचनाएँ';
+  }
+
+  @override
+  String get query_headerSubtitle =>
+      'प्रतिक्रिया भेजें या आधिकारिक उत्तर ट्रैक करें';
+
+  @override
+  String get query_headerTitle => 'सहायता और प्रश्न';
+
+  @override
+  String get reports_catAll => 'सभी';
+
+  @override
+  String get reports_catDemographics => 'जनसांख्यिकी';
+
+  @override
+  String get reports_catFamily => 'परिवार';
+
+  @override
+  String get reports_catLocation => 'स्थान';
+
+  @override
+  String get reports_catVoterLists => 'मतदाता सूचियाँ';
+
+  @override
+  String get reports_emptySubtitle =>
+      'आपके चयनित फ़िल्टर या खोज से कोई रिपोर्ट मेल नहीं खाती।';
+
+  @override
+  String get reports_resetFilters => 'फ़िल्टर रीसेट करें';
+
+  @override
+  String get scanner_alignFrame =>
+      'फ्रेम के अंदर वोटर आईडी / क्यूआर कोड संरेखित करें';
+
+  @override
+  String get scanner_qrTitle => 'क्यूआर और पहचान पत्र स्कैनर';
+
+  @override
+  String get search_emptySubtitle =>
+      'अपनी खोज या बूथ फ़िल्टर को बदलकर पुनः प्रयास करें।';
+
+  @override
+  String get search_subtitle => '१५+ मतदाता विवरणों में त्वरित खोज';
+
+  @override
+  String search_unableToLoad(String error) {
+    return 'खोज निर्देशिका लोड करने में असमर्थ: $error';
+  }
+
+  @override
+  String get settings_subtitle => 'खाता, प्रदर्शन और ऐप प्राथमिकताएँ';
+
+  @override
+  String get special_emptySubtitle =>
+      'इस बूथ में कोई भी मतदाता प्राथमिकता के रूप में चिह्नित नहीं है।';
+
+  @override
+  String get special_loadingPriority => 'प्राथमिकता मतदाता लोड हो रहे हैं...';
+
+  @override
+  String special_priorityCount(String count) {
+    return '$count प्राथमिकता मतदाता';
+  }
+
+  @override
+  String get special_unableToLoad => 'प्राथमिकता सूची लोड करने में असमर्थ';
+
+  @override
+  String get splash_officialPortal => 'आधिकारिक निर्वाचन प्रबंधन पोर्टल';
+
+  @override
+  String splash_version(String version) {
+    return 'संस्करण $version';
+  }
+
+  @override
+  String get stats_ageSubtitle => 'आयु वर्ग के अनुसार मतदाता संख्या';
+
+  @override
+  String get stats_genderSubtitle =>
+      'पुरुष और महिला मतदाताओं का प्रतिशत विभाजन';
+
+  @override
+  String get stats_subtitle => 'मतदाताओं का वास्तविक समय जनसांख्यिकीय विश्लेषण';
+
+  @override
+  String get surveyForm_comingSoon =>
+      'लक्षित बैच मतदाता सर्वेक्षण फ़ॉर्म अगले अपडेट में उपलब्ध होगा।';
+
+  @override
+  String get surveyForm_subtitle => 'लक्षित मतदाता सर्वेक्षण कार्यप्रवाह';
+
+  @override
+  String get survey_dashboardSubtitle =>
+      'क्षेत्रीय सर्वेक्षण ट्रैकिंग और संपर्क लॉग';
+
+  @override
+  String get survey_formSubtitle => 'मतदाता संपर्क और प्रतिक्रिया दर्ज करें';
+
+  @override
+  String get survey_latestSubmissions => 'नवीनतम क्षेत्रीय प्रविष्टियाँ';
+
+  @override
+  String get survey_nameWiseSubtitle =>
+      'नाम-आधारित क्षेत्रीय सर्वेक्षण कार्यप्रवाह शीघ्र आ रहा है।';
+
+  @override
+  String get survey_newVoterSurvey => 'नया मतदाता सर्वेक्षण';
+
+  @override
+  String get survey_pendingReview => 'समीक्षा लंबित';
+
+  @override
+  String get survey_societyWiseSubtitle =>
+      'सोसायटी-स्तरीय सर्वेक्षण कार्यप्रवाह शीघ्र आ रहा है।';
+
+  @override
+  String get survey_startDesc =>
+      'सीधे क्षेत्र से मतदाताओं की प्राथमिकताएँ, समस्याएँ और सुझाव दर्ज करें।';
+
+  @override
+  String get survey_startTitle => 'क्षेत्रीय सर्वेक्षण शुरू करें';
+
+  @override
+  String users_authorizedCount(String count) {
+    return '$count अधिकृत';
+  }
+
+  @override
+  String users_lastActiveOn(String date) {
+    return 'अंतिम सक्रियता: $date';
+  }
+
+  @override
+  String get users_noMatchSubtitle =>
+      'आपकी खोज से कोई उपयोगकर्ता मेल नहीं खाता।';
+
+  @override
+  String get users_subtitle => 'अधिकृत क्षेत्रीय टीम और सर्वेक्षण लॉग';
+
+  @override
+  String users_surveyLogsFor(String name) {
+    return 'सर्वेक्षण लॉग • $name';
+  }
+
+  @override
+  String get voter_profileHeader => 'मतदाता प्रोफ़ाइल';
+
+  @override
+  String get voter_residentialAddress => 'निवासी पता';
+
+  @override
+  String get voter_serialNo => 'क्रम संख्या';
+
+  @override
+  String voter_valueCopied(String label, String value) {
+    return '$label कॉपी किया गया: $value';
+  }
 }

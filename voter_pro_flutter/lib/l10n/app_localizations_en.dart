@@ -1204,4 +1204,335 @@ class AppLocalizationsEn extends AppLocalizations {
   String special_voting(String status) {
     return 'Voting: $status';
   }
+
+  @override
+  String get about_brandShort => 'Krishna Consultant';
+
+  @override
+  String get about_overview => 'Overview';
+
+  @override
+  String about_phoneCopied(String phone) {
+    return 'Copied $phone';
+  }
+
+  @override
+  String dashboard_bannerFallback(String number) {
+    return 'Banner $number';
+  }
+
+  @override
+  String get dashboard_liveBadge => 'LIVE';
+
+  @override
+  String dashboard_logoutConfirm(String appName) {
+    return 'Are you sure you want to log out of $appName?';
+  }
+
+  @override
+  String dashboard_modulesCount(String count) {
+    return '$count modules';
+  }
+
+  @override
+  String get duplicate_allUnique =>
+      'All voter records in the active directory appear unique.';
+
+  @override
+  String duplicate_clustersIdentified(String count) {
+    return '$count potential duplicate clusters identified';
+  }
+
+  @override
+  String duplicate_entriesCount(String count) {
+    return '$count entries';
+  }
+
+  @override
+  String get duplicate_scanning => 'Scanning voter directory...';
+
+  @override
+  String get duplicate_unableToFetch => 'Unable to fetch duplicate list';
+
+  @override
+  String get familyMemberSlip_subtitle =>
+      'Share digital voting slips by family';
+
+  @override
+  String get familyMemberSlip_emptyTitle => 'No Families Available';
+
+  @override
+  String get familyMemberSlip_emptySubtitle =>
+      'No family clusters are loaded in the directory.';
+
+  @override
+  String get familySlip_subtitle => 'Send family slips directly via WhatsApp';
+
+  @override
+  String get familySlip_emptyTitle => 'No Families Found';
+
+  @override
+  String get familySlip_emptySubtitle =>
+      'No family clusters were found in this directory.';
+
+  @override
+  String get familyVoting_subtitle => 'Group-wise family voting rolls';
+
+  @override
+  String get familyVoting_emptySubtitle =>
+      'No family voting groups found in this directory.';
+
+  @override
+  String get familyWise_subtitle => 'Browse families grouped by surname';
+
+  @override
+  String get familyWise_emptyTitle => 'No Family Groups Found';
+
+  @override
+  String get familyWise_emptySubtitle =>
+      'No family groups match the current filters.';
+
+  @override
+  String group_allBoothNumbers(String count) {
+    return 'All Booth Numbers ($count)';
+  }
+
+  @override
+  String group_partBoothNumber(String ac) {
+    return 'Part / Booth No. $ac';
+  }
+
+  @override
+  String group_categoriesCount(String count) {
+    return '$count categories';
+  }
+
+  @override
+  String get group_loadingCategories => 'Loading voter categories...';
+
+  @override
+  String get group_noMatchingCategories => 'No Matching Categories';
+
+  @override
+  String get group_noMatchingSubtitle =>
+      'No groups match your current search or booth filter.';
+
+  @override
+  String get group_tapCategoryHint =>
+      'Tap any category to view filtered voters';
+
+  @override
+  String get group_unableToLoadCategories => 'Unable to load categories';
+
+  @override
+  String group_votersCount(String count) {
+    return '$count voters';
+  }
+
+  @override
+  String get language_englishShort => 'EN';
+
+  @override
+  String login_encryptedSession(String appName, String version) {
+    return '$appName v$version • Encrypted Session';
+  }
+
+  @override
+  String get map_boundaryTools => 'Ward Boundary Tools';
+
+  @override
+  String map_centerTooltip(String ward) {
+    return 'Center on Ward $ward';
+  }
+
+  @override
+  String map_customCount(String count) {
+    return 'Custom ($count)';
+  }
+
+  @override
+  String map_subtitle(String ward) {
+    return 'Ward $ward Boundary & Coordinate Tracing';
+  }
+
+  @override
+  String get map_tapInspectOrTrace =>
+      'Tap map to inspect coordinates or trace a custom zone';
+
+  @override
+  String map_tapToPlace(String count) {
+    return 'Tap anywhere on the map to place points ($count added)';
+  }
+
+  @override
+  String get map_tracingActive => 'Manual Tracing Active';
+
+  @override
+  String map_wardLabel(String ward) {
+    return 'Ward $ward';
+  }
+
+  @override
+  String get notification_allCaughtUp => 'All caught up — no pending alerts';
+
+  @override
+  String notification_unreadAlerts(String count) {
+    return '$count unread alerts';
+  }
+
+  @override
+  String get query_headerSubtitle =>
+      'Submit feedback or track official responses';
+
+  @override
+  String get query_headerTitle => 'Support & Queries';
+
+  @override
+  String get reports_catAll => 'All';
+
+  @override
+  String get reports_catDemographics => 'Demographics';
+
+  @override
+  String get reports_catFamily => 'Family';
+
+  @override
+  String get reports_catLocation => 'Location';
+
+  @override
+  String get reports_catVoterLists => 'Voter Lists';
+
+  @override
+  String get reports_emptySubtitle =>
+      'No reports match your selected filter or search query.';
+
+  @override
+  String get reports_resetFilters => 'Reset Filters';
+
+  @override
+  String get scanner_alignFrame => 'Align Voter ID / QR code inside the frame';
+
+  @override
+  String get scanner_qrTitle => 'QR & ID Scanner';
+
+  @override
+  String get search_emptySubtitle =>
+      'Try refining your search query or booth filters.';
+
+  @override
+  String get search_subtitle => 'Live filter across 15+ voter attributes';
+
+  @override
+  String search_unableToLoad(String error) {
+    return 'Unable to load search directory: $error';
+  }
+
+  @override
+  String get settings_subtitle => 'Account, display & application preferences';
+
+  @override
+  String get special_emptySubtitle =>
+      'No voters are marked as priority in this booth.';
+
+  @override
+  String get special_loadingPriority => 'Loading priority voters...';
+
+  @override
+  String special_priorityCount(String count) {
+    return '$count priority voters';
+  }
+
+  @override
+  String get special_unableToLoad => 'Unable to load priority list';
+
+  @override
+  String get splash_officialPortal => 'Official Electoral Management Portal';
+
+  @override
+  String splash_version(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get stats_ageSubtitle => 'Voter count segmented by age brackets';
+
+  @override
+  String get stats_genderSubtitle =>
+      'Percentage share across male & female voters';
+
+  @override
+  String get stats_subtitle => 'Real-time electoral demographics breakdown';
+
+  @override
+  String get surveyForm_comingSoon =>
+      'Targeted batch voter survey form is coming in the next update.';
+
+  @override
+  String get surveyForm_subtitle => 'Targeted voter survey workflow';
+
+  @override
+  String get survey_dashboardSubtitle =>
+      'Field survey tracking & outreach logs';
+
+  @override
+  String get survey_formSubtitle => 'Capture voter outreach & feedback';
+
+  @override
+  String get survey_latestSubmissions => 'Latest field submissions';
+
+  @override
+  String get survey_nameWiseSubtitle =>
+      'Name-based field survey workflows are coming soon.';
+
+  @override
+  String get survey_newVoterSurvey => 'New Voter Survey';
+
+  @override
+  String get survey_pendingReview => 'Pending Review';
+
+  @override
+  String get survey_societyWiseSubtitle =>
+      'Society-level survey workflows are coming soon.';
+
+  @override
+  String get survey_startDesc =>
+      'Record voter preferences, issues, and suggestions directly from the field.';
+
+  @override
+  String get survey_startTitle => 'Start a Field Survey';
+
+  @override
+  String users_authorizedCount(String count) {
+    return '$count authorized';
+  }
+
+  @override
+  String users_lastActiveOn(String date) {
+    return 'Last active: $date';
+  }
+
+  @override
+  String get users_noMatchSubtitle => 'No users match your search filter.';
+
+  @override
+  String get users_subtitle => 'Authorized field team & survey logs';
+
+  @override
+  String users_surveyLogsFor(String name) {
+    return 'Survey Logs • $name';
+  }
+
+  @override
+  String get voter_profileHeader => 'Voter Profile';
+
+  @override
+  String get voter_residentialAddress => 'Residential Address';
+
+  @override
+  String get voter_serialNo => 'Serial No.';
+
+  @override
+  String voter_valueCopied(String label, String value) {
+    return '$label copied: $value';
+  }
 }

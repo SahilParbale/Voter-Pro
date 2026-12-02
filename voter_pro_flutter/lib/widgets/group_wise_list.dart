@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-<<<<<<< HEAD
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class GroupWiseList extends StatefulWidget {
   final String title;
@@ -41,7 +37,6 @@ class _GroupWiseListState extends State<GroupWiseList> {
 
   final _supabase = Supabase.instance.client;
   final _searchCtrl = TextEditingController();
-  final _numFmt = NumberFormat.decimalPattern();
 
   List<Map<String, dynamic>> _allRawData = [];
   List<Map<String, dynamic>> _displayGroups = [];
@@ -71,17 +66,6 @@ class _GroupWiseListState extends State<GroupWiseList> {
 
     try {
       final response = await _supabase.rpc(widget.rpcFunction);
-<<<<<<< HEAD
-      final List<Map<String, dynamic>> rawData = List<Map<String, dynamic>>.from(response as List);
-
-      _allRawData = rawData;
-
-      // Extract AC numbers (Part Nos)
-      final parts = rawData
-          .map((e) => e['part_no']?.toString())
-          .where((p) => p != null && p.isNotEmpty)
-          .cast<String>()
-=======
       final rawData = List<Map<String, dynamic>>.from(response as List);
 
       _allRawData = rawData;
@@ -90,7 +74,6 @@ class _GroupWiseListState extends State<GroupWiseList> {
           .map((e) => e['part_no']?.toString())
           .whereType<String>()
           .where((p) => p.isNotEmpty)
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
           .toSet()
           .toList();
       parts.sort((a, b) => int.tryParse(a) != null && int.tryParse(b) != null
@@ -115,16 +98,10 @@ class _GroupWiseListState extends State<GroupWiseList> {
     final Map<String, int> aggregate = {};
     for (final row in data) {
       String key = (row[widget.itemKey]?.toString() ?? '').trim();
-<<<<<<< HEAD
       if (key.isEmpty) key = _othersSentinel;
-
-      final count = int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
-=======
-      if (key.isEmpty) key = 'Others';
 
       final count =
           int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
       aggregate[key] = (aggregate[key] ?? 0) + count;
     }
 
@@ -178,20 +155,11 @@ class _GroupWiseListState extends State<GroupWiseList> {
     try {
       var query = _supabase.from('voters').select();
 
-<<<<<<< HEAD
-      // Apply AC Number (Part No) filter if selected
-=======
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
       if (_selectedAc != 'all') {
         query = query.eq('part_no', _selectedAc);
       }
 
-<<<<<<< HEAD
-      // Handle "Others" category (null or empty values in database)
       if (itemName == _othersSentinel) {
-=======
-      if (itemName == 'Others') {
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
         query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
       } else if (widget.isIlikeFilter) {
         query = query.ilike(widget.dbFilterColumn, '%$itemName%');
@@ -203,16 +171,14 @@ class _GroupWiseListState extends State<GroupWiseList> {
       final voters = List<Map<String, dynamic>>.from(response);
 
       if (mounted) {
-<<<<<<< HEAD
-        Navigator.pop(context); // Close loading dialog
-
-        // Navigate to search screen with pre-loaded voters
-=======
         Navigator.pop(context);
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
+        final l10n = AppLocalizations.of(context)!;
+        final displayTitle = itemName == _othersSentinel
+            ? l10n.common_others
+            : L10nFormat.digits(context, itemName);
         context.push(AppRoutes.search, extra: {
           'voters': voters,
-          'title': '$itemName (${widget.title})',
+          'title': '$displayTitle (${widget.title})',
         });
       }
     } catch (e) {
@@ -220,26 +186,22 @@ class _GroupWiseListState extends State<GroupWiseList> {
         Navigator.pop(context);
         final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-<<<<<<< HEAD
-          SnackBar(content: Text(l10n.group_errorLoadingVoters('$e'))));
-=======
-          SnackBar(content: Text('Error loading voters: $e'), backgroundColor: AppTheme.errorColor),
+          SnackBar(
+            content: Text(l10n.group_errorLoadingVoters('$e')),
+            backgroundColor: AppTheme.errorColor,
+          ),
         );
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< HEAD
     final l10n = AppLocalizations.of(context)!;
-=======
     final totalVoters = _displayGroups.fold<int>(
       0,
       (sum, g) => sum + ((g['count'] as int?) ?? 0),
     );
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -248,7 +210,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
           AppCurvedHeader(
             showBack: true,
             title: widget.title,
-            subtitle: 'Tap any category to inspect matching voters',
+            subtitle: l10n.group_tapCategoryHint,
             bottom: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -316,7 +278,11 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                 children: [
                                   const Icon(Icons.layers_rounded, size: 16, color: AppTheme.primaryDark),
                                   const SizedBox(width: 8),
-                                  Text('All Part / Booth Numbers (${_acNumbers.length})'),
+                                  Text(
+                                    l10n.group_allBoothNumbers(
+                                      L10nFormat.number(context, _acNumbers.length),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -331,7 +297,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                       color: AppTheme.primaryColor,
                                     ),
                                     const SizedBox(width: 8),
-                                    Text('Part / Booth $ac'),
+                                    Text(l10n.group_partBoothNumber(L10nFormat.digits(context, ac))),
                                   ],
                                 ),
                               ),
@@ -358,15 +324,19 @@ class _GroupWiseListState extends State<GroupWiseList> {
               children: [
                 AppStatusPill(
                   label: _isLoading
-                      ? 'Loading categories...'
-                      : '${_numFmt.format(_displayGroups.length)} Categories',
+                      ? l10n.group_loadingCategories
+                      : l10n.group_categoriesCount(
+                          L10nFormat.number(context, _displayGroups.length),
+                        ),
                   color: AppTheme.primaryDark,
                   icon: Icons.folder_outlined,
                 ),
                 const SizedBox(width: 8),
                 if (!_isLoading && _displayGroups.isNotEmpty)
                   AppStatusPill(
-                    label: '${_numFmt.format(totalVoters)} Voters',
+                    label: l10n.group_votersCount(
+                      L10nFormat.number(context, totalVoters),
+                    ),
                     color: AppTheme.successColor,
                     icon: Icons.people_outline_rounded,
                   ),
@@ -374,249 +344,21 @@ class _GroupWiseListState extends State<GroupWiseList> {
             ),
           ),
 
-<<<<<<< HEAD
-                // Search & Filter Bar
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        TextField(
-                          onChanged: _filterGroups,
-                          style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500),
-                          decoration: InputDecoration(
-                            hintText: widget.searchHint,
-                            hintStyle: GoogleFonts.inter(fontSize: 14, color: Colors.black38),
-                            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark, size: 20),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14))),
-
-                        const Divider(height: 1, indent: 16, endIndent: 16),
-
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade200),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _selectedAc,
-                                isExpanded: true,
-                                icon: const Padding(
-                                  padding: EdgeInsets.only(right: 12),
-                                  child: Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
-                                ),
-                                style: GoogleFonts.inter(color: Colors.black87, fontSize: 13, fontWeight: FontWeight.w600),
-                                dropdownColor: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                items: [
-                                  DropdownMenuItem(
-                                    value: 'all',
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 12),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.layers_rounded, size: 18, color: AppTheme.primaryDark.withValues(alpha: 0.7)),
-                                          const SizedBox(width: 10),
-                                          Text(l10n.group_allAcNumbers),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  ..._acNumbers.map((ac) => DropdownMenuItem(
-                                    value: ac,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(left: 12),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.location_on_rounded, size: 18, color: AppTheme.primaryDark.withValues(alpha: 0.7)),
-                                          const SizedBox(width: 10),
-                                          Text(l10n.group_acNumber(L10nFormat.digits(context, ac))),
-                                        ],
-                                      ),
-                                    ),
-                                  )),
-                                ],
-                                onChanged: (v) {
-                                  _selectedAc = v!;
-                                  _processData();
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Count header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          l10n.group_totalCategories(
-                            _isLoading
-                                ? '...'
-                                : L10nFormat.number(context, _displayGroups.length),
-                          ),
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                            color: AppTheme.primaryDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // List
-                Expanded(
-                  child: _isLoading
-                      ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
-                      : _error != null
-                          ? Center(child: Text(l10n.group_rpcError(_error!), textAlign: TextAlign.center))
-                          : _displayGroups.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.search_off_rounded, size: 64, color: Colors.black12),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        l10n.search_noResults,
-                                        style: GoogleFonts.inter(fontSize: 16, color: Colors.blueGrey.shade200, fontWeight: FontWeight.w600),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.builder(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                  itemCount: _displayGroups.length,
-                                  itemBuilder: (context, index) {
-                                    final group = _displayGroups[index];
-                                    final rawItemName = group[widget.itemKey]?.toString() ?? '';
-                                    final itemName = rawItemName == _othersSentinel
-                                        ? l10n.common_others
-                                        : (rawItemName.isEmpty
-                                            ? l10n.users_unknown
-                                            : L10nFormat.digits(context, rawItemName));
-                                    final count = L10nFormat.number(
-                                      context,
-                                      (group['count'] ?? group['voter_count'] ?? 0) as int,
-                                    );
-
-                                    return Container(
-                                      margin: const EdgeInsets.only(bottom: 12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.04),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ],
-                                      ),
-                                      child: ListTile(
-                                        onTap: () => _onGroupSelect(group),
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                                        leading: Container(
-                                          width: 40,
-                                          height: 40,
-                                          decoration: BoxDecoration(
-                                            color: AppTheme.primaryDark.withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(10),
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              L10nFormat.number(context, index + 1, groupThousands: false),
-                                              style: GoogleFonts.inter(
-                                                color: AppTheme.primaryDark,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        title: Text(
-                                          itemName,
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        trailing: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                          decoration: BoxDecoration(
-                                            color: AppTheme.primaryDark,
-                                            borderRadius: BorderRadius.circular(20),
-                                          ),
-                                          child: Text(
-                                            count,
-                                            style: GoogleFonts.inter(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w800,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                ),
-              ],
-            ),
-=======
           // List
           Expanded(
             child: _isLoading
                 ? const AppListShimmer(itemCount: 7, cardHeight: 68)
                 : _error != null
                     ? AppErrorState(
-                        message: 'Unable to load categories.\nMake sure the RPC exists in Supabase.',
+                        message: l10n.group_unableToLoadCategories,
+                        retryLabel: l10n.common_retry,
                         onRetry: _fetchGroups,
                       )
                     : _displayGroups.isEmpty
                         ? AppEmptyState(
                             icon: Icons.search_off_rounded,
-                            title: 'No matching categories',
-                            subtitle: 'Try clearing your search or selecting another part number.',
+                            title: l10n.group_noMatchingCategories,
+                            subtitle: l10n.group_noMatchingSubtitle,
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
@@ -632,7 +374,12 @@ class _GroupWiseListState extends State<GroupWiseList> {
                               separatorBuilder: (_, _) => const SizedBox(height: 10),
                               itemBuilder: (context, index) {
                                 final group = _displayGroups[index];
-                                final itemName = group[widget.itemKey]?.toString() ?? 'Unknown';
+                                final rawItemName = group[widget.itemKey]?.toString() ?? '';
+                                final itemName = rawItemName == _othersSentinel
+                                    ? l10n.common_others
+                                    : (rawItemName.isEmpty
+                                        ? l10n.users_unknown
+                                        : L10nFormat.digits(context, rawItemName));
                                 final count = (group['count'] as int?) ?? 0;
 
                                 return AppCard(
@@ -650,7 +397,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                         ),
                                         child: Center(
                                           child: Text(
-                                            '${index + 1}',
+                                            L10nFormat.number(context, index + 1, groupThousands: false),
                                             style: GoogleFonts.inter(
                                               color: AppTheme.primaryDark,
                                               fontWeight: FontWeight.w700,
@@ -681,7 +428,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                           borderRadius: BorderRadius.circular(999),
                                         ),
                                         child: Text(
-                                          _numFmt.format(count),
+                                          L10nFormat.number(context, count),
                                           style: GoogleFonts.inter(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w700,
@@ -702,7 +449,6 @@ class _GroupWiseListState extends State<GroupWiseList> {
                               },
                             ),
                           ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
           ),
         ],
       ),

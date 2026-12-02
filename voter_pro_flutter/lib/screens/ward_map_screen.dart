@@ -3,12 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-<<<<<<< HEAD
-import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class WardMapScreen extends StatefulWidget {
   const WardMapScreen({super.key});
@@ -64,28 +61,19 @@ class _WardMapScreenState extends State<WardMapScreen> {
     if (_isTracing) {
       setState(() => _customBoundary.add(point));
     } else {
-<<<<<<< HEAD
       final l10n = AppLocalizations.of(context)!;
       final lat = L10nFormat.digits(context, point.latitude.toStringAsFixed(4));
       final lng = L10nFormat.digits(context, point.longitude.toStringAsFixed(4));
-      // Show location info snippet or logic
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.map_selectedCoords(lat, lng)),
           duration: const Duration(seconds: 2),
           action: SnackBarAction(
             label: l10n.map_directions,
-            onPressed: () {})));
-=======
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Coordinates: ${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}',
+            onPressed: () {},
           ),
-          duration: const Duration(seconds: 2),
         ),
       );
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
     }
   }
 
@@ -97,128 +85,14 @@ class _WardMapScreenState extends State<WardMapScreen> {
       backgroundColor: AppTheme.lightBg,
       body: Column(
         children: [
-<<<<<<< HEAD
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: const LatLng(18.5011, 73.8428), // Center of Ward 27
-              initialZoom: 15.0,
-              onTap: _handleMapTap),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.voter_pro'),
-              PolygonLayer(
-                polygons: [
-                  // Official ward boundary
-                  Polygon(
-                    points: _officialBoundary,
-                    color: Colors.red.withValues(alpha: 0.2),
-                    borderColor: Colors.red,
-                    borderStrokeWidth: 3,
-                    isFilled: true),
-                  // Custom user drawn boundary
-                  if (_customBoundary.isNotEmpty && _customBoundary.length >= 3)
-                    Polygon(
-                      points: _customBoundary,
-                      color: Colors.blue.withValues(alpha: 0.2),
-                      borderColor: Colors.blue,
-                      borderStrokeWidth: 2,
-                      isFilled: true),
-                ]),
-              MarkerLayer(
-                markers: _customBoundary.map((point) {
-                  return Marker(
-                    point: point,
-                    width: 24,
-                    height: 24,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Colors.blue,
-                      size: 24));
-                }).toList()),
-            ]),
-          
-          // Floating Trace Tools UI
-          Positioned(
-            top: 16,
-            left: 16,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              width: 220,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10),
-                ]),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.map_wardTitle(L10nFormat.digits(context, '27')),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(l10n.map_tapHint, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-                  const Divider(height: 16),
-                  Text(l10n.map_traceTools, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                  const SizedBox(height: 8),
-                  
-                  if (!_isTracing)
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue.shade600,
-                        foregroundColor: Colors.white),
-                      onPressed: () => setState(() => _isTracing = true),
-                      child: Text(l10n.map_startTracing, style: const TextStyle(fontSize: 12)))
-                  else
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          color: AppTheme.brand50,
-                          child: Text(
-                            l10n.map_pointsPrompt(L10nFormat.number(context, _customBoundary.length)),
-                            style: TextStyle(color: AppTheme.brand800, fontSize: 11))),
-                        const SizedBox(height: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                          onPressed: () => setState(() => _isTracing = false),
-                          child: Text(l10n.map_stopTracing, style: const TextStyle(fontSize: 12))),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextButton(
-                                style: TextButton.styleFrom(backgroundColor: Colors.red.shade50, foregroundColor: Colors.red),
-                                onPressed: () {
-                                  if (_customBoundary.isNotEmpty) {
-                                    setState(() => _customBoundary.removeLast());
-                                  }
-                                },
-                                child: Text(l10n.map_undo, style: const TextStyle(fontSize: 11)))),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: TextButton(
-                                style: TextButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                                onPressed: () => setState(() => _customBoundary.clear()),
-                                child: Text(l10n.map_clear, style: const TextStyle(fontSize: 11)))),
-                          ]),
-                      ]),
-                ]))),
-        ]));
-=======
           AppCurvedHeader(
             showBack: true,
             title: l10n.dashboard_map,
-            subtitle: 'Ward 27 Boundary & Coordinate Tracing',
+            subtitle: l10n.map_subtitle(L10nFormat.digits(context, '27')),
             actions: [
               AppHeaderActionButton(
                 icon: Icons.my_location_rounded,
-                tooltip: 'Center on Ward 27',
+                tooltip: l10n.map_centerTooltip(L10nFormat.digits(context, '27')),
                 onTap: () => _mapController.move(const LatLng(18.5011, 73.8428), 15.0),
               ),
             ],
@@ -292,9 +166,15 @@ class _WardMapScreenState extends State<WardMapScreen> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _legendDot(AppTheme.errorColor, 'Ward 27'),
+                            _legendDot(
+                              AppTheme.errorColor,
+                              l10n.map_wardLabel(L10nFormat.digits(context, '27')),
+                            ),
                             const SizedBox(width: 12),
-                            _legendDot(AppTheme.primaryDark, 'Custom (${_customBoundary.length})'),
+                            _legendDot(
+                              AppTheme.primaryDark,
+                              l10n.map_customCount(L10nFormat.number(context, _customBoundary.length)),
+                            ),
                           ],
                         ),
                       ),
@@ -335,7 +215,9 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      _isTracing ? 'Manual Tracing Active' : 'Ward Boundary Tools',
+                                      _isTracing
+                                          ? l10n.map_tracingActive
+                                          : l10n.map_boundaryTools,
                                       style: GoogleFonts.inter(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 14,
@@ -344,8 +226,10 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                     ),
                                     Text(
                                       _isTracing
-                                          ? 'Tap anywhere on the map to place points (${_customBoundary.length} added)'
-                                          : 'Tap map to inspect coordinates or trace a custom zone',
+                                          ? l10n.map_tapToPlace(
+                                              L10nFormat.number(context, _customBoundary.length),
+                                            )
+                                          : l10n.map_tapInspectOrTrace,
                                       style: GoogleFonts.inter(
                                         fontSize: 12,
                                         color: AppTheme.inkMuted,
@@ -361,7 +245,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                             ElevatedButton.icon(
                               onPressed: () => setState(() => _isTracing = true),
                               icon: const Icon(Icons.edit_location_alt_rounded, size: 18),
-                              label: const Text('Start Manual Tracing'),
+                              label: Text(l10n.map_startTracing),
                             )
                           else
                             Row(
@@ -375,7 +259,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                     ),
                                     onPressed: () => setState(() => _isTracing = false),
                                     icon: const Icon(Icons.check_rounded, size: 18),
-                                    label: const Text('Done'),
+                                    label: Text(l10n.common_done),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -383,7 +267,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                   onPressed: _customBoundary.isEmpty
                                       ? null
                                       : () => setState(() => _customBoundary.removeLast()),
-                                  child: const Text('Undo'),
+                                  child: Text(l10n.map_undo),
                                 ),
                                 const SizedBox(width: 8),
                                 OutlinedButton(
@@ -396,7 +280,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                   onPressed: _customBoundary.isEmpty
                                       ? null
                                       : () => setState(() => _customBoundary.clear()),
-                                  child: const Text('Clear'),
+                                  child: Text(l10n.map_clear),
                                 ),
                               ],
                             ),
@@ -433,6 +317,5 @@ class _WardMapScreenState extends State<WardMapScreen> {
         ),
       ],
     );
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
   }
 }

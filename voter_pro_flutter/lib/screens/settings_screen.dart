@@ -5,11 +5,8 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
-<<<<<<< HEAD
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -67,7 +64,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         children: [
           AppCurvedHeader(
             title: l10n.settings_title,
-            subtitle: 'App preferences, security & data sync',
+            subtitle: l10n.settings_subtitle,
             actions: [
               AppHeaderActionButton(
                 icon: Icons.check_rounded,
@@ -313,23 +310,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ],
             _buildTextField(
               l10n.settings_dataRetention,
-<<<<<<< HEAD
               L10nFormat.digits(context, _dataRetention),
               isNumber: true,
               onChanged: (v) => _dataRetention = L10nFormat.normalizeAsciiDigits(v),
             ),
-            const SizedBox(height: 24),
-            Text(l10n.settings_dataExportFormat, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-=======
-              _dataRetention,
-              isNumber: true,
-              onChanged: (v) => _dataRetention = v,
-            ),
             const SizedBox(height: 20),
             _fieldLabel(l10n.settings_dataExportFormat),
             const SizedBox(height: 8),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
             _buildDropdown<String>(
               value: _exportFormat,
               items: [

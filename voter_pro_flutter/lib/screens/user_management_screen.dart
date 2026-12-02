@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-<<<<<<< HEAD
-import 'package:go_router/go_router.dart';
-import 'package:voter_pro_flutter/utils/l10n_format.dart';
-=======
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -71,6 +67,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       l10n.users_permExport: true,
       l10n.users_permSettings: true,
     };
+
+    final userName = user['name']?.toString() ?? l10n.users_unknownUser;
+    final userMobile = L10nFormat.digits(context, user['mobile_number']?.toString() ?? '');
+    final initials = _initials(userName);
 
     showModalBottomSheet(
       context: context,
@@ -135,12 +135,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                             CircleAvatar(
                               backgroundColor: AppTheme.primaryDark,
                               foregroundColor: Colors.white,
-                              child: Text(
-                                (user['name']?.toString() ?? 'U').isNotEmpty
-                                    ? user['name'].toString()[0].toUpperCase()
-                                    : 'U',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
+                              child: initials.isNotEmpty
+                                  ? Text(
+                                      initials,
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                    )
+                                  : const Icon(Icons.person_rounded, size: 18),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -148,7 +148,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    user['name']?.toString() ?? l10n.users_unknownUser,
+                                    userName,
                                     style: GoogleFonts.inter(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
@@ -156,7 +156,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     ),
                                   ),
                                   Text(
-                                    user['mobile_number']?.toString() ?? '',
+                                    userMobile,
                                     style: GoogleFonts.inter(
                                       color: AppTheme.inkMuted,
                                       fontSize: 13,
@@ -170,59 +170,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-<<<<<<< HEAD
-                        l10n.users_permissionsTitle,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context)),
-                    ]),
-                  const SizedBox(height: 16),
-                  Text(
-                    user['name']?.toString() ?? l10n.users_unknownUser,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                  Text(
-                    L10nFormat.digits(context, user['mobile_number']?.toString() ?? ''),
-                    style: const TextStyle(color: Colors.grey)),
-                  const SizedBox(height: 24),
-                  Text(l10n.users_availablePermissions, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  
-                  ...[
-                    l10n.users_permDashboard,
-                    l10n.users_permReport,
-                    l10n.users_permUserMgmt,
-                    l10n.users_permSurvey,
-                    l10n.users_permExport,
-                    l10n.users_permSettings
-                  ].map((perm) {
-                    return CheckboxListTile(
-                      title: Text(perm, style: const TextStyle(fontSize: 14)),
-                      value: true, // Mocked as true for demo
-                      onChanged: (v) {},
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: EdgeInsets.zero,
-                      dense: true);
-                  }),
-                  
-                  const SizedBox(height: 32),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(l10n.common_cancel))),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryDark,
-                            foregroundColor: Colors.white),
-                          onPressed: () {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.users_permissionsSaved)));
-=======
                         l10n.users_availablePermissions,
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.w700,
@@ -245,7 +192,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           activeColor: AppTheme.primaryDark,
                           onChanged: (v) {
                             setModalState(() => permState[entry.key] = v ?? false);
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                           },
                           controlAffinity: ListTileControlAffinity.leading,
                           contentPadding: EdgeInsets.zero,
@@ -288,7 +234,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   String _initials(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
+    if (parts.isEmpty) return '';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
@@ -310,11 +256,11 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
         children: [
           AppCurvedHeader(
             title: l10n.dashboard_users,
-            subtitle: 'Portal administrators & field access control',
+            subtitle: l10n.users_subtitle,
             actions: [
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
-                tooltip: 'Refresh',
+                tooltip: l10n.common_retry,
                 onTap: _fetchAdmins,
               ),
             ],
@@ -328,55 +274,19 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
           ),
 
           Padding(
-<<<<<<< HEAD
-            padding: const EdgeInsets.only(top: 170),
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
-                : filteredAdmins.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.people_outline, size: 64, color: Colors.black12),
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n.users_noUsersFound,
-                              style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black38),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                        itemCount: filteredAdmins.length,
-                        itemBuilder: (context, index) {
-                          final admin = filteredAdmins[index];
-                          final name = admin['name']?.toString() ?? l10n.users_unknown;
-                          final rawMobile = admin['mobile_number']?.toString() ?? '-';
-                          final mobile = L10nFormat.digits(context, rawMobile);
-                          final email = admin['email']?.toString() ?? l10n.users_notProvided;
-                          final lastLoginStr = admin['last_login']?.toString();
-                          
-                          String formattedDate = '-';
-                          if (lastLoginStr != null) {
-                            try {
-                              final dt = DateTime.parse(lastLoginStr);
-                              formattedDate = L10nFormat.date(context, dt);
-                            } catch (_) {}
-                          }
-=======
             padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 14, AppTheme.pagePadding, 8),
             child: Row(
               children: [
                 AppStatusPill(
-                  label: '${filteredAdmins.length} Authorized Users',
+                  label: l10n.users_authorizedCount(
+                    L10nFormat.number(context, filteredAdmins.length),
+                  ),
                   color: AppTheme.primaryDark,
                   icon: Icons.verified_user_outlined,
                 ),
               ],
             ),
           ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
 
           Expanded(
             child: _isLoading
@@ -391,7 +301,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         ? AppEmptyState(
                             icon: Icons.people_outline_rounded,
                             title: l10n.users_noUsersFound,
-                            subtitle: 'No administrators match your current search.',
+                            subtitle: l10n.users_noMatchSubtitle,
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
@@ -408,7 +318,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               itemBuilder: (context, index) {
                                 final admin = filteredAdmins[index];
                                 final name = admin['name']?.toString() ?? l10n.users_unknown;
-                                final mobile = admin['mobile_number']?.toString() ?? '-';
+                                final mobile = L10nFormat.digits(
+                                  context,
+                                  admin['mobile_number']?.toString() ?? '-',
+                                );
                                 final email = admin['email']?.toString();
                                 final displayEmail =
                                     (email != null && email.trim().isNotEmpty)
@@ -420,10 +333,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                 if (lastLoginStr != null) {
                                   try {
                                     final dt = DateTime.parse(lastLoginStr).toLocal();
-                                    formattedDate =
-                                        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+                                    formattedDate = L10nFormat.date(context, dt);
                                   } catch (_) {}
                                 }
+                                final initials = _initials(name);
 
                                 return AppCard(
                                   padding: const EdgeInsets.all(16),
@@ -432,12 +345,6 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                     children: [
                                       Row(
                                         children: [
-<<<<<<< HEAD
-                                          CircleAvatar(
-                                            backgroundColor: AppTheme.primaryDark.withOpacity(0.1),
-                                            foregroundColor: AppTheme.primaryDark,
-                                            child: Text(name.isNotEmpty ? name[0].toUpperCase() : '')),
-=======
                                           Container(
                                             width: 44,
                                             height: 44,
@@ -447,17 +354,22 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                               border: Border.all(color: AppTheme.brand200),
                                             ),
                                             child: Center(
-                                              child: Text(
-                                                _initials(name),
-                                                style: GoogleFonts.inter(
-                                                  color: AppTheme.primaryDark,
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 15,
-                                                ),
-                                              ),
+                                              child: initials.isNotEmpty
+                                                  ? Text(
+                                                      initials,
+                                                      style: GoogleFonts.inter(
+                                                        color: AppTheme.primaryDark,
+                                                        fontWeight: FontWeight.w800,
+                                                        fontSize: 15,
+                                                      ),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.person_rounded,
+                                                      color: AppTheme.primaryDark,
+                                                      size: 20,
+                                                    ),
                                             ),
                                           ),
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
                                           const SizedBox(width: 12),
                                           Expanded(
                                             child: Column(
@@ -522,7 +434,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                   SnackBar(
                                                     content: Text(
-                                                      'Last active on $formattedDate',
+                                                      l10n.users_lastActiveOn(formattedDate),
                                                     ),
                                                   ),
                                                 );
@@ -538,7 +450,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                                 ScaffoldMessenger.of(context).showSnackBar(
                                                   SnackBar(
                                                     content: Text(
-                                                      'Survey logs for $name',
+                                                      l10n.users_surveyLogsFor(name),
                                                     ),
                                                   ),
                                                 );

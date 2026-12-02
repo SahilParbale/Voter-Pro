@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -90,43 +91,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             SafeArea(
               child: Column(
                 children: [
-<<<<<<< HEAD
-                  // Logo circle
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle),
-                    child: const Icon(
-                      Icons.how_to_vote_rounded,
-                      size: 56,
-                      color: Colors.white)),
-                  const SizedBox(height: 24),
-                  Text(
-                    l10n.appName,
-                    style: const TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 1.2)),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.settings_appNameValue,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white.withOpacity(0.8),
-                      letterSpacing: 0.5)),
-                  const SizedBox(height: 48),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Colors.white.withOpacity(0.8)))),
-                ]))))));
-=======
                   const Spacer(),
                   FadeTransition(
                     opacity: _fadeAnim,
@@ -162,7 +126,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                           ),
                           const SizedBox(height: 24),
                           Text(
-                            'VOTER PRO',
+                            l10n.appName.toUpperCase(),
                             style: GoogleFonts.inter(
                               fontSize: 32,
                               fontWeight: FontWeight.w800,
@@ -178,7 +142,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              'OFFICIAL VOTER MANAGEMENT PORTAL',
+                              l10n.splash_officialPortal.toUpperCase(),
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -208,7 +172,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          'Version $kAppVersion',
+                          l10n.splash_version(L10nFormat.digits(context, kAppVersion)),
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
@@ -225,6 +189,5 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         ),
       ),
     );
->>>>>>> 7d9a064186e94a6c61a5e16545a32014311ba222
   }
 }
