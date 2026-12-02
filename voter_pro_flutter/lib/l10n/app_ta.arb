@@ -516,5 +516,9 @@
   "familyVoting_comingSoon": "குடும்ப வாக்களிப்பு நிலை கண்காணிப்பு அடுத்த புதுப்பிப்பில் வரும்.",
   "familyVoting_subtitleShort": "குடும்ப வாக்களிப்பு நிலை & தொடர்பு கண்காணிப்பு",
   "familyMemberSlip_comingSoon": "உறுப்பினர் வாரியான வாக்குச் சீட்டு உருவாக்கம் அடுத்த புதுப்பிப்பில் வரும்.",
-  "familyMemberSlip_subtitleShort": "குடும்ப அடிப்படையிலான தனிநபர் வாக்குச் சீட்டுகள்"
+  "familyMemberSlip_subtitleShort": "குடும்ப அடிப்படையிலான தனிநபர் வாக்குச் சீட்டுகள்",
+  "search_ageFrom": "வயது முதல்",
+  "search_ageTo": "வயது வரை",
+  "search_allGenders": "அனைத்து பாலினம்",
+  "common_apply": "பயன்படுத்து"
 }

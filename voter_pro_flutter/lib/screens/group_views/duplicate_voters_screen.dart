@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -19,7 +19,7 @@ class DuplicateVotersScreen extends ConsumerStatefulWidget {
 }
 
 class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
-  final _supabase = Supabase.instance.client;
+  final _voterService = VoterService();
   List<Map<String, dynamic>> _voters = [];
   bool _isLoading = true;
   String? _error;
@@ -30,17 +30,19 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
     _fetchDuplicateVoters();
   }
 
-  Future<void> _fetchDuplicateVoters() async {
+  Future<void> _fetchDuplicateVoters({bool forceRefresh = false}) async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final response = await _supabase.rpc('get_duplicate_voters');
-      setState(() {
-        _voters = List<Map<String, dynamic>>.from(response as List);
-        _isLoading = false;
-      });
+      final response = await _voterService.getDuplicateVoters(forceRefresh: forceRefresh);
+      if (mounted) {
+        setState(() {
+          _voters = response;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -70,11 +72,16 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
 
     final Map<String, List<Map<String, dynamic>>> groups = {};
     for (final voter in _voters) {
-      final key = '${voter['applicant_full_name']}-${voter['relation_full_name']}';
-      groups.putIfAbsent(key, () => []).add(voter);
+      final rawName = (voter['applicant_full_name'] ?? voter['applicant_full_name_l1'] ?? '')
+          .toString()
+          .trim()
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .toLowerCase();
+      if (rawName.isEmpty) continue;
+      groups.putIfAbsent(rawName, () => []).add(voter);
     }
 
-    final sortedGroups = groups.entries.toList()
+    final sortedGroups = groups.entries.where((e) => e.value.length > 1).toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
 
     Widget buildBody() {
@@ -83,10 +90,10 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
         return AppErrorState(
           message: l10n.duplicate_unableToFetch,
           retryLabel: l10n.common_retry,
-          onRetry: _fetchDuplicateVoters,
+          onRetry: () => _fetchDuplicateVoters(forceRefresh: true),
         );
       }
-      if (_voters.isEmpty) {
+      if (sortedGroups.isEmpty) {
         return AppEmptyState(
           icon: Icons.verified_rounded,
           title: l10n.duplicate_noFound,
@@ -96,7 +103,7 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
 
       return RefreshIndicator(
         color: AppTheme.primaryDark,
-        onRefresh: _fetchDuplicateVoters,
+        onRefresh: () => _fetchDuplicateVoters(forceRefresh: true),
         child: ListView.separated(
           padding: EdgeInsets.all(r.isDesktop ? 0 : AppTheme.pagePadding),
           itemCount: sortedGroups.length,
@@ -104,7 +111,15 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
           itemBuilder: (context, index) {
             final voters = sortedGroups[index].value;
             final rootName = L10nFormat.voterName(context, voters.first);
-            final rootRelation = L10nFormat.voterRelationName(context, voters.first);
+            final distinctRelations = voters
+                .map((v) => L10nFormat.voterRelationName(context, v))
+                .toSet()
+                .toList();
+            final rootRelation = l10n.duplicate_relation(
+              distinctRelations.length == 1
+                  ? distinctRelations.first
+                  : distinctRelations.join(' / '),
+            );
 
             return Container(
               decoration: BoxDecoration(
@@ -139,7 +154,7 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                l10n.duplicate_relation(rootRelation),
+                                rootRelation,
                                 style: GoogleFonts.inter(
                                   fontSize: 12.5,
                                   color: AppTheme.inkSecondary,
@@ -206,6 +221,17 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
                                         ],
                                       ),
                                       const SizedBox(height: 8),
+                                      Text(
+                                        l10n.duplicate_relation(
+                                          L10nFormat.voterRelationName(context, voter),
+                                        ),
+                                        style: GoogleFonts.inter(
+                                          color: AppTheme.inkPrimary,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
                                       Text(
                                         address.isNotEmpty ? address : '-',
                                         style: GoogleFonts.inter(

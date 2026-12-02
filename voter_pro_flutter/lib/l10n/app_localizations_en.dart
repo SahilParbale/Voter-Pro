@@ -1729,4 +1729,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'Individual slips grouped by household';
+
+  @override
+  String get search_ageFrom => 'Age From';
+
+  @override
+  String get search_ageTo => 'Age To';
+
+  @override
+  String get search_allGenders => 'All Genders';
+
+  @override
+  String get common_apply => 'Apply';
 }

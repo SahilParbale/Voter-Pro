@@ -1740,4 +1740,16 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'कुटुंबानुसार वैयक्तिक मतदान स्लिप';
+
+  @override
+  String get search_ageFrom => 'वय (पासून)';
+
+  @override
+  String get search_ageTo => 'वय (पर्यंत)';
+
+  @override
+  String get search_allGenders => 'सर्व लिंग';
+
+  @override
+  String get common_apply => 'लागू करा';
 }

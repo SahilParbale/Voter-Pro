@@ -10,8 +10,31 @@ import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class DesktopDashboardView extends ConsumerWidget {
+class DesktopDashboardView extends ConsumerStatefulWidget {
   const DesktopDashboardView({super.key});
+
+  @override
+  ConsumerState<DesktopDashboardView> createState() => _DesktopDashboardViewState();
+}
+
+class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
+  bool _refreshing = false;
+
+  Future<void> _refreshCounts() async {
+    if (_refreshing) return;
+    setState(() => _refreshing = true);
+    try {
+      final service = ref.read(voterServiceProvider);
+      await Future.wait([
+        service.getVoterCount(forceRefresh: true),
+        service.getVotedVoterCount(forceRefresh: true),
+      ]);
+      ref.invalidate(voterCountProvider);
+      ref.invalidate(votedCountProvider);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
 
   String _getGreeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
@@ -21,10 +44,11 @@ class DesktopDashboardView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(authProvider).user;
     final voterCountAsync = ref.watch(voterCountProvider);
+    final votedCountAsync = ref.watch(votedCountProvider);
     final r = DesktopResponsive.of(context);
     final displayName = (user?.name.trim().isNotEmpty ?? false)
         ? L10nFormat.digits(context, user!.name.trim())
@@ -150,6 +174,25 @@ class DesktopDashboardView extends ConsumerWidget {
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: l10n.common_refresh,
+                          onPressed: _refreshing ? null : _refreshCounts,
+                          icon: _refreshing
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppTheme.primaryDark,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.refresh_rounded,
+                                  color: AppTheme.primaryDark,
+                                  size: 20,
+                                ),
+                        ),
                       ],
                     ),
                   ),
@@ -170,21 +213,21 @@ class DesktopDashboardView extends ConsumerWidget {
                       _DesktopKpiCard(
                         title: l10n.dashboard_totalVoters,
                         value: voterCountAsync.when(
-                          data: (c) => c > 0
-                              ? L10nFormat.number(context, c)
-                              : L10nFormat.number(context, 12458),
+                          data: (c) => L10nFormat.number(context, c),
                           loading: () => '...',
-                          error: (_, _) => L10nFormat.number(context, 12458),
+                          error: (_, _) => '-',
                         ),
-                        badge: l10n.dashboard_liveBadge,
                         icon: Icons.people_rounded,
                         color: AppTheme.primaryDark,
                         onTap: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
                       ),
                       _DesktopKpiCard(
                         title: l10n.dashboard_votedToday,
-                        value: L10nFormat.number(context, 847),
-                        badge: L10nFormat.digits(context, '+12%'),
+                        value: votedCountAsync.when(
+                          data: (c) => L10nFormat.number(context, c),
+                          loading: () => '...',
+                          error: (_, _) => '-',
+                        ),
                         icon: Icons.how_to_vote_rounded,
                         color: AppTheme.successColor,
                         onTap: () => ref.read(desktopNavProvider.notifier).setScreen('reports'),
@@ -250,7 +293,7 @@ class DesktopDashboardView extends ConsumerWidget {
 class _DesktopKpiCard extends StatefulWidget {
   final String title;
   final String value;
-  final String badge;
+  final String? badge;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
@@ -258,7 +301,7 @@ class _DesktopKpiCard extends StatefulWidget {
   const _DesktopKpiCard({
     required this.title,
     required this.value,
-    required this.badge,
+    this.badge,
     required this.icon,
     required this.color,
     required this.onTap,
@@ -322,11 +365,13 @@ class _DesktopKpiCardState extends State<_DesktopKpiCard> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          flex: 0,
-                          child: AppStatusPill(label: widget.badge, color: widget.color),
-                        ),
+                        if (widget.badge != null) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            flex: 0,
+                            child: AppStatusPill(label: widget.badge!, color: widget.color),
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 6),

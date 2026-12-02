@@ -8,6 +8,8 @@ import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -37,6 +39,8 @@ class GroupWiseList extends ConsumerStatefulWidget {
 
 class _GroupWiseListState extends ConsumerState<GroupWiseList> {
   final _supabase = Supabase.instance.client;
+  final _voterService = VoterService();
+  final _cache = CacheService.instance;
   final _searchCtrl = TextEditingController();
 
   List<Map<String, dynamic>> _allRawData = [];
@@ -59,15 +63,17 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     super.dispose();
   }
 
-  Future<void> _fetchGroups() async {
+  Future<void> _fetchGroups({bool forceRefresh = false}) async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
 
     try {
-      final response = await _supabase.rpc(widget.rpcFunction);
-      final rawData = List<Map<String, dynamic>>.from(response as List);
+      final rawData = await _voterService.callCachedRpcList(
+        widget.rpcFunction,
+        forceRefresh: forceRefresh,
+      );
 
       _allRawData = rawData;
 
@@ -155,22 +161,32 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     );
 
     try {
-      var query = _supabase.from('voters').select();
+      final cacheKey = 'voters:grp:${widget.dbFilterColumn}:$_selectedAc:${widget.isIlikeFilter}:$itemName';
+      final voters = await _cache.getOrFetch<List<Map<String, dynamic>>>(
+        key: cacheKey,
+        ttl: const Duration(minutes: 15),
+        decode: (raw) => (raw as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList(),
+        fetcher: () async {
+          var query = _supabase.from('voters').select();
 
-      if (_selectedAc != 'all') {
-        query = query.eq('part_no', _selectedAc);
-      }
+          if (_selectedAc != 'all') {
+            query = query.eq('part_no', _selectedAc);
+          }
 
-      if (itemName == 'Others') {
-        query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
-      } else if (widget.isIlikeFilter) {
-        query = query.ilike(widget.dbFilterColumn, '%$itemName%');
-      } else {
-        query = query.eq(widget.dbFilterColumn, itemName);
-      }
+          if (itemName == 'Others') {
+            query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
+          } else if (widget.isIlikeFilter) {
+            query = query.ilike(widget.dbFilterColumn, '%$itemName%');
+          } else {
+            query = query.eq(widget.dbFilterColumn, itemName);
+          }
 
-      final response = await query.limit(1000);
-      final voters = List<Map<String, dynamic>>.from(response);
+          final response = await query.limit(1000);
+          return List<Map<String, dynamic>>.from(response);
+        },
+      );
 
       if (mounted) {
         Navigator.pop(context);
@@ -432,7 +448,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                           ? AppErrorState(
                               message: l10n.group_unableToLoadCategories,
                               retryLabel: l10n.common_retry,
-                              onRetry: _fetchGroups,
+                              onRetry: () => _fetchGroups(forceRefresh: true),
                             )
                           : _displayGroups.isEmpty
                               ? AppEmptyState(
@@ -568,7 +584,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: _fetchGroups,
+                            onRefresh: () => _fetchGroups(forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 if (constraints.maxWidth >= 620) {

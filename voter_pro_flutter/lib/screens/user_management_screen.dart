@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/cache_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -16,6 +17,7 @@ class UserManagementScreen extends StatefulWidget {
 
 class _UserManagementScreenState extends State<UserManagementScreen> {
   final _supabase = Supabase.instance.client;
+  final _cache = CacheService.instance;
   final _searchCtrl = TextEditingController();
   List<Map<String, dynamic>> _admins = [];
   bool _isLoading = true;
@@ -34,21 +36,34 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchAdmins() async {
+  Future<void> _fetchAdmins({bool forceRefresh = false}) async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final response = await _supabase
-          .from('admins')
-          .select()
-          .order('last_login', ascending: false);
+      final list = await _cache.getOrFetch<List<Map<String, dynamic>>>(
+        key: 'admins:list',
+        ttl: const Duration(minutes: 15),
+        forceRefresh: forceRefresh,
+        fetcher: () async {
+          final response = await _supabase
+              .from('admins')
+              .select()
+              .order('last_login', ascending: false);
+          return List<Map<String, dynamic>>.from(response as List);
+        },
+        decode: (raw) => (raw as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList(),
+      );
 
-      setState(() {
-        _admins = List<Map<String, dynamic>>.from(response as List);
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _admins = list;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -334,7 +349,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       : _error != null
                           ? AppErrorState(
                               message: l10n.users_error,
-                              onRetry: _fetchAdmins,
+                              onRetry: () => _fetchAdmins(forceRefresh: true),
                               retryLabel: l10n.common_retry,
                             )
                           : filteredAdmins.isEmpty
@@ -380,7 +395,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
                 tooltip: l10n.common_refresh,
-                onTap: _fetchAdmins,
+                onTap: () => _fetchAdmins(forceRefresh: true),
               ),
             ],
             bottom: AppSearchBar(
@@ -422,7 +437,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: _fetchAdmins,
+                            onRefresh: () => _fetchAdmins(forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 if (constraints.maxWidth >= 620) {

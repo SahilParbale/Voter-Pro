@@ -989,5 +989,9 @@
   "familyVoting_comingSoon": "Household voting status tracking is coming in the next update.",
   "familyVoting_subtitleShort": "Household voting status & outreach tracking",
   "familyMemberSlip_comingSoon": "Member-level polling slip generation is coming in the next update.",
-  "familyMemberSlip_subtitleShort": "Individual slips grouped by household"
+  "familyMemberSlip_subtitleShort": "Individual slips grouped by household",
+  "search_ageFrom": "Age From",
+  "search_ageTo": "Age To",
+  "search_allGenders": "All Genders",
+  "common_apply": "Apply"
 }

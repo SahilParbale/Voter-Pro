@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/constants.dart';
+import 'package:voter_pro_flutter/services/cache_service.dart';
 
 /// Type alias for filter functions - uses dynamic to handle various query types
 typedef QueryFilter = dynamic Function(dynamic query);
@@ -63,6 +64,7 @@ class AdvancedSearchFilters {
 /// Provides centralized data fetching with pagination support.
 class VoterService {
   final SupabaseClient _supabase = Supabase.instance.client;
+  final CacheService _cache = CacheService.instance;
 
   /// Fetch all rows from a Supabase table using pagination.
   /// Similar to the web's fetchAllRows function.
@@ -76,14 +78,17 @@ class VoterService {
   Future<List<Map<String, dynamic>>> fetchAllRows({
     String table = kVotersTable,
     String columns = '*',
-    int pageSize = 2000,
+    int pageSize = 1000,
     QueryFilter? filters,
     String? orderBy = 'slnoinpart',
     bool ascending = true,
   }) async {
+    // Supabase PostgREST caps responses at 1000 rows per request by default;
+    // keep chunk <= 1000 so pagination never stops prematurely.
+    final int chunkSize = pageSize > 1000 ? 1000 : pageSize;
     List<Map<String, dynamic>> allRows = [];
     int from = 0;
-    int to = pageSize - 1;
+    int to = chunkSize - 1;
     bool hasMore = true;
 
     while (hasMore) {
@@ -107,11 +112,11 @@ class VoterService {
       } else {
         allRows.addAll(List<Map<String, dynamic>>.from(response));
 
-        if (response.length < pageSize) {
+        if (response.length < chunkSize) {
           hasMore = false;
         } else {
-          from += pageSize;
-          to += pageSize;
+          from += chunkSize;
+          to += chunkSize;
         }
       }
     }
@@ -132,48 +137,80 @@ class VoterService {
     QueryFilter? filters,
     String orderBy = 'slnoinpart',
     bool ascending = true,
+    bool forceRefresh = false,
   }) async {
-    final start = page * pageSize;
-    final end = start + pageSize - 1;
+    Future<List<Map<String, dynamic>>> runFetch() async {
+      final start = page * pageSize;
+      final end = start + pageSize - 1;
 
-    dynamic query = _supabase
-        .from(kVotersTable)
-        .select();
+      dynamic query = _supabase
+          .from(kVotersTable)
+          .select();
 
-    if (filters != null) {
-      query = filters(query);
+      if (filters != null) {
+        query = filters(query);
+      }
+
+      final response = await query.range(start, end).order(orderBy, ascending: ascending);
+      return List<Map<String, dynamic>>.from(response);
     }
 
-    final response = await query.range(start, end).order(orderBy, ascending: ascending);
-    return List<Map<String, dynamic>>.from(response);
+    if (filters != null) {
+      return runFetch();
+    }
+
+    final key = 'voters:page:$page:$pageSize:$orderBy:$ascending';
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: key,
+      ttl: const Duration(minutes: 15),
+      forceRefresh: forceRefresh,
+      fetcher: runFetch,
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+    );
   }
 
   /// Search voters by name, voter ID, or mobile number.
-  /// Uses ILIKE for case-insensitive search (PostgreSQL).
+  /// Uses ILIKE for case-insensitive search (PostgreSQL) with cached results.
   Future<List<Map<String, dynamic>>> searchVoters({
     required String searchTerm,
     int pageSize = 50,
     int page = 0,
     String orderBy = 'slnoinpart',
+    bool forceRefresh = false,
   }) async {
-    final start = page * pageSize;
-    final end = start + pageSize - 1;
-
-    // Sanitize search term
     final safeSearchTerm = searchTerm.replaceAll(',', '').trim();
 
     if (safeSearchTerm.isEmpty) {
-      return fetchPage(page: page, pageSize: pageSize);
+      return fetchPage(page: page, pageSize: pageSize, orderBy: orderBy, forceRefresh: forceRefresh);
     }
 
-    final response = await _supabase
-        .from(kVotersTable)
-        .select()
-        .or('applicant_full_name.ilike.*$safeSearchTerm*,epic_number.ilike.*$safeSearchTerm*,mobile_number.ilike.*$safeSearchTerm*')
-        .order(orderBy, ascending: true)
-        .range(start, end);
-
-    return List<Map<String, dynamic>>.from(response);
+    final key = 'voters:search:${safeSearchTerm.toLowerCase()}:$page:$pageSize:$orderBy';
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: key,
+      ttl: const Duration(minutes: 10),
+      forceRefresh: forceRefresh,
+      fetcher: () async {
+        final start = page * pageSize;
+        final end = start + pageSize - 1;
+        final response = await _supabase
+            .from(kVotersTable)
+            .select()
+            .or(
+              'applicant_full_name.ilike.*$safeSearchTerm*,'
+              'applicant_full_name_l1.ilike.*$safeSearchTerm*,'
+              'epic_number.ilike.*$safeSearchTerm*,'
+              'mobile_number.ilike.*$safeSearchTerm*',
+            )
+            .order(orderBy, ascending: true)
+            .range(start, end);
+        return List<Map<String, dynamic>>.from(response);
+      },
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+    );
   }
 
   /// Advanced name-wise search - mirrors the web's SearchView fetchVotersPage logic
@@ -184,114 +221,158 @@ class VoterService {
     int page = 0,
     String orderBy = 'slnoinpart',
     bool ascending = true,
+    bool forceRefresh = false,
   }) async {
-    final start = page * pageSize;
-    final end = start + pageSize - 1;
+    final sig = [
+      filters.term ?? '',
+      filters.lastName ?? '',
+      filters.firstName ?? '',
+      filters.middleName ?? '',
+      filters.cardNo ?? '',
+      filters.boothNo ?? '',
+      filters.srNo ?? '',
+      filters.ageFrom?.toString() ?? '',
+      filters.ageTo?.toString() ?? '',
+      filters.gender ?? '',
+      filters.caste ?? '',
+      filters.society ?? '',
+      filters.nagar ?? '',
+      filters.favour ?? '',
+      filters.address ?? '',
+      page.toString(),
+      pageSize.toString(),
+      orderBy,
+      ascending.toString(),
+    ].join('|');
 
-    var query = _supabase.from(kVotersTable).select();
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'voters:adv:$sig',
+      ttl: const Duration(minutes: 10),
+      forceRefresh: forceRefresh,
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+      fetcher: () async {
+        final start = page * pageSize;
+        final end = start + pageSize - 1;
 
-    // Apply search term filter (searches in name, epic_number, address, part_no)
-    if (filters.term != null && filters.term!.isNotEmpty) {
-      final st = filters.term!.trim();
-      if (st.isNotEmpty) {
-        query = query.or(
-          'applicant_full_name.ilike.*$st*,applicant_full_name_l1.ilike.*$st*,epic_number.ilike.*$st*,v_address.ilike.*$st*,v_address_l1.ilike.*$st*,part_no.ilike.*$st*',
-        );
-      }
-    }
+        var query = _supabase.from(kVotersTable).select();
 
-    // Apply lastName filter
-    if (filters.lastName != null && filters.lastName!.isNotEmpty) {
-      final ln = filters.lastName!;
-      query = query.or(
-        'applicant_full_name.ilike.$ln%,applicant_full_name.ilike.% $ln%,applicant_full_name_l1.ilike.$ln%,applicant_full_name_l1.ilike.% $ln%',
-      );
-    }
+        // Apply search term filter (searches in name, epic_number, address, part_no)
+        if (filters.term != null && filters.term!.isNotEmpty) {
+          final st = filters.term!.trim();
+          if (st.isNotEmpty) {
+            query = query.or(
+              'applicant_full_name.ilike.*$st*,applicant_full_name_l1.ilike.*$st*,epic_number.ilike.*$st*,v_address.ilike.*$st*,v_address_l1.ilike.*$st*,part_no.ilike.*$st*',
+            );
+          }
+        }
 
-    // Apply firstName filter
-    if (filters.firstName != null && filters.firstName!.isNotEmpty) {
-      final fn = filters.firstName!;
-      query = query.or(
-        'applicant_full_name.ilike.$fn %,applicant_full_name.ilike.$fn,applicant_full_name_l1.ilike.$fn %,applicant_full_name_l1.ilike.$fn',
-      );
-    }
+        // Apply lastName filter
+        if (filters.lastName != null && filters.lastName!.isNotEmpty) {
+          final ln = filters.lastName!;
+          query = query.or(
+            'applicant_full_name.ilike.$ln%,applicant_full_name.ilike.% $ln%,applicant_full_name_l1.ilike.$ln%,applicant_full_name_l1.ilike.% $ln%',
+          );
+        }
 
-    // Apply middleName filter
-    if (filters.middleName != null && filters.middleName!.isNotEmpty) {
-      final mn = filters.middleName!;
-      query = query.or(
-        'applicant_full_name.ilike.*$mn*,applicant_full_name_l1.ilike.*$mn*',
-      );
-    }
+        // Apply firstName filter
+        if (filters.firstName != null && filters.firstName!.isNotEmpty) {
+          final fn = filters.firstName!;
+          query = query.or(
+            'applicant_full_name.ilike.$fn %,applicant_full_name.ilike.$fn,applicant_full_name_l1.ilike.$fn %,applicant_full_name_l1.ilike.$fn',
+          );
+        }
 
-    // Apply cardNo (epic_number) filter
-    if (filters.cardNo != null && filters.cardNo!.isNotEmpty) {
-      query = query.ilike('epic_number', '%${filters.cardNo}%');
-    }
+        // Apply middleName filter
+        if (filters.middleName != null && filters.middleName!.isNotEmpty) {
+          final mn = filters.middleName!;
+          query = query.or(
+            'applicant_full_name.ilike.*$mn*,applicant_full_name_l1.ilike.*$mn*',
+          );
+        }
 
-    // Apply boothNo (part_no) filter
-    if (filters.boothNo != null && filters.boothNo!.isNotEmpty) {
-      query = query.ilike('part_no', '%${filters.boothNo}%');
-    }
+        // Apply cardNo (epic_number) filter
+        if (filters.cardNo != null && filters.cardNo!.isNotEmpty) {
+          query = query.ilike('epic_number', '%${filters.cardNo}%');
+        }
 
-    // Apply srNo (slnoinpart) filter - supports multiple comma-separated integers
-    if (filters.srNo != null && filters.srNo!.isNotEmpty) {
-      final srParts = filters.srNo!
-          .split(',')
-          .map((s) => s.trim())
-          .where((s) => int.tryParse(s) != null)
-          .toList();
-      if (srParts.isNotEmpty) {
-        // Use .or() with eq for each value since 'in' is a Dart keyword
-        final conditions = srParts.map((sr) => 'slnoinpart.eq.$sr').join(',');
-        query = query.or(conditions);
-      }
-    }
+        // Apply boothNo (part_no) filter
+        if (filters.boothNo != null && filters.boothNo!.isNotEmpty) {
+          query = query.ilike('part_no', '%${filters.boothNo}%');
+        }
 
-    // Apply age range filter
-    if (filters.ageFrom != null && filters.ageFrom! > 0) {
-      query = query.gte('age', filters.ageFrom!);
-    }
-    if (filters.ageTo != null && filters.ageTo! > 0) {
-      query = query.lte('age', filters.ageTo!);
-    }
+        // Apply srNo (slnoinpart) filter - supports multiple comma-separated integers
+        if (filters.srNo != null && filters.srNo!.isNotEmpty) {
+          final srParts = filters.srNo!
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => int.tryParse(s) != null)
+              .toList();
+          if (srParts.isNotEmpty) {
+            final conditions = srParts.map((sr) => 'slnoinpart.eq.$sr').join(',');
+            query = query.or(conditions);
+          }
+        }
 
-    // Apply gender filter
-    if (filters.gender != null && filters.gender!.isNotEmpty && filters.gender != 'Both') {
-      query = query.eq('gender', filters.gender!);
-    }
+        // Apply age range filter
+        if (filters.ageFrom != null && filters.ageFrom! > 0) {
+          query = query.gte('age', filters.ageFrom!);
+        }
+        if (filters.ageTo != null && filters.ageTo! > 0) {
+          query = query.lte('age', filters.ageTo!);
+        }
 
-    // Apply caste filter
-    if (filters.caste != null && filters.caste!.isNotEmpty) {
-      query = query.ilike('caste', '%${filters.caste}%');
-    }
+        // Apply gender filter supporting both short ('M'/'F'/'O') and full forms
+        if (filters.gender != null &&
+            filters.gender!.isNotEmpty &&
+            filters.gender != 'Both' &&
+            filters.gender != 'all') {
+          final g = filters.gender!.trim().toUpperCase();
+          if (g == 'M' || g == 'MALE') {
+            query = query.or('gender.eq.M,gender.eq.Male');
+          } else if (g == 'F' || g == 'FEMALE') {
+            query = query.or('gender.eq.F,gender.eq.Female');
+          } else if (g == 'O' || g == 'OTHER') {
+            query = query.or('gender.eq.O,gender.eq.Other,gender.eq.इतर');
+          } else {
+            query = query.eq('gender', filters.gender!);
+          }
+        }
 
-    // Apply society filter
-    if (filters.society != null && filters.society!.isNotEmpty) {
-      query = query.ilike('society', '%${filters.society}%');
-    }
+        // Apply caste filter
+        if (filters.caste != null && filters.caste!.isNotEmpty) {
+          query = query.ilike('caste', '%${filters.caste}%');
+        }
 
-    // Apply nagar filter
-    if (filters.nagar != null && filters.nagar!.isNotEmpty) {
-      query = query.ilike('nagar', '%${filters.nagar}%');
-    }
+        // Apply society filter
+        if (filters.society != null && filters.society!.isNotEmpty) {
+          query = query.ilike('society', '%${filters.society}%');
+        }
 
-    // Apply favour filter
-    if (filters.favour != null && filters.favour!.isNotEmpty) {
-      query = query.ilike('favor_status', '%${filters.favour}%');
-    }
+        // Apply nagar filter
+        if (filters.nagar != null && filters.nagar!.isNotEmpty) {
+          query = query.ilike('nagar', '%${filters.nagar}%');
+        }
 
-    // Apply address filter
-    if (filters.address != null && filters.address!.isNotEmpty) {
-      query = query.ilike('v_address', '%${filters.address}%');
-    }
+        // Apply favour filter
+        if (filters.favour != null && filters.favour!.isNotEmpty) {
+          query = query.ilike('favor_status', '%${filters.favour}%');
+        }
 
-    // Apply ordering and pagination
-    final response = await query
-        .order(orderBy, ascending: ascending)
-        .range(start, end);
+        // Apply address filter
+        if (filters.address != null && filters.address!.isNotEmpty) {
+          query = query.ilike('v_address', '%${filters.address}%');
+        }
 
-    return List<Map<String, dynamic>>.from(response);
+        // Apply ordering and pagination
+        final response = await query
+            .order(orderBy, ascending: ascending)
+            .range(start, end);
+
+        return List<Map<String, dynamic>>.from(response);
+      },
+    );
   }
 
   /// Get voters filtered by a specific field.
@@ -306,12 +387,42 @@ class VoterService {
     );
   }
 
-  /// Get count of voters with optional filters.
-  Future<int> getVoterCount({QueryFilter? filters}) async {
-    // Use a simple approach - fetch all and get length
-    // For large datasets, consider using RPC for count
-    final voters = await fetchAllRows(filters: filters);
-    return voters.length;
+  /// Get exact count of voters efficiently using cached RPC / SQL count.
+  Future<int> getVoterCount({
+    QueryFilter? filters,
+    bool forceRefresh = false,
+  }) async {
+    if (filters != null) {
+      final voters = await fetchAllRows(filters: filters);
+      return voters.length;
+    }
+
+    return _cache.getOrFetch<int>(
+      key: 'voters:total_count',
+      ttl: const Duration(minutes: 30),
+      forceRefresh: forceRefresh,
+      fetcher: () async {
+        final stats = await getVoterStatistics(forceRefresh: forceRefresh);
+        final rpcTotal = (stats['total_voters'] as num?)?.toInt();
+        if (rpcTotal != null && rpcTotal > 0) return rpcTotal;
+        return _supabase.from(kVotersTable).count(CountOption.exact);
+      },
+      decode: (raw) => (raw as num).toInt(),
+    );
+  }
+
+  /// Get exact count of voters who have voted (`has_voted = true` or `favor_status = 'voted'`).
+  Future<int> getVotedVoterCount({bool forceRefresh = false}) async {
+    return _cache.getOrFetch<int>(
+      key: 'voters:voted_count',
+      ttl: const Duration(minutes: 15),
+      forceRefresh: forceRefresh,
+      fetcher: () => _supabase
+          .from(kVotersTable)
+          .count(CountOption.exact)
+          .or('has_voted.eq.true,favor_status.eq.voted'),
+      decode: (raw) => (raw as num).toInt(),
+    );
   }
 
   /// Get distinct values for a specific field (e.g., for group-by views).
@@ -359,97 +470,130 @@ class VoterService {
       ..sort((a, b) => (b['count'] as int).compareTo(a['count'] as int));
   }
 
-  /// Get voters with special filters (dead, birthday, visited, etc.)
+  /// Get voters with special filters (dead, birthday, visited, etc.) with caching.
   Future<List<Map<String, dynamic>>> getSpecialVoters({
     required String filterType,
     int pageSize = 2000,
+    bool forceRefresh = false,
   }) async {
-    switch (filterType) {
-      case 'dead':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q.eq('is_dead', true),
-        );
-      case 'birthday':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q.not('birthday', 'is', null),
-        );
-      case 'visited':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q
-              .not('survey_status', 'is', null)
-              .neq('survey_status', '')
-              .neq('survey_status', 'pending'),
-        );
-      case 'nonvoters':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q.or('favor_status.is.null,favor_status.neq.voted'),
-        );
-      case 'partyworker':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q
-              .not('party_worker', 'is', null)
-              .neq('party_worker', ''),
-        );
-      case 'favourwise':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q
-              .not('favor_status', 'is', null)
-              .neq('favor_status', ''),
-        );
-      case 'mobile':
-        return fetchAllRows(
-          pageSize: pageSize,
-          filters: (q) => q
-              .not('mobile_number', 'is', null)
-              .neq('mobile_number', ''),
-        );
-      default:
-        return [];
+    Future<List<Map<String, dynamic>>> fetchUncached() {
+      switch (filterType) {
+        case 'dead':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q.eq('is_dead', true),
+          );
+        case 'birthday':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q.not('birthday', 'is', null),
+          );
+        case 'visited':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q
+                .not('survey_status', 'is', null)
+                .neq('survey_status', '')
+                .neq('survey_status', 'pending'),
+          );
+        case 'nonvoters':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q.or('favor_status.is.null,favor_status.neq.voted'),
+          );
+        case 'partyworker':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q
+                .not('party_worker', 'is', null)
+                .neq('party_worker', ''),
+          );
+        case 'favourwise':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q
+                .not('favor_status', 'is', null)
+                .neq('favor_status', ''),
+          );
+        case 'mobile':
+          return fetchAllRows(
+            pageSize: pageSize,
+            filters: (q) => q
+                .not('mobile_number', 'is', null)
+                .neq('mobile_number', ''),
+          );
+        default:
+          return Future.value([]);
+      }
     }
+
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'voters:special:$filterType',
+      ttl: const Duration(minutes: 15),
+      forceRefresh: forceRefresh,
+      fetcher: fetchUncached,
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+    );
   }
 
-  /// Update a voter record.
+  /// Update a voter record and invalidate cached voter data.
   Future<void> updateVoter(String id, Map<String, dynamic> data) async {
     await _supabase
         .from(kVotersTable)
         .update(data)
         .eq('id', id);
+    await _cache.invalidateAllVoterData();
   }
 
-  /// Insert a new voter record.
+  /// Insert a new voter record and invalidate cached voter data.
   Future<void> insertVoter(Map<String, dynamic> data) async {
     await _supabase.from(kVotersTable).insert(data);
+    await _cache.invalidateAllVoterData();
   }
 
-  /// Delete a voter record.
+  /// Delete a voter record and invalidate cached voter data.
   Future<void> deleteVoter(String id) async {
     await _supabase.from(kVotersTable).delete().eq('id', id);
+    await _cache.invalidateAllVoterData();
   }
 
-  /// Get a single voter by ID.
-  Future<Map<String, dynamic>?> getVoterById(String id) async {
-    final response = await _supabase
-        .from(kVotersTable)
-        .select()
-        .eq('id', id)
-        .maybeSingle();
-
-    return response;
+  /// Get a single voter by ID with caching.
+  Future<Map<String, dynamic>?> getVoterById(
+    String id, {
+    bool forceRefresh = false,
+  }) async {
+    return _cache.getOrFetch<Map<String, dynamic>?>(
+      key: 'voters:id:$id',
+      ttl: const Duration(minutes: 20),
+      forceRefresh: forceRefresh,
+      fetcher: () async {
+        final response = await _supabase
+            .from(kVotersTable)
+            .select()
+            .eq('id', id)
+            .maybeSingle();
+        return response == null ? null : Map<String, dynamic>.from(response);
+      },
+      decode: (raw) => raw == null ? null : Map<String, dynamic>.from(raw as Map),
+    );
   }
 
-  /// Get statistics using RPC ( mirrors the web's RPC calls )
-  Future<Map<String, dynamic>> getVoterStatistics() async {
+  /// Get statistics using RPC with caching.
+  Future<Map<String, dynamic>> getVoterStatistics({bool forceRefresh = false}) async {
     try {
-      final response = await _supabase.rpc('get_voter_statistics');
-      return Map<String, dynamic>.from(response as Map);
+      return await _cache.getOrFetch<Map<String, dynamic>>(
+        key: 'rpc:get_voter_statistics',
+        ttl: const Duration(minutes: 30),
+        forceRefresh: forceRefresh,
+        fetcher: () async {
+          final response = await _supabase.rpc('get_voter_statistics');
+          return Map<String, dynamic>.from(response as Map);
+        },
+        decode: (raw) => Map<String, dynamic>.from(raw as Map),
+      );
     } catch (e) {
-      // Return empty stats if RPC fails
       return {
         'total_voters': 0,
         'age_groups': <String, int>{},
@@ -458,13 +602,83 @@ class VoterService {
     }
   }
 
-  /// Get distinct part numbers (booths)
-  Future<List<dynamic>> getDistinctPartNumbers() async {
+  /// Get distinct part numbers (booths) with caching.
+  Future<List<dynamic>> getDistinctPartNumbers({bool forceRefresh = false}) async {
     try {
-      final response = await _supabase.rpc('get_distinct_part_numbers');
-      return List<dynamic>.from(response as List);
+      return await _cache.getOrFetch<List<dynamic>>(
+        key: 'rpc:get_distinct_part_numbers',
+        ttl: const Duration(minutes: 30),
+        forceRefresh: forceRefresh,
+        fetcher: () async {
+          final response = await _supabase.rpc('get_distinct_part_numbers');
+          return List<dynamic>.from(response as List);
+        },
+        decode: (raw) => List<dynamic>.from(raw as List),
+      );
     } catch (e) {
       return [];
     }
+  }
+
+  /// Calls any read-only RPC returning rows, paginating past PostgREST's 1000-row cap, with caching.
+  Future<List<Map<String, dynamic>>> callCachedRpcList(
+    String rpcName, {
+    Duration ttl = const Duration(minutes: 30),
+    bool forceRefresh = false,
+  }) async {
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'rpc:$rpcName',
+      ttl: ttl,
+      forceRefresh: forceRefresh,
+      fetcher: () async {
+        const pageSize = 1000;
+        final List<Map<String, dynamic>> allRows = [];
+        int from = 0;
+        while (true) {
+          final response = await _supabase
+              .rpc(rpcName)
+              .range(from, from + pageSize - 1);
+          final chunk = List<Map<String, dynamic>>.from(response as List);
+          if (chunk.isEmpty) break;
+          allRows.addAll(chunk);
+          if (chunk.length < pageSize) break;
+          from += pageSize;
+        }
+        return allRows;
+      },
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+    );
+  }
+
+  /// Fetches all duplicate voter clusters across paginated RPC pages with caching.
+  Future<List<Map<String, dynamic>>> getDuplicateVoters({
+    bool forceRefresh = false,
+  }) async {
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'rpc:get_duplicate_voters_all',
+      ttl: const Duration(minutes: 30),
+      forceRefresh: forceRefresh,
+      decode: (raw) => (raw as List)
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList(),
+      fetcher: () async {
+        const pageSize = 1000;
+        final List<Map<String, dynamic>> allRows = [];
+        int from = 0;
+        while (true) {
+          final response = await _supabase
+              .rpc('get_duplicate_voters')
+              .range(from, from + pageSize - 1);
+          final chunk = List<Map<String, dynamic>>.from(response as List);
+          if (chunk.isEmpty) break;
+          allRows.addAll(chunk);
+          if (chunk.length < pageSize) break;
+          from += pageSize;
+        }
+        return allRows;
+      },
+    );
   }
 }

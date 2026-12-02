@@ -1762,4 +1762,16 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'குடும்ப அடிப்படையிலான தனிநபர் வாக்குச் சீட்டுகள்';
+
+  @override
+  String get search_ageFrom => 'வயது முதல்';
+
+  @override
+  String get search_ageTo => 'வயது வரை';
+
+  @override
+  String get search_allGenders => 'அனைத்து பாலினம்';
+
+  @override
+  String get common_apply => 'பயன்படுத்து';
 }

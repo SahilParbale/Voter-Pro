@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 /// Master-Detail split desktop search & voter profile view.
@@ -29,6 +30,8 @@ class DesktopSearchView extends StatefulWidget {
 class _DesktopSearchViewState extends State<DesktopSearchView> {
   final _voterService = VoterService();
   final _searchCtrl = TextEditingController();
+  final _ageFromCtrl = TextEditingController();
+  final _ageToCtrl = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
 
@@ -39,9 +42,12 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   bool _hasMore = true;
   String? _error;
   String _searchText = '';
+  String _selectedGender = 'all';
 
   final int _pageSize = 50;
   int _currentPage = 0;
+
+  bool get _isAgeWise => widget.searchType == 'age';
 
   @override
   void initState() {
@@ -59,6 +65,8 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _ageFromCtrl.dispose();
+    _ageToCtrl.dispose();
     _scrollController.dispose();
     _debounce?.cancel();
     super.dispose();
@@ -123,6 +131,32 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
             }
             _currentPage = page;
             _hasMore = end < total;
+          });
+        }
+      } else if (_isAgeWise) {
+        final ageFrom = int.tryParse(_ageFromCtrl.text.trim());
+        final ageTo = int.tryParse(_ageToCtrl.text.trim());
+        data = await _voterService.searchVotersAdvanced(
+          filters: AdvancedSearchFilters(
+            term: searchTerm.isEmpty ? null : searchTerm,
+            ageFrom: ageFrom,
+            ageTo: ageTo,
+            gender: _selectedGender == 'all' ? null : _selectedGender,
+          ),
+          pageSize: _pageSize,
+          page: page,
+          orderBy: 'age',
+        );
+        if (mounted) {
+          setState(() {
+            if (isFirstPage) {
+              _voters = data;
+              _selectedVoter = data.isNotEmpty ? data.first : null;
+            } else {
+              _voters.addAll(data);
+            }
+            _currentPage = page;
+            _hasMore = data.length == _pageSize;
           });
         }
       } else if (isNameSearch) {
@@ -249,6 +283,30 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
                         onChanged: _onSearch,
                         onClear: () => _onSearch(''),
                       ),
+                      if (_isAgeWise) ...[
+                        const SizedBox(height: 10),
+                        AgeGenderFilterBar(
+                          compact: true,
+                          ageFromController: _ageFromCtrl,
+                          ageToController: _ageToCtrl,
+                          selectedGender: _selectedGender,
+                          onGenderChanged: (val) {
+                            setState(() => _selectedGender = val);
+                            _fetchPage(0);
+                          },
+                          onApply: () {
+                            FocusScope.of(context).unfocus();
+                            _fetchPage(0);
+                          },
+                          onReset: () {
+                            FocusScope.of(context).unfocus();
+                            _ageFromCtrl.clear();
+                            _ageToCtrl.clear();
+                            setState(() => _selectedGender = 'all');
+                            _fetchPage(0);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,

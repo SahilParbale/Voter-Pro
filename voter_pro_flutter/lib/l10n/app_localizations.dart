@@ -3203,6 +3203,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Individual slips grouped by household'**
   String get familyMemberSlip_subtitleShort;
+
+  /// No description provided for @search_ageFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Age From'**
+  String get search_ageFrom;
+
+  /// No description provided for @search_ageTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Age To'**
+  String get search_ageTo;
+
+  /// No description provided for @search_allGenders.
+  ///
+  /// In en, this message translates to:
+  /// **'All Genders'**
+  String get search_allGenders;
+
+  /// No description provided for @common_apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get common_apply;
 }
 
 class _AppLocalizationsDelegate

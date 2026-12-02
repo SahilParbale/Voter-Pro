@@ -1744,4 +1744,16 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'परिवार के अनुसार व्यक्तिगत पर्चियाँ';
+
+  @override
+  String get search_ageFrom => 'आयु से';
+
+  @override
+  String get search_ageTo => 'आयु तक';
+
+  @override
+  String get search_allGenders => 'सभी लिंग';
+
+  @override
+  String get common_apply => 'लागू करें';
 }

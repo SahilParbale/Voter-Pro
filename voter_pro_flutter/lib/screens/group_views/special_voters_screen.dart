@@ -8,6 +8,7 @@ import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/services/cache_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -20,6 +21,7 @@ class SpecialVotersScreen extends ConsumerStatefulWidget {
 
 class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
   final _supabase = Supabase.instance.client;
+  final _cache = CacheService.instance;
   List<Map<String, dynamic>> _voters = [];
   bool _isLoading = true;
   String? _error;
@@ -30,22 +32,35 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
     _fetchSpecialVoters();
   }
 
-  Future<void> _fetchSpecialVoters() async {
+  Future<void> _fetchSpecialVoters({bool forceRefresh = false}) async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final response = await _supabase
-          .from('voters')
-          .select()
-          .eq('is_special', true)
-          .order('applicant_full_name');
+      final list = await _cache.getOrFetch<List<Map<String, dynamic>>>(
+        key: 'voters:special_is_special',
+        ttl: const Duration(minutes: 15),
+        forceRefresh: forceRefresh,
+        fetcher: () async {
+          final response = await _supabase
+              .from('voters')
+              .select()
+              .eq('is_special', true)
+              .order('applicant_full_name');
+          return List<Map<String, dynamic>>.from(response as List);
+        },
+        decode: (raw) => (raw as List)
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList(),
+      );
 
-      setState(() {
-        _voters = List<Map<String, dynamic>>.from(response as List);
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _voters = list;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -60,6 +75,7 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
     final l10n = AppLocalizations.of(context)!;
     try {
       await _supabase.from('voters').update({'is_special': false}).eq('id', voterId);
+      await _cache.invalidateAllVoterData();
 
       setState(() {
         _voters.removeWhere((v) => v['id'] == voterId);
@@ -221,7 +237,7 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                           ? AppErrorState(
                               message: l10n.special_unableToLoad,
                               retryLabel: l10n.common_retry,
-                              onRetry: _fetchSpecialVoters,
+                              onRetry: () => _fetchSpecialVoters(forceRefresh: true),
                             )
                           : _voters.isEmpty
                               ? AppEmptyState(
@@ -286,7 +302,7 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: _fetchSpecialVoters,
+                            onRefresh: () => _fetchSpecialVoters(forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 if (constraints.maxWidth >= 620) {

@@ -13,13 +13,19 @@ final allVotersProvider = FutureProvider.family<List<Map<String, dynamic>>, Quer
 });
 
 /// Provider for voter count
-final voterCountProvider = FutureProvider<int>((ref) async {
+final voterCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final service = ref.watch(voterServiceProvider);
   return service.getVoterCount();
 });
 
+/// Provider for voted voter count
+final votedCountProvider = FutureProvider.autoDispose<int>((ref) async {
+  final service = ref.watch(voterServiceProvider);
+  return service.getVotedVoterCount();
+});
+
 /// Provider for voter statistics
-final voterStatisticsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final voterStatisticsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
   final service = ref.watch(voterServiceProvider);
   return service.getVoterStatistics();
 });

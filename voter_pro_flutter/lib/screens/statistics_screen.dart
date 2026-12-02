@@ -1,10 +1,10 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -16,7 +16,7 @@ class StatisticsScreen extends StatefulWidget {
 }
 
 class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerProviderStateMixin {
-  final _supabase = Supabase.instance.client;
+  final _voterService = VoterService();
   late final TabController _tabController;
 
   bool _isLoading = true;
@@ -49,16 +49,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     super.dispose();
   }
 
-  Future<void> _fetchStatistics() async {
+  Future<void> _fetchStatistics({bool forceRefresh = false}) async {
     try {
       setState(() {
         _isLoading = true;
         _error = null;
       });
 
-      final response = await _supabase.rpc('get_voter_statistics');
+      final response = await _voterService.getVoterStatistics(forceRefresh: forceRefresh);
 
-      if (response != null && response is Map) {
+      if (response.isNotEmpty) {
         _totalVoters = (response['total_voters'] as num?)?.toInt() ?? 0;
 
         final ageGroups = response['age_groups'] as Map<String, dynamic>? ?? {};
@@ -91,8 +91,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
       }
 
       try {
-        final partsResponse = await _supabase.rpc('get_distinct_part_numbers');
-        _totalBooths = (partsResponse as List).length;
+        final partsResponse = await _voterService.getDistinctPartNumbers(forceRefresh: forceRefresh);
+        _totalBooths = partsResponse.length;
       } catch (_) {
         _totalBooths = 0;
       }
@@ -123,7 +123,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
                 tooltip: l10n.common_refresh,
-                onTap: _fetchStatistics,
+                onTap: () => _fetchStatistics(forceRefresh: true),
               ),
               const SizedBox(width: 8),
               AppHeaderActionButton(
@@ -169,7 +169,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 : _error != null
                     ? AppErrorState(
                         message: l10n.stats_rpcErrorText,
-                        onRetry: _fetchStatistics,
+                        onRetry: () => _fetchStatistics(forceRefresh: true),
                         retryLabel: l10n.common_retry,
                       )
                     : Column(
@@ -239,7 +239,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     if (_error != null) {
       return AppErrorState(
         message: l10n.stats_rpcErrorText,
-        onRetry: _fetchStatistics,
+        onRetry: () => _fetchStatistics(forceRefresh: true),
         retryLabel: l10n.common_retry,
       );
     }
@@ -340,7 +340,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     }
     return RefreshIndicator(
       color: AppTheme.primaryDark,
-      onRefresh: _fetchStatistics,
+      onRefresh: () => _fetchStatistics(forceRefresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 8, AppTheme.pagePadding, 24),
         children: [_buildAgeCard(l10n)],
@@ -456,7 +456,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
     }
     return RefreshIndicator(
       color: AppTheme.primaryDark,
-      onRefresh: _fetchStatistics,
+      onRefresh: () => _fetchStatistics(forceRefresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 8, AppTheme.pagePadding, 24),
         children: [_buildGenderCard(l10n)],

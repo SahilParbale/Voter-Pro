@@ -516,5 +516,9 @@
   "familyVoting_comingSoon": "कुटुंब मतदान स्थिती मागोवा पुढील अपडेटमध्ये उपलब्ध होईल.",
   "familyVoting_subtitleShort": "कुटुंब मतदान स्थिती व संपर्क मागोवा",
   "familyMemberSlip_comingSoon": "सदस्य-निहाय मतदान स्लिप पुढील अपडेटमध्ये उपलब्ध होईल.",
-  "familyMemberSlip_subtitleShort": "कुटुंबानुसार वैयक्तिक मतदान स्लिप"
+  "familyMemberSlip_subtitleShort": "कुटुंबानुसार वैयक्तिक मतदान स्लिप",
+  "search_ageFrom": "वय (पासून)",
+  "search_ageTo": "वय (पर्यंत)",
+  "search_allGenders": "सर्व लिंग",
+  "common_apply": "लागू करा"
 }
