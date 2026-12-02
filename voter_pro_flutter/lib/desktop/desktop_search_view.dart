@@ -203,8 +203,10 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
                     (v['applicant_full_name_l1'] as String?) ??
                     '')
                 .toLowerCase();
-            final voterId = (v['voter_id'] as String? ?? '').toLowerCase();
-            final mobile = (v['mobile_no'] as String? ?? '').toLowerCase();
+            final voterId =
+                (v['voter_id'] as String? ?? v['epic_number'] as String? ?? '').toLowerCase();
+            final mobile =
+                (v['mobile_no'] as String? ?? v['mobile_number'] as String? ?? '').toLowerCase();
             return name.contains(q) || voterId.contains(q) || mobile.contains(q);
           }).toList();
         }

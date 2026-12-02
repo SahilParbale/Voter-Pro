@@ -12,9 +12,9 @@ class CasteWiseScreen extends StatelessWidget {
     return GroupWiseList(
       title: l10n.reports_casteWise,
       rpcFunction: 'get_caste_counts',
-      itemKey: 'caste_name',
+      itemKey: 'caste',
       countKey: 'voter_count',
       searchHint: l10n.group_searchCaste,
-      dbFilterColumn: 'caste_name');
+      dbFilterColumn: 'caste');
   }
 }

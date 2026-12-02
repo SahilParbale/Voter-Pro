@@ -195,7 +195,7 @@ class VoterService {
       final st = filters.term!.trim();
       if (st.isNotEmpty) {
         query = query.or(
-          'applicant_full_name.ilike.*$st*,applicant_full_name_l1.ilike.*$st*,epic_number.ilike.*$st*,v_address.ilike.*$st*,part_no.ilike.*$st*',
+          'applicant_full_name.ilike.*$st*,applicant_full_name_l1.ilike.*$st*,epic_number.ilike.*$st*,v_address.ilike.*$st*,v_address_l1.ilike.*$st*,part_no.ilike.*$st*',
         );
       }
     }
@@ -234,9 +234,13 @@ class VoterService {
       query = query.ilike('part_no', '%${filters.boothNo}%');
     }
 
-    // Apply srNo (slnoinpart) filter - supports multiple comma-separated values
+    // Apply srNo (slnoinpart) filter - supports multiple comma-separated integers
     if (filters.srNo != null && filters.srNo!.isNotEmpty) {
-      final srParts = filters.srNo!.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+      final srParts = filters.srNo!
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => int.tryParse(s) != null)
+          .toList();
       if (srParts.isNotEmpty) {
         // Use .or() with eq for each value since 'in' is a Dart keyword
         final conditions = srParts.map((sr) => 'slnoinpart.eq.$sr').join(',');
