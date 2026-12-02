@@ -59,10 +59,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-        child: Stack(
-          children: [
+      backgroundColor: AppTheme.primaryDark,
+      body: SizedBox.expand(
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(color: AppTheme.primaryDark),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
             // Subtle geometric rings
             Positioned(
               top: -80,
@@ -186,6 +191,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               ),
             ),
           ],
+        ),
         ),
       ),
     );

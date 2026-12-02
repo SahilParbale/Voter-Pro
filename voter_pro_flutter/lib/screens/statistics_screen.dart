@@ -267,11 +267,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                 value: L10nFormat.number(context, _totalBooths),
                 color: AppTheme.successColor,
               );
-              final refreshBtn = OutlinedButton.icon(
-                onPressed: _fetchStatistics,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(l10n.common_refresh),
-              );
               final exportBtn = ElevatedButton.icon(
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -299,11 +294,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         ],
                       ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      alignment: WrapAlignment.end,
-                      children: [refreshBtn, exportBtn],
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: exportBtn,
                     ),
                   ] else
                     Row(
@@ -312,8 +305,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         const SizedBox(width: 16),
                         Expanded(child: boothsCard),
                         const SizedBox(width: 16),
-                        refreshBtn,
-                        const SizedBox(width: 10),
                         exportBtn,
                       ],
                     ),

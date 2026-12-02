@@ -51,9 +51,13 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        final message = e is InvalidActivationKeyException
+            ? l10n.login_invalidKey
+            : e.toString().replaceAll('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content: Text(message),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -104,8 +108,7 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                   Expanded(
                     flex: 5,
                     child: Container(
-                      decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
-                      padding: const EdgeInsets.all(36),
+                      decoration: const BoxDecoration(color: AppTheme.primaryDark),
                       child: Stack(
                         children: [
                           Positioned(
@@ -132,9 +135,11 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                               ),
                             ),
                           ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+                          Padding(
+                            padding: const EdgeInsets.all(36),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                               Container(
                                 width: 64,
                                 height: 64,
@@ -198,6 +203,7 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                                 ),
                               ),
                             ],
+                          ),
                           ),
                         ],
                       ),

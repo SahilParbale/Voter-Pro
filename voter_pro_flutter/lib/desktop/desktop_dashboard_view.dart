@@ -109,65 +109,46 @@ class DesktopDashboardView extends ConsumerWidget {
                       horizontal: contentWidth < 560 ? 16 : 22,
                       vertical: 16,
                     ),
-                    child: Wrap(
-                      spacing: 14,
-                      runSpacing: 12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      alignment: WrapAlignment.spaceBetween,
+                    child: Row(
                       children: [
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: contentWidth < 560 ? contentWidth : contentWidth - 210,
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryDark,
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 22),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.headerGradient,
-                                  borderRadius: BorderRadius.circular(14),
+                              Text(
+                                '${_getGreeting(l10n)} $displayName',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.inkPrimary,
+                                  letterSpacing: -0.3,
                                 ),
-                                child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 22),
                               ),
-                              const SizedBox(width: 14),
-                              Flexible(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${_getGreeting(l10n)} $displayName',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.inkPrimary,
-                                        letterSpacing: -0.3,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      l10n.dashboard_adminActionsDesc,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 13,
-                                        color: AppTheme.inkMuted,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
+                              const SizedBox(height: 2),
+                              Text(
+                                l10n.dashboard_adminActionsDesc,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  fontSize: 13,
+                                  color: AppTheme.inkMuted,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => ref.invalidate(voterCountProvider),
-                          icon: const Icon(Icons.refresh_rounded, size: 17),
-                          label: Text(l10n.desktop_refreshStats),
                         ),
                       ],
                     ),

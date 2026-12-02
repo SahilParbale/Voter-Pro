@@ -202,25 +202,15 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      AppStatusPill(
-                        label: l10n.special_votersTitle(
-                          L10nFormat.number(context, _voters.length),
-                        ),
-                        color: AppTheme.warningDark,
-                        icon: Icons.star_rounded,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppStatusPill(
+                      label: l10n.special_votersTitle(
+                        L10nFormat.number(context, _voters.length),
                       ),
-                      OutlinedButton.icon(
-                        onPressed: _fetchSpecialVoters,
-                        icon: const Icon(Icons.refresh_rounded, size: 17),
-                        label: Text(l10n.common_refresh),
-                      ),
-                    ],
+                      color: AppTheme.warningDark,
+                      icon: Icons.star_rounded,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),

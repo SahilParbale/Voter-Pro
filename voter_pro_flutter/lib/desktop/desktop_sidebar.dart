@@ -131,7 +131,7 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        gradient: AppTheme.headerGradient,
+                        color: AppTheme.primaryDark,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
@@ -189,7 +189,7 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    gradient: AppTheme.headerGradient,
+                    color: AppTheme.primaryDark,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(

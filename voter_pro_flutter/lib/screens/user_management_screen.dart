@@ -315,24 +315,12 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               onClear: () => setState(() => _searchQuery = ''),
                             ),
                           ),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              AppStatusPill(
-                                label: l10n.users_authorizedCount(
-                                  L10nFormat.number(context, filteredAdmins.length),
-                                ),
-                                color: AppTheme.primaryDark,
-                                icon: Icons.verified_user_outlined,
-                              ),
-                              OutlinedButton.icon(
-                                onPressed: _fetchAdmins,
-                                icon: const Icon(Icons.refresh_rounded, size: 17),
-                                label: Text(l10n.common_refresh),
-                              ),
-                            ],
+                          AppStatusPill(
+                            label: l10n.users_authorizedCount(
+                              L10nFormat.number(context, filteredAdmins.length),
+                            ),
+                            color: AppTheme.primaryDark,
+                            icon: Icons.verified_user_outlined,
                           ),
                         ],
                       );

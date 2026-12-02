@@ -500,7 +500,7 @@ class _DesktopVoterDetailPane extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
-              gradient: AppTheme.headerGradient,
+              color: AppTheme.primaryDark,
               borderRadius: BorderRadius.vertical(top: Radius.circular(15)),
             ),
             child: Row(

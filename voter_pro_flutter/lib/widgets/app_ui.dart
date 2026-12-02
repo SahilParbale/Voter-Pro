@@ -34,7 +34,7 @@ class AppCurvedHeader extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        gradient: AppTheme.headerGradient,
+        color: AppTheme.primaryDark,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(28),
           bottomRight: Radius.circular(28),
