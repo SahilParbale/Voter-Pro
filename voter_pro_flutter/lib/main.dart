@@ -11,10 +11,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
 
-// Supabase credentials — copied from .env
-const String supabaseUrl = 'https://dvyachubtlgkpuaumruh.supabase.co';
-const String supabaseAnonKey =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2eWFjaHVidGxna3B1YXVtcnVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQwNDE2NjksImV4cCI6MjA3OTYxNzY2OX0.AoBWXi27i7ppnx3McTbqGPPoW76Oweh5JhgDST3QRXg';
+// Supabase credentials (project: wqmemdlmamqojtmzcoja)
+const String supabaseUrl = 'https://wqmemdlmamqojtmzcoja.supabase.co';
+const String supabasePublishableKey =
+    'sb_publishable_-3dgfbqhjiy1kG1w-RJn8g_7Ki9AXwK';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +28,10 @@ Future<void> main() async {
   }
 
   // Initialize Supabase
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  );
 
   runApp(const ProviderScope(child: VoterProApp()));
 }

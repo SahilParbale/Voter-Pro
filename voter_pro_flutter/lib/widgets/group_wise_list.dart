@@ -101,8 +101,13 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
       String key = (row[widget.itemKey]?.toString() ?? '').trim();
       if (key.isEmpty) key = 'Others';
 
-      final count =
-          int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
+      final count = int.tryParse(
+            row[widget.countKey]?.toString() ??
+                row['voter_count']?.toString() ??
+                row['count']?.toString() ??
+                '1',
+          ) ??
+          1;
       aggregate[key] = (aggregate[key] ?? 0) + count;
     }
 

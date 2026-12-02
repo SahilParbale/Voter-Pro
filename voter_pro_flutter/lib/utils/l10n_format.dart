@@ -105,19 +105,16 @@ class L10nFormat {
   static String _pickLocalizedField(
     BuildContext context,
     Map<String, dynamic> voter,
-    String primaryKey,
-    String localKey,
+    String marathiKey,
+    String englishKey,
   ) {
     final langCode = Localizations.localeOf(context).languageCode;
-    final primary = voter[primaryKey]?.toString().trim() ?? '';
-    final local = voter[localKey]?.toString().trim() ?? '';
-    if ((langCode == 'mr' || langCode == 'hi') && local.isNotEmpty) {
-      return digits(context, local);
+    final marathi = voter[marathiKey]?.toString().trim() ?? '';
+    final english = voter[englishKey]?.toString().trim() ?? '';
+    if (langCode == 'mr' || langCode == 'hi') {
+      return digits(context, marathi.isNotEmpty ? marathi : english);
     }
-    if (primary.isNotEmpty) {
-      return digits(context, primary);
-    }
-    return digits(context, local);
+    return digits(context, english.isNotEmpty ? english : marathi);
   }
 
   static String voterName(BuildContext context, Map<String, dynamic> voter) {

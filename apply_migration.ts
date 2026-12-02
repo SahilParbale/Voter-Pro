@@ -25,5 +25,5 @@ console.log('SQL:', sql);
 // Note: Supabase JS client can't execute raw DDL directly
 // This script will output the SQL to be run manually in Supabase dashboard
 console.log('\n\nPlease run this SQL in your Supabase SQL Editor:');
-console.log('https://supabase.com/dashboard/project/dvyachubtlgkpuaumruh/sql/new');
+console.log('https://supabase.com/dashboard/project/wqmemdlmamqojtmzcoja/sql/new');
 console.log('\n' + sql);
