@@ -3,10 +3,8 @@ dist/
 build/
 coverage/
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -19,5 +17,13 @@ Thumbs.db
 *.local
 public/uploads/
 *.log
+build-log.txt
+build_log.txt
+build_web_log.txt
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
 package-lock.json
 yarn.lock
