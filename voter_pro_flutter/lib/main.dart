@@ -30,7 +30,7 @@ Future<void> main() async {
   // Initialize Supabase
   await Supabase.initialize(
     url: supabaseUrl,
-    publishableKey: supabasePublishableKey,
+    anonKey: supabasePublishableKey,
   );
 
   runApp(const ProviderScope(child: VoterProApp()));
