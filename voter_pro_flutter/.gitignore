@@ -1,6 +1,13 @@
 # Miscellaneous
+.env*
+!.env.example
 *.class
 *.log
+build_log.txt
+build_web_log.txt
+*.jks
+*.keystore
+key.properties
 *.pyc
 *.swp
 .DS_Store
