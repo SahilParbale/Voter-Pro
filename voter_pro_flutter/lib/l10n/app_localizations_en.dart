@@ -18,16 +18,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login_subtitle => 'Sign in to continue to Voter Pro';
 
   @override
+  String get login_portalSubtitle => 'Official Administrative Portal';
+
+  @override
+  String get login_authorizedOnly => 'Authorized Access Only';
+
+  @override
   String get login_fullName => 'Full Name';
 
   @override
   String get login_fullNamePlaceholder => 'Enter your full name';
 
   @override
+  String get login_nameRequired => 'Name is required';
+
+  @override
   String get login_mobile => 'Mobile Number';
 
   @override
   String get login_mobilePlaceholder => 'Enter mobile number';
+
+  @override
+  String get login_mobileRequired => 'Mobile number is required';
 
   @override
   String get login_email => 'Email (optional)';
@@ -42,7 +54,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login_activationKeyPlaceholder => 'Enter activation key';
 
   @override
+  String get login_keyRequired => 'Security key is required';
+
+  @override
   String get login_submit => 'Sign In';
+
+  @override
+  String get login_authenticate => 'Authenticate';
 
   @override
   String get login_loading => 'Signing in...';
@@ -51,7 +69,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login_error => 'Login Failed';
 
   @override
-  String get login_invalidKey => 'Invalid Activation Key';
+  String get login_invalidKey =>
+      'Invalid Activation Key. Please enter the correct key.';
+
+  @override
+  String login_copyright(String year) {
+    return '© $year Voter Pro Intelligence Systems';
+  }
+
+  @override
+  String get nav_home => 'Home';
+
+  @override
+  String get nav_stats => 'Stats';
+
+  @override
+  String get nav_users => 'Users';
 
   @override
   String get dashboard_title => 'Dashboard';
@@ -87,6 +120,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard_logout => 'Logout';
 
   @override
+  String dashboard_bannerNotFound(String number) {
+    return 'Banner $number not found';
+  }
+
+  @override
   String get search_title => 'Search Voters';
 
   @override
@@ -99,7 +137,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search_loading => 'Searching...';
 
   @override
+  String search_showingRecords(String count) {
+    return 'SHOWING $count RECORDS';
+  }
+
+  @override
   String get reports_title => 'Reports';
+
+  @override
+  String get reports_subtitle => 'Generate powerful insights and analytics.';
+
+  @override
+  String get reports_searchPlaceholder => 'Search reports...';
+
+  @override
+  String get reports_noReportsFound => 'No reports found.';
 
   @override
   String get reports_addressWise => 'Address Wise';
@@ -177,6 +229,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_close => 'Close';
 
   @override
+  String get common_ok => 'OK';
+
+  @override
+  String get common_done => 'Done';
+
+  @override
+  String get common_select => 'Select';
+
+  @override
+  String get common_others => 'Others';
+
+  @override
+  String get common_requiredField => 'This field is required';
+
+  @override
+  String get common_comingSoonInProgress =>
+      'Coming soon — implementation in progress';
+
+  @override
+  String common_errorWithDetails(String error) {
+    return 'Error: $error';
+  }
+
+  @override
   String get common_loading => 'Loading...';
 
   @override
@@ -201,6 +277,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_total => 'Total';
 
   @override
+  String get gender_male => 'Male';
+
+  @override
+  String get gender_female => 'Female';
+
+  @override
+  String get gender_other => 'Other';
+
+  @override
   String get voter_id => 'Voter ID';
 
   @override
@@ -208,6 +293,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voter_age => 'Age';
+
+  @override
+  String voter_ageYears(String age) {
+    return '$age YRS';
+  }
+
+  @override
+  String voter_partChip(String partNo) {
+    return 'PART $partNo';
+  }
+
+  @override
+  String get voter_personalInfo => 'Personal Information';
+
+  @override
+  String get voter_detailsTitle => 'Voter Details';
 
   @override
   String get voter_gender => 'Gender';
@@ -247,6 +348,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get language_english => 'English';
+
+  @override
+  String get language_hindi => 'हिंदी';
 
   @override
   String get language_marathi => 'मराठी';
@@ -621,4 +725,483 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notification_ago_d => 'd ago';
+
+  @override
+  String get notification_item1Title => 'New Voter Added';
+
+  @override
+  String notification_item1Msg(String ward) {
+    return 'A new voter has been registered in Ward $ward.';
+  }
+
+  @override
+  String get notification_item2Title => 'Survey Completed';
+
+  @override
+  String notification_item2Msg(String booth) {
+    return 'The booth-level survey for Booth $booth is now complete.';
+  }
+
+  @override
+  String get notification_item3Title => 'System Update';
+
+  @override
+  String notification_item3Msg(String version) {
+    return 'Application version $version is now available for download.';
+  }
+
+  @override
+  String get notification_item4Title => 'Meeting Reminder';
+
+  @override
+  String notification_item4Msg(String time) {
+    return 'Party worker meeting scheduled for tomorrow at $time.';
+  }
+
+  @override
+  String get notification_time10Am => '10 AM';
+
+  @override
+  String get about_companyName => 'Krishna Consultant, Pune';
+
+  @override
+  String about_experienceBadge(String years) {
+    return '$years+ Years Experience';
+  }
+
+  @override
+  String about_description(String years, String candidates) {
+    return 'For the past $years years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over $candidates candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.';
+  }
+
+  @override
+  String get about_softwareTitle => 'Our Software Solutions';
+
+  @override
+  String get about_softwareIntro =>
+      'Krishna Consultant proudly holds the distinction of creating India\'s first three software solutions designed exclusively for political leaders:';
+
+  @override
+  String get about_software1 => 'Chanakya';
+
+  @override
+  String get about_software2 => 'Auto Dial';
+
+  @override
+  String get about_software3 => 'Online Office';
+
+  @override
+  String get about_servicesTitle => 'Our Services';
+
+  @override
+  String get about_servicesDesc =>
+      'From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.';
+
+  @override
+  String get about_contactUs => 'Contact Us';
+
+  @override
+  String get about_office => 'Office';
+
+  @override
+  String get about_officeAddress => 'Pune, Maharashtra';
+
+  @override
+  String about_copyright(String year) {
+    return '© $year Krishna Consultant. All rights reserved.';
+  }
+
+  @override
+  String get query_userNotSynced => 'User not synced to database yet.';
+
+  @override
+  String query_errorFetching(String error) {
+    return 'Error fetching queries: $error';
+  }
+
+  @override
+  String get query_fillRequired => 'Please fill all required fields';
+
+  @override
+  String get query_submitSuccess => 'Query submitted successfully!';
+
+  @override
+  String query_errorSubmitting(String error) {
+    return 'Error submitting query: $error';
+  }
+
+  @override
+  String get query_submitTab => 'Submit Query';
+
+  @override
+  String get query_myQueriesTab => 'My Queries';
+
+  @override
+  String get query_submitNewTitle => 'Submit New Query';
+
+  @override
+  String get query_titleLabel => 'Query Title';
+
+  @override
+  String get query_titleHint => 'Brief title for your query';
+
+  @override
+  String get query_categoryLabel => 'Category';
+
+  @override
+  String get query_priorityLabel => 'Priority';
+
+  @override
+  String get query_descriptionLabel => 'Detailed Description';
+
+  @override
+  String get query_descriptionHint => 'Please describe your query in detail...';
+
+  @override
+  String get query_submitting => 'Submitting...';
+
+  @override
+  String get query_noQueriesFound => 'No Queries Found';
+
+  @override
+  String get query_noQueriesDesc => 'You have not submitted any queries yet.';
+
+  @override
+  String get query_submitFirst => 'Submit First Query';
+
+  @override
+  String get query_noTitle => 'No Title';
+
+  @override
+  String get query_generalCategory => 'General';
+
+  @override
+  String get query_officialResponse => 'Official Response';
+
+  @override
+  String get query_catBug => 'Bug';
+
+  @override
+  String get query_catFeature => 'Feature';
+
+  @override
+  String get query_catEnhancement => 'Enhancement';
+
+  @override
+  String get query_catSupport => 'Support';
+
+  @override
+  String get query_prioLow => 'Low';
+
+  @override
+  String get query_prioMedium => 'Medium';
+
+  @override
+  String get query_prioHigh => 'High';
+
+  @override
+  String get query_prioCritical => 'Critical';
+
+  @override
+  String get query_statusUnderReview => 'Under Review';
+
+  @override
+  String get query_statusInProgress => 'In Progress';
+
+  @override
+  String get query_statusCompleted => 'Completed';
+
+  @override
+  String get survey_submitSuccess => 'Survey submitted successfully!';
+
+  @override
+  String get survey_newBtn => 'New';
+
+  @override
+  String get survey_tabNonVoter => 'Non Voter';
+
+  @override
+  String get survey_tabNameWise => 'Name Wise';
+
+  @override
+  String get survey_tabSocietyWise => 'Society Wise';
+
+  @override
+  String get survey_nameWiseTitle => 'Name Wise Survey';
+
+  @override
+  String get survey_societyWiseTitle => 'Society Wise Survey';
+
+  @override
+  String get survey_noSurveys => 'No Surveys Available';
+
+  @override
+  String get survey_noSurveysDesc =>
+      'Click the Add button to create a new survey';
+
+  @override
+  String get survey_createBtn => 'Create Survey';
+
+  @override
+  String get survey_recentActivity => 'Recent Survey Activity';
+
+  @override
+  String get survey_comingSoonDesc => 'This feature is coming soon.';
+
+  @override
+  String get survey_formTitle => 'Non-Voter Survey Form';
+
+  @override
+  String get survey_voterNameRequired => 'Voter Name *';
+
+  @override
+  String get survey_mobileRequired => 'Mobile Number *';
+
+  @override
+  String get survey_addressRequired => 'Complete Address *';
+
+  @override
+  String get survey_politicalPreference => 'Political Preference';
+
+  @override
+  String get survey_likelyToVote => 'Likely to Vote';
+
+  @override
+  String get survey_issuesConcerns => 'Main Issues/Concerns';
+
+  @override
+  String get survey_suggestions => 'Suggestions';
+
+  @override
+  String get survey_submitBtn => 'Submit Survey';
+
+  @override
+  String get survey_partyA => 'Party A';
+
+  @override
+  String get survey_partyB => 'Party B';
+
+  @override
+  String get survey_independent => 'Independent';
+
+  @override
+  String get survey_undecided => 'Undecided';
+
+  @override
+  String get survey_definitely => 'Definitely';
+
+  @override
+  String get survey_probably => 'Probably';
+
+  @override
+  String get survey_maybe => 'Maybe';
+
+  @override
+  String get survey_unlikely => 'Unlikely';
+
+  @override
+  String get survey_mockName1 => 'Raj Kumar Sharma';
+
+  @override
+  String get survey_mockName2 => 'Sunita Devi';
+
+  @override
+  String get survey_mockName3 => 'Amit Verma';
+
+  @override
+  String survey_hoursAgo(String count) {
+    return '$count hours ago';
+  }
+
+  @override
+  String survey_dayAgo(String count) {
+    return '$count day ago';
+  }
+
+  @override
+  String survey_daysAgo(String count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get survey_completedVolunteer => 'Completed by Volunteer';
+
+  @override
+  String get survey_completedFieldWorker => 'Completed by Field Worker';
+
+  @override
+  String get survey_statusPending => 'Pending';
+
+  @override
+  String get survey_genericFormTitle => 'Survey Form';
+
+  @override
+  String get scanner_imageSelected => 'Image Selected';
+
+  @override
+  String scanner_galleryNote(String path) {
+    return 'Selected image from: $path\n\nNote: Image processing for OCR/QR is not implemented for gallery yet.';
+  }
+
+  @override
+  String get scanner_scannedData => 'Scanned Data';
+
+  @override
+  String get scanner_scanAgain => 'Scan Again';
+
+  @override
+  String get scanner_title => 'Document Scanner';
+
+  @override
+  String get scanner_placeFrame => 'Place document inside the frame';
+
+  @override
+  String get scanner_gallery => 'Gallery';
+
+  @override
+  String get scanner_flash => 'Flash';
+
+  @override
+  String map_selectedCoords(String lat, String lng) {
+    return 'Selected: $lat, $lng';
+  }
+
+  @override
+  String get map_directions => 'Directions';
+
+  @override
+  String map_wardTitle(String ward) {
+    return 'Ward $ward Map';
+  }
+
+  @override
+  String get map_tapHint => 'Tap map to view coordinates/location details.';
+
+  @override
+  String get map_traceTools => 'Trace Tools';
+
+  @override
+  String get map_startTracing => 'Start Manual Tracing';
+
+  @override
+  String map_pointsPrompt(String count) {
+    return 'Click map to add points.\nPoints: $count';
+  }
+
+  @override
+  String get map_stopTracing => 'Stop Tracing';
+
+  @override
+  String get map_undo => 'Undo';
+
+  @override
+  String get map_clear => 'Clear';
+
+  @override
+  String group_errorLoadingVoters(String error) {
+    return 'Error loading voters: $error';
+  }
+
+  @override
+  String get group_allAcNumbers => 'All AC Numbers';
+
+  @override
+  String group_acNumber(String ac) {
+    return 'AC Number $ac';
+  }
+
+  @override
+  String group_totalCategories(String count) {
+    return 'TOTAL CATEGORIES: $count';
+  }
+
+  @override
+  String group_rpcError(String error) {
+    return 'Error: $error\nMake sure the RPC exists in Supabase.';
+  }
+
+  @override
+  String get group_searchAddress => 'Search Address...';
+
+  @override
+  String get group_searchBooth => 'Search Booth...';
+
+  @override
+  String get group_searchCaste => 'Search Caste...';
+
+  @override
+  String get group_searchEducation => 'Search Education...';
+
+  @override
+  String get group_searchHouseNumber => 'Search House Number...';
+
+  @override
+  String get group_searchLastName => 'Search Last Name...';
+
+  @override
+  String get group_searchNagar => 'Search Nagar...';
+
+  @override
+  String get group_searchProfession => 'Search Profession...';
+
+  @override
+  String get group_searchSociety => 'Search Society...';
+
+  @override
+  String get duplicate_noFound => 'No duplicate voters found';
+
+  @override
+  String duplicate_relation(String relation) {
+    return 'Relation: $relation';
+  }
+
+  @override
+  String duplicate_serialPart(String serial, String partNo) {
+    return 'Serial: $serial | Part: $partNo';
+  }
+
+  @override
+  String get special_removedSuccess => 'Removed successfully';
+
+  @override
+  String special_errorRemoving(String error) {
+    return 'Error removing: $error';
+  }
+
+  @override
+  String get special_noFound => 'No special voters found';
+
+  @override
+  String get special_voted => 'Voted';
+
+  @override
+  String get special_pending => 'Pending';
+
+  @override
+  String get special_removeTooltip => 'Remove Special Status';
+
+  @override
+  String special_serial(String serial) {
+    return 'Serial: $serial';
+  }
+
+  @override
+  String special_part(String partNo) {
+    return 'Part: $partNo';
+  }
+
+  @override
+  String special_age(String age) {
+    return 'Age: $age';
+  }
+
+  @override
+  String special_gender(String gender) {
+    return 'Gender: $gender';
+  }
+
+  @override
+  String special_voting(String status) {
+    return 'Voting: $status';
+  }
 }

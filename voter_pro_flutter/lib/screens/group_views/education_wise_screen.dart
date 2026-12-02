@@ -13,7 +13,7 @@ class EducationWiseScreen extends StatelessWidget {
       title: l10n.reports_educationWise,
       rpcFunction: 'get_education_counts',
       itemKey: 'education',
-      searchHint: 'Search Education...',
+      searchHint: l10n.group_searchEducation,
       dbFilterColumn: 'education');
   }
 }

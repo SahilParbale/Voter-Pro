@@ -13,7 +13,7 @@ class NagarWiseScreen extends StatelessWidget {
       title: l10n.reports_nagarWise,
       rpcFunction: 'get_nagar_counts',
       itemKey: 'nagar',
-      searchHint: 'Search Nagar...',
+      searchHint: l10n.group_searchNagar,
       dbFilterColumn: 'nagar');
   }
 }

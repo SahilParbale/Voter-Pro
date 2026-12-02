@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -151,7 +152,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                       ),
                       IconButton(
                         icon: const Icon(Icons.download_rounded, color: Colors.white),
-                        tooltip: 'Export',
+                        tooltip: l10n.common_export,
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(l10n.stats_exportComingSoon, style: const TextStyle(color: Colors.white)), backgroundColor: AppTheme.primaryDark),
@@ -188,9 +189,21 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                           padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                           child: Row(
                             children: [
-                              _buildSummaryCard(Icons.people_alt_rounded, l10n.dashboard_totalVoters, _totalVoters.toString(), Colors.white, AppTheme.primaryDark),
+                              _buildSummaryCard(
+                                Icons.people_alt_rounded,
+                                l10n.dashboard_totalVoters,
+                                L10nFormat.number(context, _totalVoters),
+                                Colors.white,
+                                AppTheme.primaryDark,
+                              ),
                               const SizedBox(width: 16),
-                              _buildSummaryCard(Icons.apartment_rounded, l10n.stats_totalBooths, _totalBooths.toString(), Colors.white, const Color(0xFFF59E0B)),
+                              _buildSummaryCard(
+                                Icons.apartment_rounded,
+                                l10n.stats_totalBooths,
+                                L10nFormat.number(context, _totalBooths),
+                                Colors.white,
+                                const Color(0xFFF59E0B),
+                              ),
                             ],
                           ),
                         ),
@@ -346,7 +359,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                             return PieChartSectionData(
                               color: _chartColors[index % _chartColors.length],
                               value: (item['count'] as num).toDouble(),
-                              title: '${item['percentage']}%',
+                              title: '${L10nFormat.digits(context, '${item['percentage']}')}%',
                               radius: 40,
                               titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                             );
@@ -357,7 +370,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '$_totalVoters',
+                            L10nFormat.number(context, _totalVoters),
                             style: GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87),
                           ),
                           Text(
@@ -377,6 +390,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                   final index = entry.key;
                   final item = entry.value;
                   final color = _chartColors[index % _chartColors.length];
+                  final rangeText = L10nFormat.digits(context, '${item['range']}');
+                  final countText = L10nFormat.number(context, item['count'] as int);
+                  final pctText = L10nFormat.digits(context, '${item['percentage']}');
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 20),
                     child: Column(
@@ -388,10 +404,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               children: [
                                 Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                                 const SizedBox(width: 8),
-                                Text('${item['range']} ${l10n.stats_years}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                                Text('$rangeText ${l10n.stats_years}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
                               ],
                             ),
-                            Text('${item['count']} (${item['percentage']}%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
+                            Text('$countText ($pctText%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -460,14 +476,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               PieChartSectionData(
                                 color: const Color(0xFF3B82F6),
                                 value: (_genderData[0]['count'] as num).toDouble(),
-                                title: '${_genderData[0]['percentage']}%',
+                                title: '${L10nFormat.digits(context, '${_genderData[0]['percentage']}')}%',
                                 radius: 40,
                                 titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
                               PieChartSectionData(
                                 color: const Color(0xFFF472B6),
                                 value: (_genderData[1]['count'] as num).toDouble(),
-                                title: '${_genderData[1]['percentage']}%',
+                                title: '${L10nFormat.digits(context, '${_genderData[1]['percentage']}')}%',
                                 radius: 40,
                                 titleStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
@@ -485,6 +501,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                   final index = entry.key;
                   final item = entry.value;
                   final color = index == 0 ? const Color(0xFF3B82F6) : const Color(0xFFF472B6);
+                  final genderLabel = L10nFormat.gender(context, '${item['gender']}');
+                  final countText = L10nFormat.number(context, item['count'] as int);
+                  final pctText = L10nFormat.digits(context, '${item['percentage']}');
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 24),
                     child: Column(
@@ -496,10 +515,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               children: [
                                 Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                                 const SizedBox(width: 8),
-                                Text('${item['gender']}', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
+                                Text(genderLabel, style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87)),
                               ],
                             ),
-                            Text('${item['count']} (${item['percentage']}%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
+                            Text('$countText ($pctText%)', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.w600, fontSize: 13)),
                           ],
                         ),
                         const SizedBox(height: 10),

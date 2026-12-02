@@ -14,7 +14,7 @@ class BoothWiseScreen extends StatelessWidget {
       rpcFunction: 'get_part_no_counts',
       itemKey: 'part_no',
       countKey: 'count', // the RPC returns 'count'
-      searchHint: 'Search Booth...',
+      searchHint: l10n.group_searchBooth,
       dbFilterColumn: 'part_no');
   }
 }

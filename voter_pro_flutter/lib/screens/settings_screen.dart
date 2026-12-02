@@ -5,6 +5,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -179,12 +180,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 12),
             _buildDropdown<String>(
-              value: currentLocale.languageCode,
-              items: const [
-                DropdownMenuItem(value: 'en', child: Text('English')),
-                DropdownMenuItem(value: 'hi', child: Text('हिंदी (Hindi)')),
-                DropdownMenuItem(value: 'mr', child: Text('मराठी (Marathi)')),
-                DropdownMenuItem(value: 'ta', child: Text('தமிழ் (Tamil)')),
+              value: ['en', 'hi', 'mr', 'ta'].contains(currentLocale.languageCode)
+                  ? currentLocale.languageCode
+                  : 'en',
+              items: [
+                DropdownMenuItem(value: 'en', child: Text(l10n.language_english)),
+                DropdownMenuItem(value: 'hi', child: Text(l10n.language_hindi)),
+                DropdownMenuItem(value: 'mr', child: Text(l10n.language_marathi)),
+                DropdownMenuItem(value: 'ta', child: Text(l10n.language_tamil)),
               ],
               onChanged: (val) {
                 if (val != null) {
@@ -303,7 +306,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
               ),
               const SizedBox(height: 16),
             ],
-            _buildTextField(l10n.settings_dataRetention, _dataRetention, isNumber: true, onChanged: (v) => _dataRetention = v),
+            _buildTextField(
+              l10n.settings_dataRetention,
+              L10nFormat.digits(context, _dataRetention),
+              isNumber: true,
+              onChanged: (v) => _dataRetention = L10nFormat.normalizeAsciiDigits(v),
+            ),
             const SizedBox(height: 24),
             Text(l10n.settings_dataExportFormat, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
@@ -350,6 +358,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTick
         Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87)),
         const SizedBox(height: 12),
         TextFormField(
+          key: ValueKey('${label}_$initialValue'),
           initialValue: initialValue,
           onChanged: onChanged,
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,

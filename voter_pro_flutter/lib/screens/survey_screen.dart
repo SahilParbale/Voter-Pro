@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class SurveyScreen extends StatefulWidget {
   const SurveyScreen({super.key});
@@ -29,11 +30,11 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  void _submitSurvey() {
+  void _submitSurvey(AppLocalizations l10n) {
     if (_formKey.currentState?.validate() ?? false) {
       _formKey.currentState?.save();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Survey submitted successfully!')));
+        SnackBar(content: Text(l10n.survey_submitSuccess)));
       setState(() {
         _showForm = false;
         _surveyData.clear();
@@ -55,7 +56,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             TextButton.icon(
               onPressed: () => setState(() => _showForm = true),
               icon: const Icon(Icons.add, color: Colors.white, size: 20),
-              label: const Text('New', style: TextStyle(color: Colors.white))),
+              label: Text(l10n.survey_newBtn, style: const TextStyle(color: Colors.white))),
         ]),
       body: _showForm ? _buildSurveyForm(l10n) : _buildSurveyDashboard(l10n));
   }
@@ -70,18 +71,18 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
             labelColor: AppTheme.primaryColor,
             unselectedLabelColor: Colors.grey,
             indicatorColor: AppTheme.primaryColor,
-            tabs: const [
-              Tab(text: 'Non Voter'),
-              Tab(text: 'Name Wise'),
-              Tab(text: 'Society Wise'),
+            tabs: [
+              Tab(text: l10n.survey_tabNonVoter),
+              Tab(text: l10n.survey_tabNameWise),
+              Tab(text: l10n.survey_tabSocietyWise),
             ])),
         Expanded(
           child: TabBarView(
             controller: _tabController,
             children: [
               _buildNonVoterTab(l10n),
-              _buildComingSoonTab('Name Wise Survey', Icons.people_outline),
-              _buildComingSoonTab('Society Wise Survey', Icons.business),
+              _buildComingSoonTab(l10n.survey_nameWiseTitle, l10n.survey_comingSoonDesc, Icons.people_outline),
+              _buildComingSoonTab(l10n.survey_societyWiseTitle, l10n.survey_comingSoonDesc, Icons.business),
             ])),
       ]);
   }
@@ -98,28 +99,41 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
               children: [
                 const Icon(Icons.assignment_outlined, size: 64, color: Colors.grey),
                 const SizedBox(height: 16),
-                const Text(
-                  'No Surveys Available',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  l10n.survey_noSurveys,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text(
-                  'Click the Add button to create a new survey',
-                  style: TextStyle(color: Colors.grey)),
+                Text(
+                  l10n.survey_noSurveysDesc,
+                  style: const TextStyle(color: Colors.grey)),
                 const SizedBox(height: 24),
                 ElevatedButton.icon(
                   onPressed: () => setState(() => _showForm = true),
                   icon: const Icon(Icons.add),
-                  label: const Text('Create Survey'),
+                  label: Text(l10n.survey_createBtn),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryColor,
                     foregroundColor: Colors.white)),
               ]))),
         const SizedBox(height: 24),
-        const Text('Recent Survey Activity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(l10n.survey_recentActivity, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        _buildRecentActivityItem('राज कुमार शर्मा', '2 hours ago', 'Completed by Volunteer'),
-        _buildRecentActivityItem('सुनीता देवी', '1 day ago', 'Completed by Field Worker'),
-        _buildRecentActivityItem('अमित वर्मा', '2 days ago', 'Pending', isPending: true),
+        _buildRecentActivityItem(
+          l10n.survey_mockName1,
+          l10n.survey_hoursAgo(L10nFormat.digits(context, '2')),
+          l10n.survey_completedVolunteer,
+        ),
+        _buildRecentActivityItem(
+          l10n.survey_mockName2,
+          l10n.survey_dayAgo(L10nFormat.digits(context, '1')),
+          l10n.survey_completedFieldWorker,
+        ),
+        _buildRecentActivityItem(
+          l10n.survey_mockName3,
+          l10n.survey_daysAgo(L10nFormat.digits(context, '2')),
+          l10n.survey_statusPending,
+          isPending: true,
+        ),
       ]);
   }
 
@@ -146,7 +160,7 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
           ])));
   }
 
-  Widget _buildComingSoonTab(String title, IconData icon) {
+  Widget _buildComingSoonTab(String title, String subtitle, IconData icon) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -155,21 +169,34 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
           const SizedBox(height: 16),
           Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('This feature is coming soon.', style: TextStyle(color: Colors.grey)),
+          Text(subtitle, style: const TextStyle(color: Colors.grey)),
         ]));
   }
 
   Widget _buildSurveyForm(AppLocalizations l10n) {
+    final politicalOptions = {
+      'party_a': l10n.survey_partyA,
+      'party_b': l10n.survey_partyB,
+      'independent': l10n.survey_independent,
+      'undecided': l10n.survey_undecided,
+    };
+    final likelihoodOptions = {
+      'definitely': l10n.survey_definitely,
+      'probably': l10n.survey_probably,
+      'maybe': l10n.survey_maybe,
+      'unlikely': l10n.survey_unlikely,
+    };
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Non-Voter Survey Form', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(l10n.survey_formTitle, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             TextButton(
               onPressed: () => setState(() => _showForm = false),
-              child: const Text('Cancel')),
+              child: Text(l10n.common_cancel)),
           ]),
         const SizedBox(height: 16),
         Card(
@@ -181,21 +208,21 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildTextField('Voter Name *', 'voterName', required: true),
+                  _buildTextField(l10n, l10n.survey_voterNameRequired, 'voterName', required: true),
                   const SizedBox(height: 16),
-                  _buildTextField('Mobile Number *', 'mobile', required: true, isPhone: true),
+                  _buildTextField(l10n, l10n.survey_mobileRequired, 'mobile', required: true, isPhone: true),
                   const SizedBox(height: 16),
-                  _buildTextField('Complete Address *', 'address', required: true, maxLines: 2),
+                  _buildTextField(l10n, l10n.survey_addressRequired, 'address', required: true, maxLines: 2),
                   const SizedBox(height: 16),
-                  _buildTextField('Profession', 'profession'),
+                  _buildTextField(l10n, l10n.voter_profession, 'profession'),
                   const SizedBox(height: 16),
-                  _buildDropdown('Political Preference', 'politicalPreference', ['Party A', 'Party B', 'Independent', 'Undecided']),
+                  _buildDropdown(l10n.survey_politicalPreference, 'politicalPreference', politicalOptions),
                   const SizedBox(height: 16),
-                  _buildDropdown('Likely to Vote', 'likelyToVote', ['Definitely', 'Probably', 'Maybe', 'Unlikely']),
+                  _buildDropdown(l10n.survey_likelyToVote, 'likelyToVote', likelihoodOptions),
                   const SizedBox(height: 16),
-                  _buildTextField('Main Issues/Concerns', 'issues', maxLines: 2),
+                  _buildTextField(l10n, l10n.survey_issuesConcerns, 'issues', maxLines: 2),
                   const SizedBox(height: 16),
-                  _buildTextField('Suggestions', 'suggestions', maxLines: 3),
+                  _buildTextField(l10n, l10n.survey_suggestions, 'suggestions', maxLines: 3),
                   const SizedBox(height: 32),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
@@ -203,14 +230,14 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                    onPressed: _submitSurvey,
+                    onPressed: () => _submitSurvey(l10n),
                     icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Submit Survey', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+                    label: Text(l10n.survey_submitBtn, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
                 ])))),
       ]);
   }
 
-  Widget _buildTextField(String label, String key, {bool required = false, bool isPhone = false, int maxLines = 1}) {
+  Widget _buildTextField(AppLocalizations l10n, String label, String key, {bool required = false, bool isPhone = false, int maxLines = 1}) {
     return TextFormField(
       decoration: InputDecoration(
         labelText: label,
@@ -219,12 +246,12 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
       keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
       maxLines: maxLines,
       validator: required
-          ? (v) => v == null || v.isEmpty ? 'This field is required' : null
+          ? (v) => v == null || v.isEmpty ? l10n.common_requiredField : null
           : null,
       onSaved: (v) => _surveyData[key] = v);
   }
 
-  Widget _buildDropdown(String label, String key, List<String> options) {
+  Widget _buildDropdown(String label, String key, Map<String, String> options) {
     return DropdownButtonFormField<String>(
       icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppTheme.primaryDark),
       style: GoogleFonts.inter(color: Colors.black87, fontSize: 14, fontWeight: FontWeight.w600),
@@ -248,8 +275,8 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
           borderSide: const BorderSide(color: AppTheme.primaryDark),
         ),
       ),
-      items: options
-          .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+      items: options.entries
+          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
           .toList(),
       onChanged: (v) {},
       onSaved: (v) => _surveyData[key] = v);

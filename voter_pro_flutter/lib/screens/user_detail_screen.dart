@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class UserDetailScreen extends StatelessWidget {
   final Map<String, dynamic> voter;
@@ -7,20 +9,24 @@ class UserDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name    = voter['applicant_full_name'] as String? ?? voter['applicant_full_name_l1'] as String? ?? 'Unknown';
-    final voterId = voter['voter_id'] as String? ?? '';
-    final mobile  = voter['mobile_no'] as String? ?? '';
-    final age     = voter['age']?.toString() ?? '';
-    final gender  = voter['gender'] as String? ?? '';
-    final address = voter['v_address'] as String? ?? '';
-    final partNo  = voter['part_no']?.toString() ?? '';
-    final caste   = voter['caste_name'] as String? ?? '';
-    final education = voter['education'] as String? ?? '';
-    final profession = voter['profession'] as String? ?? '';
-    final boothAddr  = voter['booth_address'] as String? ?? '';
-    final houseNo    = voter['house_number'] as String? ?? '';
-    final nagar      = voter['nagar'] as String? ?? '';
-    final society    = voter['society'] as String? ?? '';
+    final l10n = AppLocalizations.of(context)!;
+    final name = L10nFormat.voterName(context, voter);
+    final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
+    final voterId = L10nFormat.digits(context, rawVoterId);
+    final rawMobile = voter['mobile_no'] as String? ?? voter['mobile_number'] as String? ?? '';
+    final mobile = L10nFormat.digits(context, rawMobile);
+    final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
+    final rawGender = voter['gender'] as String? ?? '';
+    final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
+    final address = L10nFormat.voterAddress(context, voter);
+    final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
+    final caste = L10nFormat.digits(context, voter['caste_name'] as String? ?? voter['caste'] as String? ?? '');
+    final education = L10nFormat.digits(context, voter['education'] as String? ?? '');
+    final profession = L10nFormat.digits(context, voter['profession'] as String? ?? '');
+    final boothAddr = L10nFormat.voterBoothAddress(context, voter);
+    final houseNo = L10nFormat.digits(context, voter['house_number'] as String? ?? '');
+    final nagar = L10nFormat.digits(context, voter['nagar'] as String? ?? '');
+    final society = L10nFormat.digits(context, voter['society'] as String? ?? '');
 
     return Scaffold(
       body: CustomScrollView(
@@ -41,9 +47,9 @@ class UserDetailScreen extends StatelessWidget {
                       const SizedBox(height: 20),
                       CircleAvatar(
                         radius: 36,
-                        backgroundColor: Colors.white.withOpacity(0.2),
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
                         child: Icon(
-                          gender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
+                          rawGender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
                           size: 40,
                           color: Colors.white)),
                       const SizedBox(height: 10),
@@ -55,10 +61,10 @@ class UserDetailScreen extends StatelessWidget {
                           color: Colors.white)),
                       if (voterId.isNotEmpty)
                         Text(
-                          'ID: $voterId',
+                          '${l10n.voter_id}: $voterId',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white.withOpacity(0.8))),
+                            color: Colors.white.withValues(alpha: 0.8))),
                     ])))),
           ),
 
@@ -70,34 +76,34 @@ class UserDetailScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _SectionCard(
-                    title: 'Personal Information',
+                    title: l10n.voter_personalInfo,
                     icon: Icons.person_outline,
                     children: [
-                      _FieldRow('Age', age),
-                      _FieldRow('Gender', gender),
-                      _FieldRow('Mobile', mobile),
-                      _FieldRow('Caste', caste),
-                      _FieldRow('Education', education),
-                      _FieldRow('Profession', profession),
+                      _FieldRow(l10n.voter_age, age),
+                      _FieldRow(l10n.voter_gender, gender),
+                      _FieldRow(l10n.voter_mobile, mobile),
+                      _FieldRow(l10n.voter_caste, caste),
+                      _FieldRow(l10n.voter_education, education),
+                      _FieldRow(l10n.voter_profession, profession),
                     ]),
                   const SizedBox(height: 12),
                   _SectionCard(
-                    title: 'Address',
+                    title: l10n.voter_address,
                     icon: Icons.location_on_outlined,
                     children: [
-                      _FieldRow('Address', address),
-                      _FieldRow('House No.', houseNo),
-                      _FieldRow('Nagar', nagar),
-                      _FieldRow('Society', society),
+                      _FieldRow(l10n.voter_address, address),
+                      _FieldRow(l10n.voter_houseNumber, houseNo),
+                      _FieldRow(l10n.voter_nagar, nagar),
+                      _FieldRow(l10n.voter_society, society),
                     ]),
                   const SizedBox(height: 12),
                   _SectionCard(
-                    title: 'Voter Details',
+                    title: l10n.voter_detailsTitle,
                     icon: Icons.how_to_vote_outlined,
                     children: [
-                      _FieldRow('Voter ID', voterId),
-                      _FieldRow('Part No.', partNo),
-                      _FieldRow('Booth Address', boothAddr),
+                      _FieldRow(l10n.voter_id, voterId),
+                      _FieldRow(l10n.voter_partNo, partNo),
+                      _FieldRow(l10n.voter_boothAddress, boothAddr),
                     ]),
                   const SizedBox(height: 24),
                 ]))),

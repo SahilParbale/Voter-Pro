@@ -9,13 +9,19 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
-  String get appName => 'Voter Pro';
+  String get appName => 'वोटर प्रो';
 
   @override
   String get login_welcome => 'पुन्हा स्वागत आहे';
 
   @override
-  String get login_subtitle => 'Voter Pro मध्ये सुरू ठेवण्यासाठी साइन इन करा';
+  String get login_subtitle => 'वोटर प्रो मध्ये सुरू ठेवण्यासाठी साइन इन करा';
+
+  @override
+  String get login_portalSubtitle => 'अधिकृत प्रशासकीय पोर्टल';
+
+  @override
+  String get login_authorizedOnly => 'केवळ अधिकृत प्रवेश';
 
   @override
   String get login_fullName => 'पूर्ण नाव';
@@ -24,10 +30,16 @@ class AppLocalizationsMr extends AppLocalizations {
   String get login_fullNamePlaceholder => 'तुमचे पूर्ण नाव प्रविष्ट करा';
 
   @override
+  String get login_nameRequired => 'नाव आवश्यक आहे';
+
+  @override
   String get login_mobile => 'मोबाइल नंबर';
 
   @override
   String get login_mobilePlaceholder => 'मोबाइल नंबर प्रविष्ट करा';
+
+  @override
+  String get login_mobileRequired => 'मोबाइल नंबर आवश्यक आहे';
 
   @override
   String get login_email => 'ईमेल (वैकल्पिक)';
@@ -36,13 +48,19 @@ class AppLocalizationsMr extends AppLocalizations {
   String get login_emailPlaceholder => 'ईमेल पत्ता प्रविष्ट करा';
 
   @override
-  String get login_activationKey => 'अ‍ॅक्टिव्हेशन की';
+  String get login_activationKey => 'सक्रियता की';
 
   @override
-  String get login_activationKeyPlaceholder => 'अ‍ॅक्टिव्हेशन की प्रविष्ट करा';
+  String get login_activationKeyPlaceholder => 'सक्रियता की प्रविष्ट करा';
+
+  @override
+  String get login_keyRequired => 'सुरक्षा की आवश्यक आहे';
 
   @override
   String get login_submit => 'साइन इन';
+
+  @override
+  String get login_authenticate => 'प्रमाणीकरण करा';
 
   @override
   String get login_loading => 'साइन इन होत आहे...';
@@ -51,7 +69,22 @@ class AppLocalizationsMr extends AppLocalizations {
   String get login_error => 'लॉगिन अयशस्वी';
 
   @override
-  String get login_invalidKey => 'अमान्य अ‍ॅक्टिव्हेशन की';
+  String get login_invalidKey =>
+      'अमान्य सक्रियता की. कृपया योग्य की प्रविष्ट करा.';
+
+  @override
+  String login_copyright(String year) {
+    return '© $year वोटर प्रो इंटेलिजन्स सिस्टीम्स';
+  }
+
+  @override
+  String get nav_home => 'मुख्यपृष्ठ';
+
+  @override
+  String get nav_stats => 'आकडेवारी';
+
+  @override
+  String get nav_users => 'वापरकर्ते';
 
   @override
   String get dashboard_title => 'डॅशबोर्ड';
@@ -78,7 +111,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get dashboard_map => 'वॉर्ड नकाशा';
 
   @override
-  String get dashboard_about => 'बद्दल';
+  String get dashboard_about => 'आमच्याबद्दल';
 
   @override
   String get dashboard_query => 'प्रश्न';
@@ -87,10 +120,15 @@ class AppLocalizationsMr extends AppLocalizations {
   String get dashboard_logout => 'बाहेर पडा';
 
   @override
+  String dashboard_bannerNotFound(String number) {
+    return 'बॅनर $number आढळला नाही';
+  }
+
+  @override
   String get search_title => 'मतदार शोधा';
 
   @override
-  String get search_placeholder => 'नाव, मतदार ID ने शोधा...';
+  String get search_placeholder => 'नाव, मतदार ओळखपत्राने शोधा...';
 
   @override
   String get search_noResults => 'कोणतेही मतदार आढळले नाहीत';
@@ -99,7 +137,21 @@ class AppLocalizationsMr extends AppLocalizations {
   String get search_loading => 'शोधत आहे...';
 
   @override
+  String search_showingRecords(String count) {
+    return 'दाखवत असलेल्या नोंदी: $count';
+  }
+
+  @override
   String get reports_title => 'अहवाल';
+
+  @override
+  String get reports_subtitle => 'सखोल माहिती आणि विश्लेषण तयार करा.';
+
+  @override
+  String get reports_searchPlaceholder => 'अहवाल शोधा...';
+
+  @override
+  String get reports_noReportsFound => 'कोणतेही अहवाल आढळले नाहीत.';
 
   @override
   String get reports_addressWise => 'पत्त्यानुसार';
@@ -177,13 +229,36 @@ class AppLocalizationsMr extends AppLocalizations {
   String get common_close => 'बंद करा';
 
   @override
+  String get common_ok => 'ठीक आहे';
+
+  @override
+  String get common_done => 'पूर्ण झाले';
+
+  @override
+  String get common_select => 'निवडा';
+
+  @override
+  String get common_others => 'इतर';
+
+  @override
+  String get common_requiredField => 'हे क्षेत्र आवश्यक आहे';
+
+  @override
+  String get common_comingSoonInProgress => 'लवकरच येत आहे — काम सुरू आहे';
+
+  @override
+  String common_errorWithDetails(String error) {
+    return 'त्रुटी: $error';
+  }
+
+  @override
   String get common_loading => 'लोड होत आहे...';
 
   @override
   String get common_error => 'त्रुटी आली';
 
   @override
-  String get common_retry => 'पुन्हा प्रयत्न करा';
+  String get common_retry => 'पुनः प्रयत्न करा';
 
   @override
   String get common_noData => 'डेटा उपलब्ध नाही';
@@ -201,13 +276,38 @@ class AppLocalizationsMr extends AppLocalizations {
   String get common_total => 'एकूण';
 
   @override
-  String get voter_id => 'मतदार ID';
+  String get gender_male => 'पुरुष';
+
+  @override
+  String get gender_female => 'महिला';
+
+  @override
+  String get gender_other => 'इतर';
+
+  @override
+  String get voter_id => 'मतदार ओळखपत्र';
 
   @override
   String get voter_name => 'नाव';
 
   @override
   String get voter_age => 'वय';
+
+  @override
+  String voter_ageYears(String age) {
+    return '$age वर्षे';
+  }
+
+  @override
+  String voter_partChip(String partNo) {
+    return 'भाग $partNo';
+  }
+
+  @override
+  String get voter_personalInfo => 'वैयक्तिक माहिती';
+
+  @override
+  String get voter_detailsTitle => 'मतदार तपशील';
 
   @override
   String get voter_gender => 'लिंग';
@@ -247,6 +347,9 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get language_english => 'English';
+
+  @override
+  String get language_hindi => 'हिंदी';
 
   @override
   String get language_marathi => 'मराठी';
@@ -306,7 +409,8 @@ class AppLocalizationsMr extends AppLocalizations {
   String get dashboard_adminActions => 'प्रशासकीय कृती';
 
   @override
-  String get dashboard_adminActionsDesc => 'आपला मतदार डेटा प्रस्थापित करा';
+  String get dashboard_adminActionsDesc =>
+      'तुमचा मतदार डेटा कार्यक्षमतेने व्यवस्थापित करा';
 
   @override
   String get dashboard_reportsDesc => 'सर्व अहवाल';
@@ -456,7 +560,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get settings_generalTitle => 'सामान्य सेटिंग्ज';
 
   @override
-  String get settings_appNameField => 'अॅपचे नाव';
+  String get settings_appNameField => 'अ‍ॅपचे नाव';
 
   @override
   String get settings_appNameValue => 'मतदार व्यवस्थापन प्रणाली';
@@ -519,16 +623,16 @@ class AppLocalizationsMr extends AppLocalizations {
   String get settings_secLogoutTime => 'ऑटो लॉगआउट वेळ';
 
   @override
-  String get settings_time15m => '15 मिनिटे';
+  String get settings_time15m => '१५ मिनिटे';
 
   @override
-  String get settings_time30m => '30 मिनिटे';
+  String get settings_time30m => '३० मिनिटे';
 
   @override
-  String get settings_time1h => '1 तास';
+  String get settings_time1h => '१ तास';
 
   @override
-  String get settings_time2h => '2 तास';
+  String get settings_time2h => '२ तास';
 
   @override
   String get settings_sec2FA => 'दोन-घटक प्रमाणीकरण';
@@ -624,4 +728,488 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get notification_ago_d => 'दि. पूर्वी';
+
+  @override
+  String get notification_item1Title => 'नवीन मतदार जोडला';
+
+  @override
+  String notification_item1Msg(String ward) {
+    return 'प्रभाग $ward मध्ये नवीन मतदार नोंदवला गेला आहे.';
+  }
+
+  @override
+  String get notification_item2Title => 'सर्वेक्षण पूर्ण झाले';
+
+  @override
+  String notification_item2Msg(String booth) {
+    return 'बूथ $booth साठी बूथ-स्तरीय सर्वेक्षण आता पूर्ण झाले आहे.';
+  }
+
+  @override
+  String get notification_item3Title => 'सिस्टम अपडेट';
+
+  @override
+  String notification_item3Msg(String version) {
+    return 'अ‍ॅप्लिकेशन आवृत्ती $version आता डाउनलोडसाठी उपलब्ध आहे.';
+  }
+
+  @override
+  String get notification_item4Title => 'बैठकीची आठवण';
+
+  @override
+  String notification_item4Msg(String time) {
+    return 'उद्या $time वाजता पक्ष कार्यकर्त्यांची बैठक नियोजित आहे.';
+  }
+
+  @override
+  String get notification_time10Am => 'सकाळी १०';
+
+  @override
+  String get about_companyName => 'कृष्णा कन्सल्टंट, पुणे';
+
+  @override
+  String about_experienceBadge(String years) {
+    return '$years+ वर्षांचा अनुभव';
+  }
+
+  @override
+  String about_description(String years, String candidates) {
+    return 'गेल्या $years वर्षांपासून खासदार, आमदार, नगरसेवक तसेच विविध राजकीय पदांवर काम करणाऱ्या लोकप्रतिनिधींना सल्ला आणि सेवा पुरवण्याचा आमचा समृद्ध अनुभव आहे.\n\nआजवर $candidates पेक्षा अधिक उमेदवारांना विजयाची दिशा दाखवण्याचे कार्य आम्ही यशस्वीरीत्या केले आहे.\n\nआमचे कार्यक्षेत्र सहा राज्यांपर्यंत विस्तारले असून, आधुनिक तंत्रज्ञानाचा वापर करून राजकीय मोहिमांसाठी प्रभावी उपाययोजना तयार करण्यामध्ये आम्ही अग्रस्थानी आहोत.';
+  }
+
+  @override
+  String get about_softwareTitle => 'आमची सॉफ्टवेअर्स';
+
+  @override
+  String get about_softwareIntro =>
+      'देशातील राजकारण्यांसाठी पहिली तीन सॉफ्टवेअर्स तयार करण्याचा मान कृष्णा कन्सल्टंटला मिळाला आहे:';
+
+  @override
+  String get about_software1 => 'चाणक्य';
+
+  @override
+  String get about_software2 => 'ऑटो डायल';
+
+  @override
+  String get about_software3 => 'ऑनलाईन ऑफिस';
+
+  @override
+  String get about_servicesTitle => 'आमच्या सेवा';
+
+  @override
+  String get about_servicesDesc =>
+      'निवडणुकीतील सर्व प्रकारच्या सेवा, डेटा व्यवस्थापन, रणनीती नियोजन, प्रचार प्रणालीकरण, बूथ व्यवस्थापनपासून ते डिजिटल मोहीमपर्यंत— सर्व सुविधा आम्ही एकाच छताखाली उपलब्ध करून देतो.';
+
+  @override
+  String get about_contactUs => 'संपर्क';
+
+  @override
+  String get about_office => 'कार्यालय';
+
+  @override
+  String get about_officeAddress => 'पुणे, महाराष्ट्र';
+
+  @override
+  String about_copyright(String year) {
+    return '© $year कृष्णा कन्सल्टंट. सर्व हक्क राखीव.';
+  }
+
+  @override
+  String get query_userNotSynced =>
+      'वापरकर्ता अद्याप डेटाबेसशी सिंक केलेला नाही.';
+
+  @override
+  String query_errorFetching(String error) {
+    return 'प्रश्न आणताना त्रुटी: $error';
+  }
+
+  @override
+  String get query_fillRequired => 'कृपया सर्व आवश्यक फील्ड भरा';
+
+  @override
+  String get query_submitSuccess => 'प्रश्न यशस्वीरित्या सबमिट झाला!';
+
+  @override
+  String query_errorSubmitting(String error) {
+    return 'प्रश्न सबमिट करताना त्रुटी: $error';
+  }
+
+  @override
+  String get query_submitTab => 'प्रश्न सबमिट करा';
+
+  @override
+  String get query_myQueriesTab => 'माझे प्रश्न';
+
+  @override
+  String get query_submitNewTitle => 'नवीन प्रश्न सबमिट करा';
+
+  @override
+  String get query_titleLabel => 'प्रश्नाचे शीर्षक';
+
+  @override
+  String get query_titleHint => 'तुमच्या प्रश्नासाठी संक्षिप्त शीर्षक';
+
+  @override
+  String get query_categoryLabel => 'श्रेणी';
+
+  @override
+  String get query_priorityLabel => 'प्राधान्य';
+
+  @override
+  String get query_descriptionLabel => 'सविस्तर वर्णन';
+
+  @override
+  String get query_descriptionHint =>
+      'कृपया तुमच्या प्रश्नाचे सविस्तर वर्णन करा...';
+
+  @override
+  String get query_submitting => 'सबमिट करत आहे...';
+
+  @override
+  String get query_noQueriesFound => 'कोणतेही प्रश्न आढळले नाहीत';
+
+  @override
+  String get query_noQueriesDesc =>
+      'तुम्ही अद्याप कोणताही प्रश्न सबमिट केलेला नाही.';
+
+  @override
+  String get query_submitFirst => 'पहिला प्रश्न सबमिट करा';
+
+  @override
+  String get query_noTitle => 'शीर्षक नाही';
+
+  @override
+  String get query_generalCategory => 'सामान्य';
+
+  @override
+  String get query_officialResponse => 'अधिकृत प्रतिसाद';
+
+  @override
+  String get query_catBug => 'त्रुटी';
+
+  @override
+  String get query_catFeature => 'वैशिष्ट्य';
+
+  @override
+  String get query_catEnhancement => 'सुधारणा';
+
+  @override
+  String get query_catSupport => 'मदत';
+
+  @override
+  String get query_prioLow => 'कमी';
+
+  @override
+  String get query_prioMedium => 'मध्यम';
+
+  @override
+  String get query_prioHigh => 'उच्च';
+
+  @override
+  String get query_prioCritical => 'गंभीर';
+
+  @override
+  String get query_statusUnderReview => 'पुनरावलोकनाधीन';
+
+  @override
+  String get query_statusInProgress => 'प्रगतीपथावर';
+
+  @override
+  String get query_statusCompleted => 'पूर्ण झाले';
+
+  @override
+  String get survey_submitSuccess => 'सर्वेक्षण यशस्वीरित्या सबमिट झाले!';
+
+  @override
+  String get survey_newBtn => 'नवीन';
+
+  @override
+  String get survey_tabNonVoter => 'मतदान न करणारे';
+
+  @override
+  String get survey_tabNameWise => 'नावानुसार';
+
+  @override
+  String get survey_tabSocietyWise => 'सोसायटीनुसार';
+
+  @override
+  String get survey_nameWiseTitle => 'नावानुसार सर्वेक्षण';
+
+  @override
+  String get survey_societyWiseTitle => 'सोसायटीनुसार सर्वेक्षण';
+
+  @override
+  String get survey_noSurveys => 'कोणतेही सर्वेक्षण उपलब्ध नाही';
+
+  @override
+  String get survey_noSurveysDesc =>
+      'नवीन सर्वेक्षण तयार करण्यासाठी जोडा बटणावर क्लिक करा';
+
+  @override
+  String get survey_createBtn => 'सर्वेक्षण तयार करा';
+
+  @override
+  String get survey_recentActivity => 'अलीकडील सर्वेक्षण क्रियाकलाप';
+
+  @override
+  String get survey_comingSoonDesc => 'ही सुविधा लवकरच येत आहे.';
+
+  @override
+  String get survey_formTitle => 'गैर-मतदार सर्वेक्षण फॉर्म';
+
+  @override
+  String get survey_voterNameRequired => 'मतदाराचे नाव *';
+
+  @override
+  String get survey_mobileRequired => 'मोबाइल नंबर *';
+
+  @override
+  String get survey_addressRequired => 'पूर्ण पत्ता *';
+
+  @override
+  String get survey_politicalPreference => 'राजकीय पसंती';
+
+  @override
+  String get survey_likelyToVote => 'मतदानाची शक्यता';
+
+  @override
+  String get survey_issuesConcerns => 'मुख्य समस्या/तक्रारी';
+
+  @override
+  String get survey_suggestions => 'सूचना';
+
+  @override
+  String get survey_submitBtn => 'सर्वेक्षण सबमिट करा';
+
+  @override
+  String get survey_partyA => 'पक्ष अ';
+
+  @override
+  String get survey_partyB => 'पक्ष ब';
+
+  @override
+  String get survey_independent => 'अपक्ष';
+
+  @override
+  String get survey_undecided => 'अनिश्चित';
+
+  @override
+  String get survey_definitely => 'निश्चितच';
+
+  @override
+  String get survey_probably => 'बहुधा';
+
+  @override
+  String get survey_maybe => 'कदाचित';
+
+  @override
+  String get survey_unlikely => 'अशक्य';
+
+  @override
+  String get survey_mockName1 => 'राज कुमार शर्मा';
+
+  @override
+  String get survey_mockName2 => 'सुनीता देवी';
+
+  @override
+  String get survey_mockName3 => 'अमित वर्मा';
+
+  @override
+  String survey_hoursAgo(String count) {
+    return '$count तासांपूर्वी';
+  }
+
+  @override
+  String survey_dayAgo(String count) {
+    return '$count दिवसापूर्वी';
+  }
+
+  @override
+  String survey_daysAgo(String count) {
+    return '$count दिवसांपूर्वी';
+  }
+
+  @override
+  String get survey_completedVolunteer => 'स्वयंसेवकाद्वारे पूर्ण';
+
+  @override
+  String get survey_completedFieldWorker =>
+      'क्षेत्रीय कार्यकर्त्याद्वारे पूर्ण';
+
+  @override
+  String get survey_statusPending => 'प्रलंबित';
+
+  @override
+  String get survey_genericFormTitle => 'सर्वेक्षण फॉर्म';
+
+  @override
+  String get scanner_imageSelected => 'प्रतिमा निवडली';
+
+  @override
+  String scanner_galleryNote(String path) {
+    return 'निवडलेली प्रतिमा: $path\n\nटीप: गॅलरीसाठी ओसीआर/क्यूआर प्रतिमा प्रक्रिया अद्याप लागू केलेली नाही.';
+  }
+
+  @override
+  String get scanner_scannedData => 'स्कॅन केलेला डेटा';
+
+  @override
+  String get scanner_scanAgain => 'पुन्हा स्कॅन करा';
+
+  @override
+  String get scanner_title => 'दस्तऐवज स्कॅनर';
+
+  @override
+  String get scanner_placeFrame => 'दस्तऐवज चौकटीच्या आत ठेवा';
+
+  @override
+  String get scanner_gallery => 'गॅलरी';
+
+  @override
+  String get scanner_flash => 'फ्लॅश';
+
+  @override
+  String map_selectedCoords(String lat, String lng) {
+    return 'निवडलेले: $lat, $lng';
+  }
+
+  @override
+  String get map_directions => 'दिशानिर्देश';
+
+  @override
+  String map_wardTitle(String ward) {
+    return 'प्रभाग $ward नकाशा';
+  }
+
+  @override
+  String get map_tapHint =>
+      'निर्देशांक/ठिकाणाचा तपशील पाहण्यासाठी नकाशावर टॅप करा.';
+
+  @override
+  String get map_traceTools => 'ट्रेस साधने';
+
+  @override
+  String get map_startTracing => 'मॅन्युअल ट्रेसिंग सुरू करा';
+
+  @override
+  String map_pointsPrompt(String count) {
+    return 'बिंदू जोडण्यासाठी नकाशावर क्लिक करा.\nबिंदू: $count';
+  }
+
+  @override
+  String get map_stopTracing => 'ट्रेसिंग थांबवा';
+
+  @override
+  String get map_undo => 'पूर्ववत करा';
+
+  @override
+  String get map_clear => 'साफ करा';
+
+  @override
+  String group_errorLoadingVoters(String error) {
+    return 'मतदार लोड करताना त्रुटी: $error';
+  }
+
+  @override
+  String get group_allAcNumbers => 'सर्व मतदारसंघ क्रमांक';
+
+  @override
+  String group_acNumber(String ac) {
+    return 'मतदारसंघ क्र. $ac';
+  }
+
+  @override
+  String group_totalCategories(String count) {
+    return 'एकूण श्रेण्या: $count';
+  }
+
+  @override
+  String group_rpcError(String error) {
+    return 'त्रुटी: $error\nसुपरबेसमध्ये आरपीसी अस्तित्वात असल्याची खात्री करा.';
+  }
+
+  @override
+  String get group_searchAddress => 'पत्ता शोधा...';
+
+  @override
+  String get group_searchBooth => 'बूथ शोधा...';
+
+  @override
+  String get group_searchCaste => 'जात शोधा...';
+
+  @override
+  String get group_searchEducation => 'शिक्षण शोधा...';
+
+  @override
+  String get group_searchHouseNumber => 'घर क्रमांक शोधा...';
+
+  @override
+  String get group_searchLastName => 'आडनाव शोधा...';
+
+  @override
+  String get group_searchNagar => 'नगर शोधा...';
+
+  @override
+  String get group_searchProfession => 'व्यवसाय शोधा...';
+
+  @override
+  String get group_searchSociety => 'सोसायटी शोधा...';
+
+  @override
+  String get duplicate_noFound => 'कोणतेही डुप्लिकेट मतदार आढळले नाहीत';
+
+  @override
+  String duplicate_relation(String relation) {
+    return 'नाते: $relation';
+  }
+
+  @override
+  String duplicate_serialPart(String serial, String partNo) {
+    return 'अनुक्रमांक: $serial | भाग: $partNo';
+  }
+
+  @override
+  String get special_removedSuccess => 'यशस्वीरित्या काढले';
+
+  @override
+  String special_errorRemoving(String error) {
+    return 'काढताना त्रुटी: $error';
+  }
+
+  @override
+  String get special_noFound => 'कोणतेही विशेष मतदार आढळले नाहीत';
+
+  @override
+  String get special_voted => 'मतदान झाले';
+
+  @override
+  String get special_pending => 'प्रलंबित';
+
+  @override
+  String get special_removeTooltip => 'विशेष स्थिती काढा';
+
+  @override
+  String special_serial(String serial) {
+    return 'अनुक्रमांक: $serial';
+  }
+
+  @override
+  String special_part(String partNo) {
+    return 'भाग: $partNo';
+  }
+
+  @override
+  String special_age(String age) {
+    return 'वय: $age';
+  }
+
+  @override
+  String special_gender(String gender) {
+    return 'लिंग: $gender';
+  }
+
+  @override
+  String special_voting(String status) {
+    return 'मतदान: $status';
+  }
 }

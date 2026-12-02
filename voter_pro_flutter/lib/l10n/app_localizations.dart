@@ -120,6 +120,18 @@ abstract class AppLocalizations {
   /// **'Sign in to continue to Voter Pro'**
   String get login_subtitle;
 
+  /// No description provided for @login_portalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Administrative Portal'**
+  String get login_portalSubtitle;
+
+  /// No description provided for @login_authorizedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized Access Only'**
+  String get login_authorizedOnly;
+
   /// No description provided for @login_fullName.
   ///
   /// In en, this message translates to:
@@ -132,6 +144,12 @@ abstract class AppLocalizations {
   /// **'Enter your full name'**
   String get login_fullNamePlaceholder;
 
+  /// No description provided for @login_nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get login_nameRequired;
+
   /// No description provided for @login_mobile.
   ///
   /// In en, this message translates to:
@@ -143,6 +161,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter mobile number'**
   String get login_mobilePlaceholder;
+
+  /// No description provided for @login_mobileRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number is required'**
+  String get login_mobileRequired;
 
   /// No description provided for @login_email.
   ///
@@ -168,11 +192,23 @@ abstract class AppLocalizations {
   /// **'Enter activation key'**
   String get login_activationKeyPlaceholder;
 
+  /// No description provided for @login_keyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Security key is required'**
+  String get login_keyRequired;
+
   /// No description provided for @login_submit.
   ///
   /// In en, this message translates to:
   /// **'Sign In'**
   String get login_submit;
+
+  /// No description provided for @login_authenticate.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticate'**
+  String get login_authenticate;
 
   /// No description provided for @login_loading.
   ///
@@ -189,8 +225,32 @@ abstract class AppLocalizations {
   /// No description provided for @login_invalidKey.
   ///
   /// In en, this message translates to:
-  /// **'Invalid Activation Key'**
+  /// **'Invalid Activation Key. Please enter the correct key.'**
   String get login_invalidKey;
+
+  /// No description provided for @login_copyright.
+  ///
+  /// In en, this message translates to:
+  /// **'© {year} Voter Pro Intelligence Systems'**
+  String login_copyright(String year);
+
+  /// No description provided for @nav_home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get nav_home;
+
+  /// No description provided for @nav_stats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get nav_stats;
+
+  /// No description provided for @nav_users.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get nav_users;
 
   /// No description provided for @dashboard_title.
   ///
@@ -258,6 +318,12 @@ abstract class AppLocalizations {
   /// **'Logout'**
   String get dashboard_logout;
 
+  /// No description provided for @dashboard_bannerNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Banner {number} not found'**
+  String dashboard_bannerNotFound(String number);
+
   /// No description provided for @search_title.
   ///
   /// In en, this message translates to:
@@ -282,11 +348,35 @@ abstract class AppLocalizations {
   /// **'Searching...'**
   String get search_loading;
 
+  /// No description provided for @search_showingRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'SHOWING {count} RECORDS'**
+  String search_showingRecords(String count);
+
   /// No description provided for @reports_title.
   ///
   /// In en, this message translates to:
   /// **'Reports'**
   String get reports_title;
+
+  /// No description provided for @reports_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate powerful insights and analytics.'**
+  String get reports_subtitle;
+
+  /// No description provided for @reports_searchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search reports...'**
+  String get reports_searchPlaceholder;
+
+  /// No description provided for @reports_noReportsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports found.'**
+  String get reports_noReportsFound;
 
   /// No description provided for @reports_addressWise.
   ///
@@ -438,6 +528,48 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get common_close;
 
+  /// No description provided for @common_ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get common_ok;
+
+  /// No description provided for @common_done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get common_done;
+
+  /// No description provided for @common_select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get common_select;
+
+  /// No description provided for @common_others.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get common_others;
+
+  /// No description provided for @common_requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get common_requiredField;
+
+  /// No description provided for @common_comingSoonInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon — implementation in progress'**
+  String get common_comingSoonInProgress;
+
+  /// No description provided for @common_errorWithDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String common_errorWithDetails(String error);
+
   /// No description provided for @common_loading.
   ///
   /// In en, this message translates to:
@@ -486,6 +618,24 @@ abstract class AppLocalizations {
   /// **'Total'**
   String get common_total;
 
+  /// No description provided for @gender_male.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get gender_male;
+
+  /// No description provided for @gender_female.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get gender_female;
+
+  /// No description provided for @gender_other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get gender_other;
+
   /// No description provided for @voter_id.
   ///
   /// In en, this message translates to:
@@ -503,6 +653,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Age'**
   String get voter_age;
+
+  /// No description provided for @voter_ageYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{age} YRS'**
+  String voter_ageYears(String age);
+
+  /// No description provided for @voter_partChip.
+  ///
+  /// In en, this message translates to:
+  /// **'PART {partNo}'**
+  String voter_partChip(String partNo);
+
+  /// No description provided for @voter_personalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Information'**
+  String get voter_personalInfo;
+
+  /// No description provided for @voter_detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter Details'**
+  String get voter_detailsTitle;
 
   /// No description provided for @voter_gender.
   ///
@@ -581,6 +755,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English'**
   String get language_english;
+
+  /// No description provided for @language_hindi.
+  ///
+  /// In en, this message translates to:
+  /// **'हिंदी'**
+  String get language_hindi;
 
   /// No description provided for @language_marathi.
   ///
@@ -1319,6 +1499,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'d ago'**
   String get notification_ago_d;
+
+  /// No description provided for @notification_item1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Voter Added'**
+  String get notification_item1Title;
+
+  /// No description provided for @notification_item1Msg.
+  ///
+  /// In en, this message translates to:
+  /// **'A new voter has been registered in Ward {ward}.'**
+  String notification_item1Msg(String ward);
+
+  /// No description provided for @notification_item2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey Completed'**
+  String get notification_item2Title;
+
+  /// No description provided for @notification_item2Msg.
+  ///
+  /// In en, this message translates to:
+  /// **'The booth-level survey for Booth {booth} is now complete.'**
+  String notification_item2Msg(String booth);
+
+  /// No description provided for @notification_item3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'System Update'**
+  String get notification_item3Title;
+
+  /// No description provided for @notification_item3Msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Application version {version} is now available for download.'**
+  String notification_item3Msg(String version);
+
+  /// No description provided for @notification_item4Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting Reminder'**
+  String get notification_item4Title;
+
+  /// No description provided for @notification_item4Msg.
+  ///
+  /// In en, this message translates to:
+  /// **'Party worker meeting scheduled for tomorrow at {time}.'**
+  String notification_item4Msg(String time);
+
+  /// No description provided for @notification_time10Am.
+  ///
+  /// In en, this message translates to:
+  /// **'10 AM'**
+  String get notification_time10Am;
+
+  /// No description provided for @about_companyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Krishna Consultant, Pune'**
+  String get about_companyName;
+
+  /// No description provided for @about_experienceBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}+ Years Experience'**
+  String about_experienceBadge(String years);
+
+  /// No description provided for @about_description.
+  ///
+  /// In en, this message translates to:
+  /// **'For the past {years} years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over {candidates} candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.'**
+  String about_description(String years, String candidates);
+
+  /// No description provided for @about_softwareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Our Software Solutions'**
+  String get about_softwareTitle;
+
+  /// No description provided for @about_softwareIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Krishna Consultant proudly holds the distinction of creating India\'s first three software solutions designed exclusively for political leaders:'**
+  String get about_softwareIntro;
+
+  /// No description provided for @about_software1.
+  ///
+  /// In en, this message translates to:
+  /// **'Chanakya'**
+  String get about_software1;
+
+  /// No description provided for @about_software2.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Dial'**
+  String get about_software2;
+
+  /// No description provided for @about_software3.
+  ///
+  /// In en, this message translates to:
+  /// **'Online Office'**
+  String get about_software3;
+
+  /// No description provided for @about_servicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Our Services'**
+  String get about_servicesTitle;
+
+  /// No description provided for @about_servicesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.'**
+  String get about_servicesDesc;
+
+  /// No description provided for @about_contactUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Us'**
+  String get about_contactUs;
+
+  /// No description provided for @about_office.
+  ///
+  /// In en, this message translates to:
+  /// **'Office'**
+  String get about_office;
+
+  /// No description provided for @about_officeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Pune, Maharashtra'**
+  String get about_officeAddress;
+
+  /// No description provided for @about_copyright.
+  ///
+  /// In en, this message translates to:
+  /// **'© {year} Krishna Consultant. All rights reserved.'**
+  String about_copyright(String year);
+
+  /// No description provided for @query_userNotSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'User not synced to database yet.'**
+  String get query_userNotSynced;
+
+  /// No description provided for @query_errorFetching.
+  ///
+  /// In en, this message translates to:
+  /// **'Error fetching queries: {error}'**
+  String query_errorFetching(String error);
+
+  /// No description provided for @query_fillRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill all required fields'**
+  String get query_fillRequired;
+
+  /// No description provided for @query_submitSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Query submitted successfully!'**
+  String get query_submitSuccess;
+
+  /// No description provided for @query_errorSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Error submitting query: {error}'**
+  String query_errorSubmitting(String error);
+
+  /// No description provided for @query_submitTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Query'**
+  String get query_submitTab;
+
+  /// No description provided for @query_myQueriesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'My Queries'**
+  String get query_myQueriesTab;
+
+  /// No description provided for @query_submitNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit New Query'**
+  String get query_submitNewTitle;
+
+  /// No description provided for @query_titleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Query Title'**
+  String get query_titleLabel;
+
+  /// No description provided for @query_titleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief title for your query'**
+  String get query_titleHint;
+
+  /// No description provided for @query_categoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get query_categoryLabel;
+
+  /// No description provided for @query_priorityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get query_priorityLabel;
+
+  /// No description provided for @query_descriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed Description'**
+  String get query_descriptionLabel;
+
+  /// No description provided for @query_descriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Please describe your query in detail...'**
+  String get query_descriptionHint;
+
+  /// No description provided for @query_submitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting...'**
+  String get query_submitting;
+
+  /// No description provided for @query_noQueriesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No Queries Found'**
+  String get query_noQueriesFound;
+
+  /// No description provided for @query_noQueriesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not submitted any queries yet.'**
+  String get query_noQueriesDesc;
+
+  /// No description provided for @query_submitFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit First Query'**
+  String get query_submitFirst;
+
+  /// No description provided for @query_noTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No Title'**
+  String get query_noTitle;
+
+  /// No description provided for @query_generalCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get query_generalCategory;
+
+  /// No description provided for @query_officialResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Official Response'**
+  String get query_officialResponse;
+
+  /// No description provided for @query_catBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get query_catBug;
+
+  /// No description provided for @query_catFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature'**
+  String get query_catFeature;
+
+  /// No description provided for @query_catEnhancement.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhancement'**
+  String get query_catEnhancement;
+
+  /// No description provided for @query_catSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get query_catSupport;
+
+  /// No description provided for @query_prioLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get query_prioLow;
+
+  /// No description provided for @query_prioMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get query_prioMedium;
+
+  /// No description provided for @query_prioHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get query_prioHigh;
+
+  /// No description provided for @query_prioCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get query_prioCritical;
+
+  /// No description provided for @query_statusUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Review'**
+  String get query_statusUnderReview;
+
+  /// No description provided for @query_statusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get query_statusInProgress;
+
+  /// No description provided for @query_statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get query_statusCompleted;
+
+  /// No description provided for @survey_submitSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey submitted successfully!'**
+  String get survey_submitSuccess;
+
+  /// No description provided for @survey_newBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get survey_newBtn;
+
+  /// No description provided for @survey_tabNonVoter.
+  ///
+  /// In en, this message translates to:
+  /// **'Non Voter'**
+  String get survey_tabNonVoter;
+
+  /// No description provided for @survey_tabNameWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Name Wise'**
+  String get survey_tabNameWise;
+
+  /// No description provided for @survey_tabSocietyWise.
+  ///
+  /// In en, this message translates to:
+  /// **'Society Wise'**
+  String get survey_tabSocietyWise;
+
+  /// No description provided for @survey_nameWiseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name Wise Survey'**
+  String get survey_nameWiseTitle;
+
+  /// No description provided for @survey_societyWiseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Society Wise Survey'**
+  String get survey_societyWiseTitle;
+
+  /// No description provided for @survey_noSurveys.
+  ///
+  /// In en, this message translates to:
+  /// **'No Surveys Available'**
+  String get survey_noSurveys;
+
+  /// No description provided for @survey_noSurveysDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the Add button to create a new survey'**
+  String get survey_noSurveysDesc;
+
+  /// No description provided for @survey_createBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Survey'**
+  String get survey_createBtn;
+
+  /// No description provided for @survey_recentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Survey Activity'**
+  String get survey_recentActivity;
+
+  /// No description provided for @survey_comingSoonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is coming soon.'**
+  String get survey_comingSoonDesc;
+
+  /// No description provided for @survey_formTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Non-Voter Survey Form'**
+  String get survey_formTitle;
+
+  /// No description provided for @survey_voterNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter Name *'**
+  String get survey_voterNameRequired;
+
+  /// No description provided for @survey_mobileRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Number *'**
+  String get survey_mobileRequired;
+
+  /// No description provided for @survey_addressRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Address *'**
+  String get survey_addressRequired;
+
+  /// No description provided for @survey_politicalPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Political Preference'**
+  String get survey_politicalPreference;
+
+  /// No description provided for @survey_likelyToVote.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely to Vote'**
+  String get survey_likelyToVote;
+
+  /// No description provided for @survey_issuesConcerns.
+  ///
+  /// In en, this message translates to:
+  /// **'Main Issues/Concerns'**
+  String get survey_issuesConcerns;
+
+  /// No description provided for @survey_suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get survey_suggestions;
+
+  /// No description provided for @survey_submitBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Survey'**
+  String get survey_submitBtn;
+
+  /// No description provided for @survey_partyA.
+  ///
+  /// In en, this message translates to:
+  /// **'Party A'**
+  String get survey_partyA;
+
+  /// No description provided for @survey_partyB.
+  ///
+  /// In en, this message translates to:
+  /// **'Party B'**
+  String get survey_partyB;
+
+  /// No description provided for @survey_independent.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent'**
+  String get survey_independent;
+
+  /// No description provided for @survey_undecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Undecided'**
+  String get survey_undecided;
+
+  /// No description provided for @survey_definitely.
+  ///
+  /// In en, this message translates to:
+  /// **'Definitely'**
+  String get survey_definitely;
+
+  /// No description provided for @survey_probably.
+  ///
+  /// In en, this message translates to:
+  /// **'Probably'**
+  String get survey_probably;
+
+  /// No description provided for @survey_maybe.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe'**
+  String get survey_maybe;
+
+  /// No description provided for @survey_unlikely.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlikely'**
+  String get survey_unlikely;
+
+  /// No description provided for @survey_mockName1.
+  ///
+  /// In en, this message translates to:
+  /// **'Raj Kumar Sharma'**
+  String get survey_mockName1;
+
+  /// No description provided for @survey_mockName2.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunita Devi'**
+  String get survey_mockName2;
+
+  /// No description provided for @survey_mockName3.
+  ///
+  /// In en, this message translates to:
+  /// **'Amit Verma'**
+  String get survey_mockName3;
+
+  /// No description provided for @survey_hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hours ago'**
+  String survey_hoursAgo(String count);
+
+  /// No description provided for @survey_dayAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} day ago'**
+  String survey_dayAgo(String count);
+
+  /// No description provided for @survey_daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String survey_daysAgo(String count);
+
+  /// No description provided for @survey_completedVolunteer.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed by Volunteer'**
+  String get survey_completedVolunteer;
+
+  /// No description provided for @survey_completedFieldWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed by Field Worker'**
+  String get survey_completedFieldWorker;
+
+  /// No description provided for @survey_statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get survey_statusPending;
+
+  /// No description provided for @survey_genericFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey Form'**
+  String get survey_genericFormTitle;
+
+  /// No description provided for @scanner_imageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Image Selected'**
+  String get scanner_imageSelected;
+
+  /// No description provided for @scanner_galleryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected image from: {path}\n\nNote: Image processing for OCR/QR is not implemented for gallery yet.'**
+  String scanner_galleryNote(String path);
+
+  /// No description provided for @scanner_scannedData.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned Data'**
+  String get scanner_scannedData;
+
+  /// No description provided for @scanner_scanAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Again'**
+  String get scanner_scanAgain;
+
+  /// No description provided for @scanner_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Document Scanner'**
+  String get scanner_title;
+
+  /// No description provided for @scanner_placeFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Place document inside the frame'**
+  String get scanner_placeFrame;
+
+  /// No description provided for @scanner_gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get scanner_gallery;
+
+  /// No description provided for @scanner_flash.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash'**
+  String get scanner_flash;
+
+  /// No description provided for @map_selectedCoords.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {lat}, {lng}'**
+  String map_selectedCoords(String lat, String lng);
+
+  /// No description provided for @map_directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get map_directions;
+
+  /// No description provided for @map_wardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ward {ward} Map'**
+  String map_wardTitle(String ward);
+
+  /// No description provided for @map_tapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap map to view coordinates/location details.'**
+  String get map_tapHint;
+
+  /// No description provided for @map_traceTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace Tools'**
+  String get map_traceTools;
+
+  /// No description provided for @map_startTracing.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Manual Tracing'**
+  String get map_startTracing;
+
+  /// No description provided for @map_pointsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Click map to add points.\nPoints: {count}'**
+  String map_pointsPrompt(String count);
+
+  /// No description provided for @map_stopTracing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Tracing'**
+  String get map_stopTracing;
+
+  /// No description provided for @map_undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get map_undo;
+
+  /// No description provided for @map_clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get map_clear;
+
+  /// No description provided for @group_errorLoadingVoters.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading voters: {error}'**
+  String group_errorLoadingVoters(String error);
+
+  /// No description provided for @group_allAcNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'All AC Numbers'**
+  String get group_allAcNumbers;
+
+  /// No description provided for @group_acNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'AC Number {ac}'**
+  String group_acNumber(String ac);
+
+  /// No description provided for @group_totalCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL CATEGORIES: {count}'**
+  String group_totalCategories(String count);
+
+  /// No description provided for @group_rpcError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}\nMake sure the RPC exists in Supabase.'**
+  String group_rpcError(String error);
+
+  /// No description provided for @group_searchAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Address...'**
+  String get group_searchAddress;
+
+  /// No description provided for @group_searchBooth.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Booth...'**
+  String get group_searchBooth;
+
+  /// No description provided for @group_searchCaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Caste...'**
+  String get group_searchCaste;
+
+  /// No description provided for @group_searchEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Education...'**
+  String get group_searchEducation;
+
+  /// No description provided for @group_searchHouseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Search House Number...'**
+  String get group_searchHouseNumber;
+
+  /// No description provided for @group_searchLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Last Name...'**
+  String get group_searchLastName;
+
+  /// No description provided for @group_searchNagar.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Nagar...'**
+  String get group_searchNagar;
+
+  /// No description provided for @group_searchProfession.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Profession...'**
+  String get group_searchProfession;
+
+  /// No description provided for @group_searchSociety.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Society...'**
+  String get group_searchSociety;
+
+  /// No description provided for @duplicate_noFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No duplicate voters found'**
+  String get duplicate_noFound;
+
+  /// No description provided for @duplicate_relation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation: {relation}'**
+  String duplicate_relation(String relation);
+
+  /// No description provided for @duplicate_serialPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial: {serial} | Part: {partNo}'**
+  String duplicate_serialPart(String serial, String partNo);
+
+  /// No description provided for @special_removedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed successfully'**
+  String get special_removedSuccess;
+
+  /// No description provided for @special_errorRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Error removing: {error}'**
+  String special_errorRemoving(String error);
+
+  /// No description provided for @special_noFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No special voters found'**
+  String get special_noFound;
+
+  /// No description provided for @special_voted.
+  ///
+  /// In en, this message translates to:
+  /// **'Voted'**
+  String get special_voted;
+
+  /// No description provided for @special_pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get special_pending;
+
+  /// No description provided for @special_removeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Special Status'**
+  String get special_removeTooltip;
+
+  /// No description provided for @special_serial.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial: {serial}'**
+  String special_serial(String serial);
+
+  /// No description provided for @special_part.
+  ///
+  /// In en, this message translates to:
+  /// **'Part: {partNo}'**
+  String special_part(String partNo);
+
+  /// No description provided for @special_age.
+  ///
+  /// In en, this message translates to:
+  /// **'Age: {age}'**
+  String special_age(String age);
+
+  /// No description provided for @special_gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender: {gender}'**
+  String special_gender(String gender);
+
+  /// No description provided for @special_voting.
+  ///
+  /// In en, this message translates to:
+  /// **'Voting: {status}'**
+  String special_voting(String status);
 }
 
 class _AppLocalizationsDelegate

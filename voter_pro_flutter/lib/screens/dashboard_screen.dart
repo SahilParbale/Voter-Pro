@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/providers/language_provider.dart';
 
 import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -24,7 +25,6 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
-    final name = user?.name ?? 'Admin';
     final l10n = AppLocalizations.of(context)!;
     final currentLocale = ref.watch(languageProvider);
 
@@ -58,9 +58,9 @@ class DashboardScreen extends ConsumerWidget {
                         child: _QuickStatCard(
                           icon: Icons.people_rounded,
                           title: l10n.dashboard_totalVoters,
-                          value: '12,458',
+                          value: L10nFormat.number(context, 12458),
                           color: AppTheme.primaryDark,
-                          change: '+2.3%',
+                          change: L10nFormat.digits(context, '+2.3%'),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -68,9 +68,9 @@ class DashboardScreen extends ConsumerWidget {
                         child: _QuickStatCard(
                           icon: Icons.how_to_vote_rounded,
                           title: l10n.dashboard_votedToday,
-                          value: '847',
+                          value: L10nFormat.number(context, 847),
                           color: AppTheme.successColor,
-                          change: '+12%',
+                          change: L10nFormat.digits(context, '+12%'),
                         ),
                       ),
                     ],
@@ -295,23 +295,23 @@ class DashboardScreen extends ConsumerWidget {
               _buildLanguageOption(
                 context,
                 ref,
-                'हिंदी (Hindi)',
+                l10n.language_hindi,
                 'hi',
                 currentLocale.languageCode == 'hi',
               ),
               _buildLanguageOption(
                 context,
                 ref,
-                'தமிழ் (Tamil)',
-                'ta',
-                currentLocale.languageCode == 'ta',
+                l10n.language_marathi,
+                'mr',
+                currentLocale.languageCode == 'mr',
               ),
               _buildLanguageOption(
                 context,
                 ref,
-                'मराठी (Marathi)',
-                'mr',
-                currentLocale.languageCode == 'mr',
+                l10n.language_tamil,
+                'ta',
+                currentLocale.languageCode == 'ta',
               ),
             ],
           ),
@@ -699,7 +699,9 @@ class _BannerCarouselState extends State<_BannerCarousel> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Banner ${index + 1} not found',
+                              AppLocalizations.of(context)!.dashboard_bannerNotFound(
+                                L10nFormat.digits(context, '${index + 1}'),
+                              ),
                               style: GoogleFonts.inter(
                                 color: Colors.grey.shade500,
                                 fontSize: 13,

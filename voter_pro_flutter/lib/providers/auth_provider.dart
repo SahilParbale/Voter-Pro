@@ -4,6 +4,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:voter_pro_flutter/core/constants.dart';
 
 // ───────────────────────────────────────────────
+// Exceptions
+// ───────────────────────────────────────────────
+class InvalidActivationKeyException implements Exception {
+  const InvalidActivationKeyException();
+}
+
+// ───────────────────────────────────────────────
 // User model
 // ───────────────────────────────────────────────
 class AppUser {
@@ -89,7 +96,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       // 1. Validate activation key (mirrors React AuthContext.tsx line 44)
       if (activationKey.trim() != kActivationKey) {
-        throw Exception('Invalid Activation Key. Please enter the correct key.');
+        throw const InvalidActivationKeyException();
       }
 
       // 2. Create local user session (activation key is the source of truth)

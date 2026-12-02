@@ -3,18 +3,33 @@
   "appName": "Voter Pro",
   "login_welcome": "Welcome Back",
   "login_subtitle": "Sign in to continue to Voter Pro",
+  "login_portalSubtitle": "Official Administrative Portal",
+  "login_authorizedOnly": "Authorized Access Only",
   "login_fullName": "Full Name",
   "login_fullNamePlaceholder": "Enter your full name",
+  "login_nameRequired": "Name is required",
   "login_mobile": "Mobile Number",
   "login_mobilePlaceholder": "Enter mobile number",
+  "login_mobileRequired": "Mobile number is required",
   "login_email": "Email (optional)",
   "login_emailPlaceholder": "Enter email address",
   "login_activationKey": "Activation Key",
   "login_activationKeyPlaceholder": "Enter activation key",
+  "login_keyRequired": "Security key is required",
   "login_submit": "Sign In",
+  "login_authenticate": "Authenticate",
   "login_loading": "Signing in...",
   "login_error": "Login Failed",
-  "login_invalidKey": "Invalid Activation Key",
+  "login_invalidKey": "Invalid Activation Key. Please enter the correct key.",
+  "login_copyright": "© {year} Voter Pro Intelligence Systems",
+  "@login_copyright": {
+    "placeholders": {
+      "year": { "type": "String" }
+    }
+  },
+  "nav_home": "Home",
+  "nav_stats": "Stats",
+  "nav_users": "Users",
   "dashboard_title": "Dashboard",
   "dashboard_search": "Search Voters",
   "dashboard_reports": "Reports",
@@ -26,11 +41,26 @@
   "dashboard_about": "About",
   "dashboard_query": "Query",
   "dashboard_logout": "Logout",
+  "dashboard_bannerNotFound": "Banner {number} not found",
+  "@dashboard_bannerNotFound": {
+    "placeholders": {
+      "number": { "type": "String" }
+    }
+  },
   "search_title": "Search Voters",
   "search_placeholder": "Search by name, voter ID...",
   "search_noResults": "No voters found",
   "search_loading": "Searching...",
+  "search_showingRecords": "SHOWING {count} RECORDS",
+  "@search_showingRecords": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
   "reports_title": "Reports",
+  "reports_subtitle": "Generate powerful insights and analytics.",
+  "reports_searchPlaceholder": "Search reports...",
+  "reports_noReportsFound": "No reports found.",
   "reports_addressWise": "Address Wise",
   "reports_casteWise": "Caste Wise",
   "reports_familyWise": "Family Wise",
@@ -56,6 +86,18 @@
   "common_delete": "Delete",
   "common_edit": "Edit",
   "common_close": "Close",
+  "common_ok": "OK",
+  "common_done": "Done",
+  "common_select": "Select",
+  "common_others": "Others",
+  "common_requiredField": "This field is required",
+  "common_comingSoonInProgress": "Coming soon — implementation in progress",
+  "common_errorWithDetails": "Error: {error}",
+  "@common_errorWithDetails": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
   "common_loading": "Loading...",
   "common_error": "An error occurred",
   "common_retry": "Retry",
@@ -64,9 +106,26 @@
   "common_search": "Search",
   "common_filter": "Filter",
   "common_total": "Total",
+  "gender_male": "Male",
+  "gender_female": "Female",
+  "gender_other": "Other",
   "voter_id": "Voter ID",
   "voter_name": "Name",
   "voter_age": "Age",
+  "voter_ageYears": "{age} YRS",
+  "@voter_ageYears": {
+    "placeholders": {
+      "age": { "type": "String" }
+    }
+  },
+  "voter_partChip": "PART {partNo}",
+  "@voter_partChip": {
+    "placeholders": {
+      "partNo": { "type": "String" }
+    }
+  },
+  "voter_personalInfo": "Personal Information",
+  "voter_detailsTitle": "Voter Details",
   "voter_gender": "Gender",
   "voter_address": "Address",
   "voter_mobile": "Mobile",
@@ -80,6 +139,7 @@
   "voter_nagar": "Nagar",
   "voter_society": "Society",
   "language_english": "English",
+  "language_hindi": "हिंदी",
   "language_marathi": "मराठी",
   "language_tamil": "தமிழ்",
   "reports_nameWise": "Name Wise",
@@ -202,5 +262,288 @@
   "notification_type_event": "Event",
   "notification_ago_m": "m ago",
   "notification_ago_h": "h ago",
-  "notification_ago_d": "d ago"
+  "notification_ago_d": "d ago",
+  "notification_item1Title": "New Voter Added",
+  "notification_item1Msg": "A new voter has been registered in Ward {ward}.",
+  "@notification_item1Msg": {
+    "placeholders": {
+      "ward": { "type": "String" }
+    }
+  },
+  "notification_item2Title": "Survey Completed",
+  "notification_item2Msg": "The booth-level survey for Booth {booth} is now complete.",
+  "@notification_item2Msg": {
+    "placeholders": {
+      "booth": { "type": "String" }
+    }
+  },
+  "notification_item3Title": "System Update",
+  "notification_item3Msg": "Application version {version} is now available for download.",
+  "@notification_item3Msg": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "notification_item4Title": "Meeting Reminder",
+  "notification_item4Msg": "Party worker meeting scheduled for tomorrow at {time}.",
+  "@notification_item4Msg": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "notification_time10Am": "10 AM",
+  "about_companyName": "Krishna Consultant, Pune",
+  "about_experienceBadge": "{years}+ Years Experience",
+  "@about_experienceBadge": {
+    "placeholders": {
+      "years": { "type": "String" }
+    }
+  },
+  "about_description": "For the past {years} years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over {candidates} candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.",
+  "@about_description": {
+    "placeholders": {
+      "years": { "type": "String" },
+      "candidates": { "type": "String" }
+    }
+  },
+  "about_softwareTitle": "Our Software Solutions",
+  "about_softwareIntro": "Krishna Consultant proudly holds the distinction of creating India's first three software solutions designed exclusively for political leaders:",
+  "about_software1": "Chanakya",
+  "about_software2": "Auto Dial",
+  "about_software3": "Online Office",
+  "about_servicesTitle": "Our Services",
+  "about_servicesDesc": "From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.",
+  "about_contactUs": "Contact Us",
+  "about_office": "Office",
+  "about_officeAddress": "Pune, Maharashtra",
+  "about_copyright": "© {year} Krishna Consultant. All rights reserved.",
+  "@about_copyright": {
+    "placeholders": {
+      "year": { "type": "String" }
+    }
+  },
+  "query_userNotSynced": "User not synced to database yet.",
+  "query_errorFetching": "Error fetching queries: {error}",
+  "@query_errorFetching": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "query_fillRequired": "Please fill all required fields",
+  "query_submitSuccess": "Query submitted successfully!",
+  "query_errorSubmitting": "Error submitting query: {error}",
+  "@query_errorSubmitting": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "query_submitTab": "Submit Query",
+  "query_myQueriesTab": "My Queries",
+  "query_submitNewTitle": "Submit New Query",
+  "query_titleLabel": "Query Title",
+  "query_titleHint": "Brief title for your query",
+  "query_categoryLabel": "Category",
+  "query_priorityLabel": "Priority",
+  "query_descriptionLabel": "Detailed Description",
+  "query_descriptionHint": "Please describe your query in detail...",
+  "query_submitting": "Submitting...",
+  "query_noQueriesFound": "No Queries Found",
+  "query_noQueriesDesc": "You have not submitted any queries yet.",
+  "query_submitFirst": "Submit First Query",
+  "query_noTitle": "No Title",
+  "query_generalCategory": "General",
+  "query_officialResponse": "Official Response",
+  "query_catBug": "Bug",
+  "query_catFeature": "Feature",
+  "query_catEnhancement": "Enhancement",
+  "query_catSupport": "Support",
+  "query_prioLow": "Low",
+  "query_prioMedium": "Medium",
+  "query_prioHigh": "High",
+  "query_prioCritical": "Critical",
+  "query_statusUnderReview": "Under Review",
+  "query_statusInProgress": "In Progress",
+  "query_statusCompleted": "Completed",
+  "survey_submitSuccess": "Survey submitted successfully!",
+  "survey_newBtn": "New",
+  "survey_tabNonVoter": "Non Voter",
+  "survey_tabNameWise": "Name Wise",
+  "survey_tabSocietyWise": "Society Wise",
+  "survey_nameWiseTitle": "Name Wise Survey",
+  "survey_societyWiseTitle": "Society Wise Survey",
+  "survey_noSurveys": "No Surveys Available",
+  "survey_noSurveysDesc": "Click the Add button to create a new survey",
+  "survey_createBtn": "Create Survey",
+  "survey_recentActivity": "Recent Survey Activity",
+  "survey_comingSoonDesc": "This feature is coming soon.",
+  "survey_formTitle": "Non-Voter Survey Form",
+  "survey_voterNameRequired": "Voter Name *",
+  "survey_mobileRequired": "Mobile Number *",
+  "survey_addressRequired": "Complete Address *",
+  "survey_politicalPreference": "Political Preference",
+  "survey_likelyToVote": "Likely to Vote",
+  "survey_issuesConcerns": "Main Issues/Concerns",
+  "survey_suggestions": "Suggestions",
+  "survey_submitBtn": "Submit Survey",
+  "survey_partyA": "Party A",
+  "survey_partyB": "Party B",
+  "survey_independent": "Independent",
+  "survey_undecided": "Undecided",
+  "survey_definitely": "Definitely",
+  "survey_probably": "Probably",
+  "survey_maybe": "Maybe",
+  "survey_unlikely": "Unlikely",
+  "survey_mockName1": "Raj Kumar Sharma",
+  "survey_mockName2": "Sunita Devi",
+  "survey_mockName3": "Amit Verma",
+  "survey_hoursAgo": "{count} hours ago",
+  "@survey_hoursAgo": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "survey_dayAgo": "{count} day ago",
+  "@survey_dayAgo": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "survey_daysAgo": "{count} days ago",
+  "@survey_daysAgo": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "survey_completedVolunteer": "Completed by Volunteer",
+  "survey_completedFieldWorker": "Completed by Field Worker",
+  "survey_statusPending": "Pending",
+  "survey_genericFormTitle": "Survey Form",
+  "scanner_imageSelected": "Image Selected",
+  "scanner_galleryNote": "Selected image from: {path}\n\nNote: Image processing for OCR/QR is not implemented for gallery yet.",
+  "@scanner_galleryNote": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
+  "scanner_scannedData": "Scanned Data",
+  "scanner_scanAgain": "Scan Again",
+  "scanner_title": "Document Scanner",
+  "scanner_placeFrame": "Place document inside the frame",
+  "scanner_gallery": "Gallery",
+  "scanner_flash": "Flash",
+  "map_selectedCoords": "Selected: {lat}, {lng}",
+  "@map_selectedCoords": {
+    "placeholders": {
+      "lat": { "type": "String" },
+      "lng": { "type": "String" }
+    }
+  },
+  "map_directions": "Directions",
+  "map_wardTitle": "Ward {ward} Map",
+  "@map_wardTitle": {
+    "placeholders": {
+      "ward": { "type": "String" }
+    }
+  },
+  "map_tapHint": "Tap map to view coordinates/location details.",
+  "map_traceTools": "Trace Tools",
+  "map_startTracing": "Start Manual Tracing",
+  "map_pointsPrompt": "Click map to add points.\nPoints: {count}",
+  "@map_pointsPrompt": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "map_stopTracing": "Stop Tracing",
+  "map_undo": "Undo",
+  "map_clear": "Clear",
+  "group_errorLoadingVoters": "Error loading voters: {error}",
+  "@group_errorLoadingVoters": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "group_allAcNumbers": "All AC Numbers",
+  "group_acNumber": "AC Number {ac}",
+  "@group_acNumber": {
+    "placeholders": {
+      "ac": { "type": "String" }
+    }
+  },
+  "group_totalCategories": "TOTAL CATEGORIES: {count}",
+  "@group_totalCategories": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "group_rpcError": "Error: {error}\nMake sure the RPC exists in Supabase.",
+  "@group_rpcError": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "group_searchAddress": "Search Address...",
+  "group_searchBooth": "Search Booth...",
+  "group_searchCaste": "Search Caste...",
+  "group_searchEducation": "Search Education...",
+  "group_searchHouseNumber": "Search House Number...",
+  "group_searchLastName": "Search Last Name...",
+  "group_searchNagar": "Search Nagar...",
+  "group_searchProfession": "Search Profession...",
+  "group_searchSociety": "Search Society...",
+  "duplicate_noFound": "No duplicate voters found",
+  "duplicate_relation": "Relation: {relation}",
+  "@duplicate_relation": {
+    "placeholders": {
+      "relation": { "type": "String" }
+    }
+  },
+  "duplicate_serialPart": "Serial: {serial} | Part: {partNo}",
+  "@duplicate_serialPart": {
+    "placeholders": {
+      "serial": { "type": "String" },
+      "partNo": { "type": "String" }
+    }
+  },
+  "special_removedSuccess": "Removed successfully",
+  "special_errorRemoving": "Error removing: {error}",
+  "@special_errorRemoving": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "special_noFound": "No special voters found",
+  "special_voted": "Voted",
+  "special_pending": "Pending",
+  "special_removeTooltip": "Remove Special Status",
+  "special_serial": "Serial: {serial}",
+  "@special_serial": {
+    "placeholders": {
+      "serial": { "type": "String" }
+    }
+  },
+  "special_part": "Part: {partNo}",
+  "@special_part": {
+    "placeholders": {
+      "partNo": { "type": "String" }
+    }
+  },
+  "special_age": "Age: {age}",
+  "@special_age": {
+    "placeholders": {
+      "age": { "type": "String" }
+    }
+  },
+  "special_gender": "Gender: {gender}",
+  "@special_gender": {
+    "placeholders": {
+      "gender": { "type": "String" }
+    }
+  },
+  "special_voting": "Voting: {status}",
+  "@special_voting": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  }
 }

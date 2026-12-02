@@ -38,7 +38,8 @@ class VoterProApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'Voter Pro',
+      onGenerateTitle: (context) =>
+          AppLocalizations.of(context)?.appName ?? 'Voter Pro',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

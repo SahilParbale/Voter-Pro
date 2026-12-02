@@ -13,7 +13,7 @@ class ProfessionWiseScreen extends StatelessWidget {
       title: l10n.reports_professionWise,
       rpcFunction: 'get_profession_counts',
       itemKey: 'profession',
-      searchHint: 'Search Profession...',
+      searchHint: l10n.group_searchProfession,
       dbFilterColumn: 'profession');
   }
 }

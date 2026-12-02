@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 
 class SurveyFormScreen extends StatelessWidget {
   final List<Map<String, dynamic>> voters;
@@ -6,8 +7,9 @@ class SurveyFormScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('Survey Form'), leading: const BackButton()),
-      body: const Center(child: Text('Survey Form — coming soon')));
+      appBar: AppBar(title: Text(l10n.survey_genericFormTitle), leading: const BackButton()),
+      body: Center(child: Text(l10n.common_comingSoonInProgress)));
   }
 }

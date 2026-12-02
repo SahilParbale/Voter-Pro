@@ -4,6 +4,7 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class UserManagementScreen extends StatefulWidget {
   const UserManagementScreen({super.key});
@@ -77,7 +78,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                     user['name']?.toString() ?? l10n.users_unknownUser,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   Text(
-                    user['mobile_number']?.toString() ?? '',
+                    L10nFormat.digits(context, user['mobile_number']?.toString() ?? ''),
                     style: const TextStyle(color: Colors.grey)),
                   const SizedBox(height: 24),
                   Text(l10n.users_availablePermissions, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -238,7 +239,8 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         itemBuilder: (context, index) {
                           final admin = filteredAdmins[index];
                           final name = admin['name']?.toString() ?? l10n.users_unknown;
-                          final mobile = admin['mobile_number']?.toString() ?? '-';
+                          final rawMobile = admin['mobile_number']?.toString() ?? '-';
+                          final mobile = L10nFormat.digits(context, rawMobile);
                           final email = admin['email']?.toString() ?? l10n.users_notProvided;
                           final lastLoginStr = admin['last_login']?.toString();
                           
@@ -246,7 +248,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           if (lastLoginStr != null) {
                             try {
                               final dt = DateTime.parse(lastLoginStr);
-                              formattedDate = '${dt.day}/${dt.month}/${dt.year}';
+                              formattedDate = L10nFormat.date(context, dt);
                             } catch (_) {}
                           }
 
@@ -270,7 +272,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                                           CircleAvatar(
                                             backgroundColor: AppTheme.primaryDark.withOpacity(0.1),
                                             foregroundColor: AppTheme.primaryDark,
-                                            child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?')),
+                                            child: Text(name.isNotEmpty ? name[0].toUpperCase() : '')),
                                           const SizedBox(width: 12),
                                           Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,

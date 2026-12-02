@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   final String searchType;
@@ -332,7 +333,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           ],
                         ),
                         child: Text(
-                          'SHOWING ${_voters.length}${_hasMore ? '+' : ''} RECORDS',
+                          l10n.search_showingRecords(
+                            L10nFormat.digits(
+                              context,
+                              '${_voters.length}${_hasMore ? '+' : ''}',
+                            ),
+                          ),
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -357,7 +363,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   child: _isLoading && _voters.isEmpty
                       ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
                       : _error != null
-                          ? Center(child: Text('Error: $_error'))
+                          ? Center(child: Text(l10n.common_errorWithDetails(_error!)))
                           : _voters.isEmpty
                               ? Center(
                                   child: Column(
@@ -411,12 +417,16 @@ class _VoterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name    = voter['applicant_full_name'] as String? ?? voter['applicant_full_name_l1'] as String? ?? 'Unknown';
-    final voterId = voter['voter_id'] as String? ?? '';
-    final mobile  = voter['mobile_no'] as String? ?? '';
-    final age     = voter['age']?.toString() ?? '';
-    final gender  = voter['gender'] as String? ?? '';
-    final partNo  = voter['part_no']?.toString() ?? '';
+    final l10n = AppLocalizations.of(context)!;
+    final name = L10nFormat.voterName(context, voter);
+    final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
+    final voterId = L10nFormat.digits(context, rawVoterId);
+    final rawMobile = voter['mobile_no'] as String? ?? voter['mobile_number'] as String? ?? '';
+    final mobile = L10nFormat.digits(context, rawMobile);
+    final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
+    final rawGender = voter['gender'] as String? ?? '';
+    final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
+    final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -451,7 +461,7 @@ class _VoterCard extends StatelessWidget {
                   ),
                   child: Center(
                     child: Icon(
-                      gender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
+                      rawGender.toUpperCase().startsWith('F') ? Icons.person_3 : Icons.person,
                       color: AppTheme.primaryDark,
                       size: 28,
                     ),
@@ -477,9 +487,9 @@ class _VoterCard extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           if (voterId.isNotEmpty) _Chip(voterId, AppTheme.primaryDark),
-                          if (age.isNotEmpty) _Chip('$age YRS', Colors.black54),
-                          if (gender.isNotEmpty) _Chip(gender.toUpperCase(), Colors.black54),
-                          if (partNo.isNotEmpty) _Chip('PART $partNo', Colors.black54),
+                          if (age.isNotEmpty) _Chip(l10n.voter_ageYears(age), Colors.black54),
+                          if (gender.isNotEmpty) _Chip(gender, Colors.black54),
+                          if (partNo.isNotEmpty) _Chip(l10n.voter_partChip(partNo), Colors.black54),
                         ],
                       ),
                       if (mobile.isNotEmpty)

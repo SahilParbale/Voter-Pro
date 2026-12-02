@@ -12,17 +12,20 @@ class LanguageNotifier extends StateNotifier<Locale> {
   }
 
   static const _storageKey = 'app_language';
+  static const _supportedCodes = {kLangEn, kLangHi, kLangMr, kLangTa};
 
   Future<void> _restoreLanguage() async {
     final prefs = await SharedPreferences.getInstance();
-    final lang = prefs.getString(_storageKey) ?? kLangEn;
+    final stored = prefs.getString(_storageKey) ?? kLangEn;
+    final lang = _supportedCodes.contains(stored) ? stored : kLangEn;
     state = Locale(lang);
   }
 
   Future<void> setLanguage(String langCode) async {
+    final normalized = _supportedCodes.contains(langCode) ? langCode : kLangEn;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_storageKey, langCode);
-    state = Locale(langCode);
+    await prefs.setString(_storageKey, normalized);
+    state = Locale(normalized);
   }
 }
 

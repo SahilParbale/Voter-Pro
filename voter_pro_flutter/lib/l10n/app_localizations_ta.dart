@@ -9,13 +9,19 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
-  String get appName => 'Voter Pro';
+  String get appName => 'வோட்டர் ப்ரோ';
 
   @override
   String get login_welcome => 'மீண்டும் வரவேற்கிறோம்';
 
   @override
-  String get login_subtitle => 'Voter Pro-ல் தொடர உள்நுழையவும்';
+  String get login_subtitle => 'வோட்டர் ப்ரோ-ல் தொடர உள்நுழையவும்';
+
+  @override
+  String get login_portalSubtitle => 'அதிகாரப்பூர்வ நிர்வாக தளம்';
+
+  @override
+  String get login_authorizedOnly => 'அங்கீகரிக்கப்பட்ட அணுகல் மட்டும்';
 
   @override
   String get login_fullName => 'முழு பெயர்';
@@ -24,10 +30,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get login_fullNamePlaceholder => 'உங்கள் முழு பெயரை உள்ளிடவும்';
 
   @override
+  String get login_nameRequired => 'பெயர் தேவை';
+
+  @override
   String get login_mobile => 'மொபைல் எண்';
 
   @override
   String get login_mobilePlaceholder => 'மொபைல் எண்ணை உள்ளிடவும்';
+
+  @override
+  String get login_mobileRequired => 'மொபைல் எண் தேவை';
 
   @override
   String get login_email => 'மின்னஞ்சல் (விரும்பினால்)';
@@ -43,7 +55,13 @@ class AppLocalizationsTa extends AppLocalizations {
       'செயல்படுத்தல் விசையை உள்ளிடவும்';
 
   @override
+  String get login_keyRequired => 'பாதுகாப்பு விசை தேவை';
+
+  @override
   String get login_submit => 'உள்நுழைக';
+
+  @override
+  String get login_authenticate => 'சரிபார்க்கவும்';
 
   @override
   String get login_loading => 'உள்நுழைகிறது...';
@@ -52,7 +70,22 @@ class AppLocalizationsTa extends AppLocalizations {
   String get login_error => 'உள்நுழைவு தோல்வியுற்றது';
 
   @override
-  String get login_invalidKey => 'தவறான செயல்படுத்தல் விசை';
+  String get login_invalidKey =>
+      'தவறான செயல்படுத்தல் விசை. சரியான விசையை உள்ளிடவும்.';
+
+  @override
+  String login_copyright(String year) {
+    return '© $year வோட்டர் ப்ரோ நுண்ணறிவு அமைப்புகள்';
+  }
+
+  @override
+  String get nav_home => 'முகப்பு';
+
+  @override
+  String get nav_stats => 'புள்ளிவிவரம்';
+
+  @override
+  String get nav_users => 'பயனர்கள்';
 
   @override
   String get dashboard_title => 'டாஷ்போர்டு';
@@ -79,7 +112,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboard_map => 'வார்டு வரைபடம்';
 
   @override
-  String get dashboard_about => 'பற்றி';
+  String get dashboard_about => 'எங்களைப் பற்றி';
 
   @override
   String get dashboard_query => 'வினவல்';
@@ -88,10 +121,16 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboard_logout => 'வெளியேறு';
 
   @override
+  String dashboard_bannerNotFound(String number) {
+    return 'பதாகை $number கிடைக்கவில்லை';
+  }
+
+  @override
   String get search_title => 'வாக்காளர்களை தேடுங்கள்';
 
   @override
-  String get search_placeholder => 'பெயர், வாக்காளர் ID மூலம் தேடுங்கள்...';
+  String get search_placeholder =>
+      'பெயர், வாக்காளர் அடையாள எண் மூலம் தேடுங்கள்...';
 
   @override
   String get search_noResults => 'வாக்காளர்கள் கிடைக்கவில்லை';
@@ -100,7 +139,22 @@ class AppLocalizationsTa extends AppLocalizations {
   String get search_loading => 'தேடுகிறது...';
 
   @override
+  String search_showingRecords(String count) {
+    return 'காட்டப்படும் பதிவுகள்: $count';
+  }
+
+  @override
   String get reports_title => 'அறிக்கைகள்';
+
+  @override
+  String get reports_subtitle =>
+      'சிறந்த தகவல்கள் மற்றும் பகுப்பாய்வுகளை உருவாக்கவும்.';
+
+  @override
+  String get reports_searchPlaceholder => 'அறிக்கைகளைத் தேடுங்கள்...';
+
+  @override
+  String get reports_noReportsFound => 'அறிக்கைகள் எதுவும் கிடைக்கவில்லை.';
 
   @override
   String get reports_addressWise => 'முகவரி வாரியாக';
@@ -178,6 +232,30 @@ class AppLocalizationsTa extends AppLocalizations {
   String get common_close => 'மூடு';
 
   @override
+  String get common_ok => 'சரி';
+
+  @override
+  String get common_done => 'முடிந்தது';
+
+  @override
+  String get common_select => 'தேர்ந்தெடு';
+
+  @override
+  String get common_others => 'மற்றவை';
+
+  @override
+  String get common_requiredField => 'இந்த புலம் கட்டாயமானது';
+
+  @override
+  String get common_comingSoonInProgress =>
+      'விரைவில் வருகிறது — பணி நடைபெறுகிறது';
+
+  @override
+  String common_errorWithDetails(String error) {
+    return 'பிழை: $error';
+  }
+
+  @override
   String get common_loading => 'ஏற்றுகிறது...';
 
   @override
@@ -202,13 +280,38 @@ class AppLocalizationsTa extends AppLocalizations {
   String get common_total => 'மொத்தம்';
 
   @override
-  String get voter_id => 'வாக்காளர் ID';
+  String get gender_male => 'ஆண்';
+
+  @override
+  String get gender_female => 'பெண்';
+
+  @override
+  String get gender_other => 'மற்றவை';
+
+  @override
+  String get voter_id => 'வாக்காளர் அடையாள எண்';
 
   @override
   String get voter_name => 'பெயர்';
 
   @override
   String get voter_age => 'வயது';
+
+  @override
+  String voter_ageYears(String age) {
+    return '$age வயது';
+  }
+
+  @override
+  String voter_partChip(String partNo) {
+    return 'பாகம் $partNo';
+  }
+
+  @override
+  String get voter_personalInfo => 'தனிப்பட்ட தகவல்';
+
+  @override
+  String get voter_detailsTitle => 'வாக்காளர் விவரங்கள்';
 
   @override
   String get voter_gender => 'பாலினம்';
@@ -248,6 +351,9 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get language_english => 'English';
+
+  @override
+  String get language_hindi => 'हिंदी';
 
   @override
   String get language_marathi => 'मराठी';
@@ -314,7 +420,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboard_reportsDesc => 'அனைத்து அறிக்கைகள்';
 
   @override
-  String get dashboard_searchDesc => 'பெயர்/ஐடி மூலம் தேடுக';
+  String get dashboard_searchDesc => 'பெயர்/அடையாள எண் மூலம் தேடுக';
 
   @override
   String get dashboard_usersDesc => 'பயனர்களை நிர்வகிக்கவும்';
@@ -497,18 +603,18 @@ class AppLocalizationsTa extends AppLocalizations {
       'தினசரி மற்றும் வாராந்திர சுருக்கங்களைப் பெறவும்';
 
   @override
-  String get settings_notifSms => 'SMS அறிவிப்புகள்';
+  String get settings_notifSms => 'குறுஞ்செய்தி அறிவிப்புகள்';
 
   @override
   String get settings_notifSmsDesc =>
-      'SMS மூலம் முக்கியமான விழிப்பூட்டல்களைப் பெறவும்';
+      'குறுஞ்செய்தி மூலம் முக்கியமான விழிப்பூட்டல்களைப் பெறவும்';
 
   @override
   String get settings_notifSurvey => 'கணக்கெடுப்பு நினைவூட்டல்கள்';
 
   @override
   String get settings_notifSurveyDesc =>
-      'கணக்கெடுப்புகள் பற்றி அறிவிப்பைப் பெறவும்';
+      'நிலுவையில் உள்ள கணக்கெடுப்புகள் பற்றி அறிவிப்பைப் பெறவும்';
 
   @override
   String get settings_securityTitle => 'பாதுகாப்பு';
@@ -524,28 +630,29 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settings_secLogoutTime => 'வெளியேறும் நேரம்';
 
   @override
-  String get settings_time15m => '15 நிமிடங்கள்';
+  String get settings_time15m => '௧௫ நிமிடங்கள்';
 
   @override
-  String get settings_time30m => '30 நிமிடங்கள்';
+  String get settings_time30m => '௩௦ நிமிடங்கள்';
 
   @override
-  String get settings_time1h => '1 மணி நேரம்';
+  String get settings_time1h => '௧ மணி நேரம்';
 
   @override
-  String get settings_time2h => '2 மணி நேரம்';
+  String get settings_time2h => '௨ மணி நேரம்';
 
   @override
   String get settings_sec2FA => 'இரண்டு காரணி அங்கீகாரம்';
 
   @override
-  String get settings_sec2FADesc => 'உள்நுழைவுக்கு OTP தேவை';
+  String get settings_sec2FADesc => 'உள்நுழைவுக்கு ஒருமுறை கடவுச்சொல் தேவை';
 
   @override
   String get settings_secBiometric => 'பயோமெட்ரிக் அங்கீகாரம்';
 
   @override
-  String get settings_secBiometricDesc => 'கைரேகை / முக ID ஐப் பயன்படுத்தவும்';
+  String get settings_secBiometricDesc =>
+      'கைரேகை / முக அடையாளத்தைப் பயன்படுத்தவும்';
 
   @override
   String get settings_dataTitle => 'தரவு & காப்புப்பிரதி';
@@ -582,13 +689,13 @@ class AppLocalizationsTa extends AppLocalizations {
   String get settings_formatExcel => 'எக்செல் (.xlsx)';
 
   @override
-  String get settings_formatCsv => 'CSV';
+  String get settings_formatCsv => 'சி.எஸ்.வி';
 
   @override
-  String get settings_formatPdf => 'PDF';
+  String get settings_formatPdf => 'பி.டி.எஃப்';
 
   @override
-  String get settings_formatJson => 'JSON';
+  String get settings_formatJson => 'ஜே.எஸ்.ஓ.என்';
 
   @override
   String get settings_dataSyncing => 'கிளவுட் மூலம் தரவை ஒத்திசைக்கிறது...';
@@ -629,4 +736,487 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get notification_ago_d => 'நா. முன்';
+
+  @override
+  String get notification_item1Title => 'புதிய வாக்காளர் சேர்க்கப்பட்டார்';
+
+  @override
+  String notification_item1Msg(String ward) {
+    return 'வார்டு $ward-ல் புதிய வாக்காளர் பதிவு செய்யப்பட்டுள்ளார்.';
+  }
+
+  @override
+  String get notification_item2Title => 'கணக்கெடுப்பு முடிந்தது';
+
+  @override
+  String notification_item2Msg(String booth) {
+    return 'சாவடி $booth-க்கான சாவடி அளவிலான கணக்கெடுப்பு இப்போது முடிந்துள்ளது.';
+  }
+
+  @override
+  String get notification_item3Title => 'கணினி புதுப்பிப்பு';
+
+  @override
+  String notification_item3Msg(String version) {
+    return 'பயன்பாட்டு பதிப்பு $version இப்போது பதிவிறக்கத்திற்குக் கிடைக்கிறது.';
+  }
+
+  @override
+  String get notification_item4Title => 'கூட்ட நினைவூட்டல்';
+
+  @override
+  String notification_item4Msg(String time) {
+    return 'நாளை $time மணிக்கு கட்சிப் பணியாளர் கூட்டம் திட்டமிடப்பட்டுள்ளது.';
+  }
+
+  @override
+  String get notification_time10Am => 'காலை ௧௦';
+
+  @override
+  String get about_companyName => 'கிருஷ்ணா கன்சல்டன்ட், புனே';
+
+  @override
+  String about_experienceBadge(String years) {
+    return '$years+ ஆண்டுகள் அனுபவம்';
+  }
+
+  @override
+  String about_description(String years, String candidates) {
+    return 'கடந்த $years ஆண்டுகளாக, கிருஷ்ணா கன்சல்டன்ட் இந்தியா முழுவதும் உள்ள நாடாளுமன்ற உறுப்பினர்கள், சட்டமன்ற உறுப்பினர்கள், மாநகராட்சி உறுப்பினர்கள் மற்றும் அரசியல் தலைவர்களுக்கு மூலோபாய ஆலோசனை மற்றும் தொழில்முறை சேவைகளை வழங்கும் நம்பகமான நிறுவனமாகத் திகழ்கிறது.\n\nதேர்தல் பயணத்தில் $candidates-க்கும் மேற்பட்ட வேட்பாளர்களுக்கு வெற்றிகரமாக வழிகாட்டியுள்ளோம்.\n\nஎங்கள் செயல்பாடுகள் ஆறு மாநிலங்களில் விரிந்துள்ளன; நவீன அரசியல் பிரச்சாரங்களுக்கான மேம்பட்ட மற்றும் தொழில்நுட்பம் சார்ந்த தீர்வுகளை வழங்குகிறோம்.';
+  }
+
+  @override
+  String get about_softwareTitle => 'எங்கள் மென்பொருள் தீர்வுகள்';
+
+  @override
+  String get about_softwareIntro =>
+      'இந்தியாவில் அரசியல் தலைவர்களுக்காக பிரத்யேகமாக உருவாக்கப்பட்ட முதல் மூன்று மென்பொருள் தீர்வுகளை உருவாக்கிய பெருமையை கிருஷ்ணா கன்சல்டன்ட் கொண்டுள்ளது:';
+
+  @override
+  String get about_software1 => 'சாணக்யா';
+
+  @override
+  String get about_software2 => 'ஆட்டோ டயல்';
+
+  @override
+  String get about_software3 => 'ஆன்லைன் அலுவலகம்';
+
+  @override
+  String get about_servicesTitle => 'எங்கள் சேவைகள்';
+
+  @override
+  String get about_servicesDesc =>
+      'தரவு மேலாண்மை, சாவடி திட்டமிடல், தேர்தல் வியூகம் மற்றும் களப் பிரச்சார செயல்பாடு முதல் டிஜிட்டல் தொடர்பு வரை — அனைத்து தேர்தல் சேவைகளையும் ஒரே கூரையின் கீழ் வழங்குகிறோம்.';
+
+  @override
+  String get about_contactUs => 'எங்களைத் தொடர்பு கொள்ள';
+
+  @override
+  String get about_office => 'அலுவலகம்';
+
+  @override
+  String get about_officeAddress => 'புனே, மகாராஷ்டிரா';
+
+  @override
+  String about_copyright(String year) {
+    return '© $year கிருஷ்ணா கன்சல்டன்ட். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.';
+  }
+
+  @override
+  String get query_userNotSynced =>
+      'பயனர் இன்னும் தரவுத்தளத்துடன் ஒத்திசைக்கப்படவில்லை.';
+
+  @override
+  String query_errorFetching(String error) {
+    return 'வினவல்களைப் பெறுவதில் பிழை: $error';
+  }
+
+  @override
+  String get query_fillRequired => 'அனைத்து கட்டாய புலங்களையும் நிரப்பவும்';
+
+  @override
+  String get query_submitSuccess => 'வினவல் வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!';
+
+  @override
+  String query_errorSubmitting(String error) {
+    return 'வினவலை சமர்ப்பிப்பதில் பிழை: $error';
+  }
+
+  @override
+  String get query_submitTab => 'வினவல் சமர்ப்பி';
+
+  @override
+  String get query_myQueriesTab => 'எனது வினவல்கள்';
+
+  @override
+  String get query_submitNewTitle => 'புதிய வினவலைச் சமர்ப்பிக்கவும்';
+
+  @override
+  String get query_titleLabel => 'வினவல் தலைப்பு';
+
+  @override
+  String get query_titleHint => 'உங்கள் வினவலுக்கான சுருக்கமான தலைப்பு';
+
+  @override
+  String get query_categoryLabel => 'வகை';
+
+  @override
+  String get query_priorityLabel => 'முன்னுரிமை';
+
+  @override
+  String get query_descriptionLabel => 'விரிவான விளக்கம்';
+
+  @override
+  String get query_descriptionHint => 'உங்கள் வினவலை விரிவாக விவரிக்கவும்...';
+
+  @override
+  String get query_submitting => 'சமர்ப்பிக்கிறது...';
+
+  @override
+  String get query_noQueriesFound => 'வினவல்கள் எதுவும் கிடைக்கவில்லை';
+
+  @override
+  String get query_noQueriesDesc =>
+      'நீங்கள் இன்னும் எந்த வினவல்களையும் சமர்ப்பிக்கவில்லை.';
+
+  @override
+  String get query_submitFirst => 'முதல் வினவலைச் சமர்ப்பிக்கவும்';
+
+  @override
+  String get query_noTitle => 'தலைப்பு இல்லை';
+
+  @override
+  String get query_generalCategory => 'பொது';
+
+  @override
+  String get query_officialResponse => 'அதிகாரப்பூர்வ பதில்';
+
+  @override
+  String get query_catBug => 'பிழை';
+
+  @override
+  String get query_catFeature => 'அம்சம்';
+
+  @override
+  String get query_catEnhancement => 'மேம்பாடு';
+
+  @override
+  String get query_catSupport => 'ஆதரவு';
+
+  @override
+  String get query_prioLow => 'குறைவு';
+
+  @override
+  String get query_prioMedium => 'நடுத்தரம்';
+
+  @override
+  String get query_prioHigh => 'அதிகம்';
+
+  @override
+  String get query_prioCritical => 'அவசரம்';
+
+  @override
+  String get query_statusUnderReview => 'பரிசீலனையில் உள்ளது';
+
+  @override
+  String get query_statusInProgress => 'நடைபெறுகிறது';
+
+  @override
+  String get query_statusCompleted => 'முடிந்தது';
+
+  @override
+  String get survey_submitSuccess =>
+      'கணக்கெடுப்பு வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!';
+
+  @override
+  String get survey_newBtn => 'புதியது';
+
+  @override
+  String get survey_tabNonVoter => 'வாக்களிக்காதவர்';
+
+  @override
+  String get survey_tabNameWise => 'பெயர் வாரியாக';
+
+  @override
+  String get survey_tabSocietyWise => 'சொசைட்டி வாரியாக';
+
+  @override
+  String get survey_nameWiseTitle => 'பெயர் வாரியான கணக்கெடுப்பு';
+
+  @override
+  String get survey_societyWiseTitle => 'சொசைட்டி வாரியான கணக்கெடுப்பு';
+
+  @override
+  String get survey_noSurveys => 'கணக்கெடுப்புகள் இல்லை';
+
+  @override
+  String get survey_noSurveysDesc =>
+      'புதிய கணக்கெடுப்பை உருவாக்க சேர் பொத்தானை அழுத்தவும்';
+
+  @override
+  String get survey_createBtn => 'கணக்கெடுப்பை உருவாக்கு';
+
+  @override
+  String get survey_recentActivity => 'சமீபத்திய கணக்கெடுப்பு செயல்பாடு';
+
+  @override
+  String get survey_comingSoonDesc => 'இந்த அம்சம் விரைவில் வரும்.';
+
+  @override
+  String get survey_formTitle => 'வாக்களிக்காதவர் கணக்கெடுப்பு படிவம்';
+
+  @override
+  String get survey_voterNameRequired => 'வாக்காளர் பெயர் *';
+
+  @override
+  String get survey_mobileRequired => 'மொபைல் எண் *';
+
+  @override
+  String get survey_addressRequired => 'முழு முகவரி *';
+
+  @override
+  String get survey_politicalPreference => 'அரசியல் விருப்பம்';
+
+  @override
+  String get survey_likelyToVote => 'வாக்களிக்கும் வாய்ப்பு';
+
+  @override
+  String get survey_issuesConcerns => 'முக்கிய பிரச்சினைகள்/கவலைகள்';
+
+  @override
+  String get survey_suggestions => 'பரிந்துரைகள்';
+
+  @override
+  String get survey_submitBtn => 'கணக்கெடுப்பைச் சமர்ப்பிக்கவும்';
+
+  @override
+  String get survey_partyA => 'கட்சி அ';
+
+  @override
+  String get survey_partyB => 'கட்சி ஆ';
+
+  @override
+  String get survey_independent => 'சுயேச்சை';
+
+  @override
+  String get survey_undecided => 'முடிவெடுக்காதவர்';
+
+  @override
+  String get survey_definitely => 'நிச்சயமாக';
+
+  @override
+  String get survey_probably => 'பெரும்பாலும்';
+
+  @override
+  String get survey_maybe => 'இருக்கலாம்';
+
+  @override
+  String get survey_unlikely => 'வாய்ப்பில்லை';
+
+  @override
+  String get survey_mockName1 => 'ராஜ் குமார் சர்மா';
+
+  @override
+  String get survey_mockName2 => 'சுனிதா தேவி';
+
+  @override
+  String get survey_mockName3 => 'அமித் வர்மா';
+
+  @override
+  String survey_hoursAgo(String count) {
+    return '$count மணி நேரத்திற்கு முன்';
+  }
+
+  @override
+  String survey_dayAgo(String count) {
+    return '$count நாளுக்கு முன்';
+  }
+
+  @override
+  String survey_daysAgo(String count) {
+    return '$count நாட்களுக்கு முன்';
+  }
+
+  @override
+  String get survey_completedVolunteer => 'தன்னார்வலரால் முடிக்கப்பட்டது';
+
+  @override
+  String get survey_completedFieldWorker => 'களப் பணியாளரால் முடிக்கப்பட்டது';
+
+  @override
+  String get survey_statusPending => 'நிலுவையில்';
+
+  @override
+  String get survey_genericFormTitle => 'கணக்கெடுப்பு படிவம்';
+
+  @override
+  String get scanner_imageSelected => 'படம் தேர்ந்தெடுக்கப்பட்டது';
+
+  @override
+  String scanner_galleryNote(String path) {
+    return 'தேர்ந்தெடுக்கப்பட்ட படம்: $path\n\nகுறிப்பு: கேலரி படங்களுக்கான எழுத்து/க்யூஆர் செயலாக்கம் இன்னும் செயல்படுத்தப்படவில்லை.';
+  }
+
+  @override
+  String get scanner_scannedData => 'ஸ்கேன் செய்யப்பட்ட தரவு';
+
+  @override
+  String get scanner_scanAgain => 'மீண்டும் ஸ்கேன் செய்க';
+
+  @override
+  String get scanner_title => 'ஆவண ஸ்கேனர்';
+
+  @override
+  String get scanner_placeFrame => 'ஆவணத்தை சட்டத்திற்குள் வைக்கவும்';
+
+  @override
+  String get scanner_gallery => 'கேலரி';
+
+  @override
+  String get scanner_flash => 'ஃபிளாஷ்';
+
+  @override
+  String map_selectedCoords(String lat, String lng) {
+    return 'தேர்ந்தெடுக்கப்பட்டது: $lat, $lng';
+  }
+
+  @override
+  String get map_directions => 'வழிகள்';
+
+  @override
+  String map_wardTitle(String ward) {
+    return 'வார்டு $ward வரைபடம்';
+  }
+
+  @override
+  String get map_tapHint =>
+      'ஆள்கூறுகள்/இருப்பிட விவரங்களைக் காண வரைபடத்தைத் தட்டவும்.';
+
+  @override
+  String get map_traceTools => 'வரைதல் கருவிகள்';
+
+  @override
+  String get map_startTracing => 'கைமுறை வரைதலைத் தொடங்கு';
+
+  @override
+  String map_pointsPrompt(String count) {
+    return 'புள்ளிகளைச் சேர்க்க வரைபடத்தைத் தட்டவும்.\nபுள்ளிகள்: $count';
+  }
+
+  @override
+  String get map_stopTracing => 'வரைதலை நிறுத்து';
+
+  @override
+  String get map_undo => 'செயல்தவிர்';
+
+  @override
+  String get map_clear => 'அழி';
+
+  @override
+  String group_errorLoadingVoters(String error) {
+    return 'வாக்காளர்களை ஏற்றுவதில் பிழை: $error';
+  }
+
+  @override
+  String get group_allAcNumbers => 'அனைத்து தொகுதி எண்கள்';
+
+  @override
+  String group_acNumber(String ac) {
+    return 'தொகுதி எண் $ac';
+  }
+
+  @override
+  String group_totalCategories(String count) {
+    return 'மொத்த வகைகள்: $count';
+  }
+
+  @override
+  String group_rpcError(String error) {
+    return 'பிழை: $error\nசூப்பர்பேஸில் ஆர்.பி.சி உள்ளதா என்பதை உறுதிப்படுத்தவும்.';
+  }
+
+  @override
+  String get group_searchAddress => 'முகவரியைத் தேடுக...';
+
+  @override
+  String get group_searchBooth => 'சாவடியைத் தேடுக...';
+
+  @override
+  String get group_searchCaste => 'சாதியைத் தேடுக...';
+
+  @override
+  String get group_searchEducation => 'கல்வியைத் தேடுக...';
+
+  @override
+  String get group_searchHouseNumber => 'வீட்டு எண்ணைத் தேடுக...';
+
+  @override
+  String get group_searchLastName => 'கடைசி பெயரைத் தேடுக...';
+
+  @override
+  String get group_searchNagar => 'நகரைத் தேடுக...';
+
+  @override
+  String get group_searchProfession => 'தொழிலைத் தேடுக...';
+
+  @override
+  String get group_searchSociety => 'சொசைட்டியைத் தேடுக...';
+
+  @override
+  String get duplicate_noFound => 'நகல் வாக்காளர்கள் எவரும் கிடைக்கவில்லை';
+
+  @override
+  String duplicate_relation(String relation) {
+    return 'உறவு: $relation';
+  }
+
+  @override
+  String duplicate_serialPart(String serial, String partNo) {
+    return 'வரிசை: $serial | பாகம்: $partNo';
+  }
+
+  @override
+  String get special_removedSuccess => 'வெற்றிகரமாக நீக்கப்பட்டது';
+
+  @override
+  String special_errorRemoving(String error) {
+    return 'நீக்குவதில் பிழை: $error';
+  }
+
+  @override
+  String get special_noFound => 'சிறப்பு வாக்காளர்கள் எவரும் கிடைக்கவில்லை';
+
+  @override
+  String get special_voted => 'வாக்களித்தார்';
+
+  @override
+  String get special_pending => 'நிலுவையில்';
+
+  @override
+  String get special_removeTooltip => 'சிறப்பு நிலையை நீக்கு';
+
+  @override
+  String special_serial(String serial) {
+    return 'வரிசை: $serial';
+  }
+
+  @override
+  String special_part(String partNo) {
+    return 'பாகம்: $partNo';
+  }
+
+  @override
+  String special_age(String age) {
+    return 'வயது: $age';
+  }
+
+  @override
+  String special_gender(String gender) {
+    return 'பாலினம்: $gender';
+  }
+
+  @override
+  String special_voting(String status) {
+    return 'வாக்களிப்பு: $status';
+  }
 }

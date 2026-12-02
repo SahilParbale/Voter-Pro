@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class QueryScreen extends ConsumerStatefulWidget {
   const QueryScreen({super.key});
@@ -30,15 +32,55 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   final List<String> _priorities = ['low', 'medium', 'high', 'critical'];
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  String _localizedCategory(AppLocalizations l10n, String category) {
+    switch (category.toLowerCase()) {
+      case 'bug':
+        return l10n.query_catBug;
+      case 'feature':
+        return l10n.query_catFeature;
+      case 'enhancement':
+        return l10n.query_catEnhancement;
+      case 'support':
+        return l10n.query_catSupport;
+      case 'general':
+        return l10n.query_generalCategory;
+      default:
+        return category;
+    }
+  }
+
+  String _localizedPriority(AppLocalizations l10n, String priority) {
+    switch (priority.toLowerCase()) {
+      case 'low':
+        return l10n.query_prioLow;
+      case 'medium':
+        return l10n.query_prioMedium;
+      case 'high':
+        return l10n.query_prioHigh;
+      case 'critical':
+        return l10n.query_prioCritical;
+      default:
+        return priority;
+    }
+  }
+
+  String _localizedStatus(AppLocalizations l10n, String status) {
+    switch (status.toLowerCase()) {
+      case 'completed':
+        return l10n.query_statusCompleted;
+      case 'in progress':
+        return l10n.query_statusInProgress;
+      case 'under review':
+        return l10n.query_statusUnderReview;
+      default:
+        return status;
+    }
   }
 
   Future<String?> _getRealUserId(String mobileNumber) async {
@@ -58,11 +100,12 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   Future<void> _fetchQueries() async {
     final user = ref.read(authProvider).user;
     if (user == null) return;
-    
+    final l10n = AppLocalizations.of(context)!;
+
     setState(() => _isLoading = true);
     try {
       final realId = await _getRealUserId(user.mobileNumber);
-      if (realId == null) throw Exception("User not synced to database yet.");
+      if (realId == null) throw Exception(l10n.query_userNotSynced);
 
       final response = await _supabase
           .from('queries')
@@ -75,7 +118,11 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error fetching queries: $e'), backgroundColor: AppTheme.errorColor));
+          SnackBar(
+            content: Text(l10n.query_errorFetching('$e')),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -83,13 +130,16 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
   }
 
   Future<void> _submitQuery() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_titleController.text.isEmpty ||
         _category == null ||
         _descriptionController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Please fill all required fields'),
-          backgroundColor: AppTheme.errorColor));
+          content: Text(l10n.query_fillRequired),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
       return;
     }
 
@@ -99,7 +149,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     setState(() => _isLoading = true);
     try {
       final realId = await _getRealUserId(user.mobileNumber);
-      if (realId == null) throw Exception("User not synced to database yet.");
+      if (realId == null) throw Exception(l10n.query_userNotSynced);
 
       await _supabase.from('queries').insert({
         'title': _titleController.text.trim(),
@@ -114,8 +164,10 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Query submitted successfully!'),
-            backgroundColor: AppTheme.successColor));
+            content: Text(l10n.query_submitSuccess),
+            backgroundColor: AppTheme.successColor,
+          ),
+        );
         // Clear form
         _titleController.clear();
         _descriptionController.clear();
@@ -127,7 +179,11 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error submitting query: $e'), backgroundColor: AppTheme.errorColor));
+          SnackBar(
+            content: Text(l10n.query_errorSubmitting('$e')),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -162,6 +218,8 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
       body: Stack(
@@ -182,7 +240,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               ),
             ),
           ),
-          
+
           SafeArea(
             child: Column(
               children: [
@@ -204,7 +262,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     padding: const EdgeInsets.all(4),
@@ -219,13 +277,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                               decoration: BoxDecoration(
                                 color: _activeView == 'submit' ? Colors.white : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
-                                boxShadow: _activeView == 'submit' 
-                                    ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                                boxShadow: _activeView == 'submit'
+                                    ? [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 2))]
                                     : [],
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                'Submit Query',
+                                l10n.query_submitTab,
                                 style: GoogleFonts.inter(
                                   fontWeight: FontWeight.bold,
                                   color: _activeView == 'submit' ? AppTheme.primaryDark : Colors.white,
@@ -246,13 +304,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                               decoration: BoxDecoration(
                                 color: _activeView == 'list' ? Colors.white : Colors.transparent,
                                 borderRadius: BorderRadius.circular(12),
-                                boxShadow: _activeView == 'list' 
-                                    ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                                boxShadow: _activeView == 'list'
+                                    ? [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 2))]
                                     : [],
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                'My Queries',
+                                l10n.query_myQueriesTab,
                                 style: GoogleFonts.inter(
                                   fontWeight: FontWeight.bold,
                                   color: _activeView == 'list' ? AppTheme.primaryDark : Colors.white,
@@ -267,7 +325,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 ),
 
                 Expanded(
-                  child: _activeView == 'submit' ? _buildSubmitView() : _buildListView(),
+                  child: _activeView == 'submit' ? _buildSubmitView(l10n) : _buildListView(l10n),
                 ),
               ],
             ),
@@ -277,7 +335,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     );
   }
 
-  Widget _buildSubmitView() {
+  Widget _buildSubmitView(AppLocalizations l10n) {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
       child: Container(
@@ -286,7 +344,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),
@@ -301,14 +359,14 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryDark.withOpacity(0.1),
+                    color: AppTheme.primaryDark.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.help_outline_rounded, color: AppTheme.primaryDark),
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Submit New Query',
+                  l10n.query_submitNewTitle,
                   style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
                 ),
               ],
@@ -316,12 +374,12 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             const SizedBox(height: 24),
 
             // Title
-            Text('Query Title', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+            Text(l10n.query_titleLabel, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 8),
             TextField(
               controller: _titleController,
               decoration: InputDecoration(
-                hintText: 'Brief title for your query',
+                hintText: l10n.query_titleHint,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -336,7 +394,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Category', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+                      Text(l10n.query_categoryLabel, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _category,
@@ -361,10 +419,10 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                             borderSide: const BorderSide(color: AppTheme.primaryDark),
                           ),
                         ),
-                        hint: Text('Select', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
+                        hint: Text(l10n.common_select, style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
                         items: _categories.map((c) => DropdownMenuItem(
                           value: c,
-                          child: Text(c[0].toUpperCase() + c.substring(1)))).toList(),
+                          child: Text(_localizedCategory(l10n, c)))).toList(),
                         onChanged: (v) => setState(() => _category = v),
                       ),
                     ],
@@ -375,7 +433,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Priority', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+                      Text(l10n.query_priorityLabel, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
                         value: _priority,
@@ -400,10 +458,10 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                             borderSide: const BorderSide(color: AppTheme.primaryDark),
                           ),
                         ),
-                        hint: Text('Select', style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
+                        hint: Text(l10n.common_select, style: GoogleFonts.inter(color: Colors.black54, fontWeight: FontWeight.normal)),
                         items: _priorities.map((p) => DropdownMenuItem(
                           value: p,
-                          child: Text(p[0].toUpperCase() + p.substring(1)))).toList(),
+                          child: Text(_localizedPriority(l10n, p)))).toList(),
                         onChanged: (v) => setState(() => _priority = v),
                       ),
                     ],
@@ -414,13 +472,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             const SizedBox(height: 20),
 
             // Description
-            Text('Detailed Description', style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
+            Text(l10n.query_descriptionLabel, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 8),
             TextField(
               controller: _descriptionController,
               maxLines: 6,
               decoration: InputDecoration(
-                hintText: 'Please describe your query in detail...',
+                hintText: l10n.query_descriptionHint,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AppTheme.lightBorder)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -438,11 +496,11 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: _isLoading ? null : _submitQuery,
-                icon: _isLoading 
+                icon: _isLoading
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.send_rounded),
                 label: Text(
-                  _isLoading ? 'Submitting...' : 'Submit Query', 
+                  _isLoading ? l10n.query_submitting : l10n.query_submitTab,
                   style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -453,7 +511,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     );
   }
 
-  Widget _buildListView() {
+  Widget _buildListView(AppLocalizations l10n) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark));
     }
@@ -468,14 +526,14 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20, offset: const Offset(0, 10))],
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20, offset: const Offset(0, 10))],
               ),
               child: const Icon(Icons.mark_chat_read_rounded, size: 64, color: Colors.black12),
             ),
             const SizedBox(height: 24),
-            Text('No Queries Found', style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+            Text(l10n.query_noQueriesFound, style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
             const SizedBox(height: 8),
-            Text('You have not submitted any queries yet.', style: GoogleFonts.inter(color: Colors.black45)),
+            Text(l10n.query_noQueriesDesc, style: GoogleFonts.inter(color: Colors.black45)),
             const SizedBox(height: 32),
             ElevatedButton(
               onPressed: () => setState(() => _activeView = 'submit'),
@@ -487,7 +545,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   borderRadius: BorderRadius.circular(12),
                   side: const BorderSide(color: AppTheme.primaryColor)
                 )),
-              child: Text('Submit First Query', style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
+              child: Text(l10n.query_submitFirst, style: GoogleFonts.inter(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -499,12 +557,14 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
       itemCount: _queries.length,
       itemBuilder: (context, index) {
         final query = _queries[index];
-        final status = query['status'] ?? 'Under Review';
-        final priority = query['priority'] ?? 'Low';
+        final rawStatus = query['status']?.toString() ?? 'Under Review';
+        final status = _localizedStatus(l10n, rawStatus);
+        final rawPriority = query['priority']?.toString() ?? 'low';
+        final priority = _localizedPriority(l10n, rawPriority);
+        final rawCategory = query['category']?.toString() ?? 'general';
+        final category = _localizedCategory(l10n, rawCategory);
         final createdAt = DateTime.tryParse(query['created_at'].toString())?.toLocal();
-        final dateString = createdAt != null 
-            ? '${createdAt.day.toString().padLeft(2, '0')}/${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year}'
-            : '';
+        final dateString = createdAt != null ? L10nFormat.date(context, createdAt) : '';
 
         return Container(
           margin: const EdgeInsets.only(bottom: 16),
@@ -513,7 +573,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 16,
                 offset: const Offset(0, 8),
               ),
@@ -528,27 +588,27 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      query['title'] ?? 'No Title',
+                      query['title'] ?? l10n.query_noTitle,
                       style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: _getStatusColor(status).withOpacity(0.1),
+                      color: _getStatusColor(rawStatus).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(_getStatusIcon(status), size: 14, color: _getStatusColor(status)),
+                        Icon(_getStatusIcon(rawStatus), size: 14, color: _getStatusColor(rawStatus)),
                         const SizedBox(width: 4),
                         Text(
                           status,
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: _getStatusColor(status),
+                            color: _getStatusColor(rawStatus),
                           ),
                         ),
                       ],
@@ -562,7 +622,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                 style: GoogleFonts.inter(color: Colors.black54, fontSize: 13, height: 1.5),
               ),
               const SizedBox(height: 20),
-              
+
               const Divider(color: AppTheme.lightBorder),
               const SizedBox(height: 12),
 
@@ -584,28 +644,28 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      border: Border.all(color: _getPriorityColor(priority).withOpacity(0.3)),
+                      border: Border.all(color: _getPriorityColor(rawPriority).withValues(alpha: 0.3)),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       priority.toUpperCase(),
-                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: _getPriorityColor(priority)),
+                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: _getPriorityColor(rawPriority)),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      (query['category'] ?? 'General').toUpperCase(),
+                      category.toUpperCase(),
                       style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
                     ),
                   ),
                 ],
               ),
-              
+
               // Response block
               if (query['response'] != null && query['response'].toString().isNotEmpty)
                 Container(
@@ -613,9 +673,9 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                   padding: const EdgeInsets.all(16),
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppTheme.successColor.withOpacity(0.05),
+                    color: AppTheme.successColor.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.successColor.withOpacity(0.2)),
+                    border: Border.all(color: AppTheme.successColor.withValues(alpha: 0.2)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +684,7 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
                         children: [
                           const Icon(Icons.support_agent_rounded, size: 16, color: AppTheme.successColor),
                           const SizedBox(width: 6),
-                          Text('Official Response', style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.successColor)),
+                          Text(l10n.query_officialResponse, style: GoogleFonts.inter(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.successColor)),
                         ],
                       ),
                       const SizedBox(height: 8),

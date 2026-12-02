@@ -14,7 +14,7 @@ class CasteWiseScreen extends StatelessWidget {
       rpcFunction: 'get_caste_counts',
       itemKey: 'caste_name',
       countKey: 'voter_count',
-      searchHint: 'Search Caste...',
+      searchHint: l10n.group_searchCaste,
       dbFilterColumn: 'caste_name');
   }
 }

@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class GroupWiseList extends StatefulWidget {
   final String title;
@@ -30,6 +32,8 @@ class GroupWiseList extends StatefulWidget {
 }
 
 class _GroupWiseListState extends State<GroupWiseList> {
+  static const String _othersSentinel = '__OTHERS__';
+
   final _supabase = Supabase.instance.client;
   List<Map<String, dynamic>> _allRawData = [];
   List<Map<String, dynamic>> _displayGroups = [];
@@ -54,18 +58,18 @@ class _GroupWiseListState extends State<GroupWiseList> {
     try {
       final response = await _supabase.rpc(widget.rpcFunction);
       final List<Map<String, dynamic>> rawData = List<Map<String, dynamic>>.from(response as List);
-      
+
       _allRawData = rawData;
-      
+
       // Extract AC numbers (Part Nos)
       final parts = rawData
           .map((e) => e['part_no']?.toString())
-          .where((p) => p != null && p!.isNotEmpty)
+          .where((p) => p != null && p.isNotEmpty)
           .cast<String>()
           .toSet()
           .toList();
-      parts.sort((a, b) => int.tryParse(a) != null && int.tryParse(b) != null 
-          ? int.parse(a).compareTo(int.parse(b)) 
+      parts.sort((a, b) => int.tryParse(a) != null && int.tryParse(b) != null
+          ? int.parse(a).compareTo(int.parse(b))
           : a.compareTo(b));
       _acNumbers = parts;
 
@@ -88,8 +92,8 @@ class _GroupWiseListState extends State<GroupWiseList> {
     final Map<String, int> aggregate = {};
     for (var row in data) {
       String key = (row[widget.itemKey]?.toString() ?? '').trim();
-      if (key.isEmpty) key = 'Others';
-      
+      if (key.isEmpty) key = _othersSentinel;
+
       final count = int.tryParse(row[widget.countKey]?.toString() ?? row['count']?.toString() ?? '1') ?? 1;
       aggregate[key] = (aggregate[key] ?? 0) + count;
     }
@@ -106,9 +110,13 @@ class _GroupWiseListState extends State<GroupWiseList> {
     if (_searchQuery.isEmpty) {
       _displayGroups = groups;
     } else {
+      final q = _searchQuery.toLowerCase();
       _displayGroups = groups.where((g) {
-        final name = (g[widget.itemKey]?.toString() ?? '').toLowerCase();
-        return name.contains(_searchQuery.toLowerCase());
+        final raw = g[widget.itemKey]?.toString() ?? '';
+        final display = raw == _othersSentinel
+            ? (mounted ? AppLocalizations.of(context)!.common_others : 'Others')
+            : raw;
+        return display.toLowerCase().contains(q) || raw.toLowerCase().contains(q);
       }).toList();
     }
 
@@ -133,27 +141,27 @@ class _GroupWiseListState extends State<GroupWiseList> {
     try {
       // Fetch voters for this specific group
       var query = _supabase.from('voters').select();
-      
+
       // Apply AC Number (Part No) filter if selected
       if (_selectedAc != 'all') {
         query = query.eq('part_no', _selectedAc);
       }
 
       // Handle "Others" category (null or empty values in database)
-      if (itemName == 'Others') {
+      if (itemName == _othersSentinel) {
         query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
       } else if (widget.isIlikeFilter) {
         query = query.ilike(widget.dbFilterColumn, '%$itemName%');
       } else {
         query = query.eq(widget.dbFilterColumn, itemName);
       }
-          
+
       final response = await query.limit(1000);
       final voters = List<Map<String, dynamic>>.from(response);
-      
+
       if (mounted) {
         Navigator.pop(context); // Close loading dialog
-        
+
         // Navigate to search screen with pre-loaded voters
         context.push(AppRoutes.search, extra: {
           'voters': voters,
@@ -163,14 +171,17 @@ class _GroupWiseListState extends State<GroupWiseList> {
     } catch (e) {
       if (mounted) {
         Navigator.pop(context);
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading voters: $e')));
+          SnackBar(content: Text(l10n.group_errorLoadingVoters('$e'))));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
       body: Stack(
@@ -226,7 +237,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 16,
                           offset: const Offset(0, 8),
                         ),
@@ -246,9 +257,9 @@ class _GroupWiseListState extends State<GroupWiseList> {
                             focusedBorder: InputBorder.none,
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(vertical: 14))),
-                        
+
                         const Divider(height: 1, indent: 16, endIndent: 16),
-                        
+
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                           child: Container(
@@ -270,30 +281,30 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                 borderRadius: BorderRadius.circular(16),
                                 items: [
                                   DropdownMenuItem(
-                                    value: 'all', 
+                                    value: 'all',
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 12),
                                       child: Row(
                                         children: [
-                                          Icon(Icons.layers_rounded, size: 18, color: AppTheme.primaryDark.withOpacity(0.7)),
+                                          Icon(Icons.layers_rounded, size: 18, color: AppTheme.primaryDark.withValues(alpha: 0.7)),
                                           const SizedBox(width: 10),
-                                          const Text('All AC Numbers'),
+                                          Text(l10n.group_allAcNumbers),
                                         ],
                                       ),
-                                    )
+                                    ),
                                   ),
                                   ..._acNumbers.map((ac) => DropdownMenuItem(
-                                    value: ac, 
+                                    value: ac,
                                     child: Padding(
                                       padding: const EdgeInsets.only(left: 12),
                                       child: Row(
                                         children: [
-                                          Icon(Icons.location_on_rounded, size: 18, color: AppTheme.primaryDark.withOpacity(0.7)),
+                                          Icon(Icons.location_on_rounded, size: 18, color: AppTheme.primaryDark.withValues(alpha: 0.7)),
                                           const SizedBox(width: 10),
-                                          Text('AC Number $ac'),
+                                          Text(l10n.group_acNumber(L10nFormat.digits(context, ac))),
                                         ],
                                       ),
-                                    )
+                                    ),
                                   )),
                                 ],
                                 onChanged: (v) {
@@ -308,7 +319,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                     ),
                   ),
                 ),
-                
+
                 // Count header
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -321,14 +332,18 @@ class _GroupWiseListState extends State<GroupWiseList> {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
                           ],
                         ),
                         child: Text(
-                          'TOTAL CATEGORIES: ${_isLoading ? "..." : _displayGroups.length}',
+                          l10n.group_totalCategories(
+                            _isLoading
+                                ? '...'
+                                : L10nFormat.number(context, _displayGroups.length),
+                          ),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -340,13 +355,13 @@ class _GroupWiseListState extends State<GroupWiseList> {
                     ],
                   ),
                 ),
-                
+
                 // List
                 Expanded(
                   child: _isLoading
                       ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryDark))
                       : _error != null
-                          ? Center(child: Text('Error: $_error\nMake sure the RPC exists in Supabase.', textAlign: TextAlign.center))
+                          ? Center(child: Text(l10n.group_rpcError(_error!), textAlign: TextAlign.center))
                           : _displayGroups.isEmpty
                               ? Center(
                                   child: Column(
@@ -355,7 +370,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                       const Icon(Icons.search_off_rounded, size: 64, color: Colors.black12),
                                       const SizedBox(height: 16),
                                       Text(
-                                        'No results found', 
+                                        l10n.search_noResults,
                                         style: GoogleFonts.inter(fontSize: 16, color: Colors.blueGrey.shade200, fontWeight: FontWeight.w600),
                                       ),
                                     ],
@@ -366,9 +381,17 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                   itemCount: _displayGroups.length,
                                   itemBuilder: (context, index) {
                                     final group = _displayGroups[index];
-                                    final itemName = group[widget.itemKey]?.toString() ?? 'Unknown';
-                                    final count = (group['count'] ?? group['voter_count'] ?? 0).toString();
-                                    
+                                    final rawItemName = group[widget.itemKey]?.toString() ?? '';
+                                    final itemName = rawItemName == _othersSentinel
+                                        ? l10n.common_others
+                                        : (rawItemName.isEmpty
+                                            ? l10n.users_unknown
+                                            : L10nFormat.digits(context, rawItemName));
+                                    final count = L10nFormat.number(
+                                      context,
+                                      (group['count'] ?? group['voter_count'] ?? 0) as int,
+                                    );
+
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 12),
                                       decoration: BoxDecoration(
@@ -376,7 +399,7 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                         borderRadius: BorderRadius.circular(16),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withOpacity(0.04),
+                                            color: Colors.black.withValues(alpha: 0.04),
                                             blurRadius: 12,
                                             offset: const Offset(0, 4),
                                           ),
@@ -389,12 +412,12 @@ class _GroupWiseListState extends State<GroupWiseList> {
                                           width: 40,
                                           height: 40,
                                           decoration: BoxDecoration(
-                                            color: AppTheme.primaryDark.withOpacity(0.1),
+                                            color: AppTheme.primaryDark.withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(10),
                                           ),
                                           child: Center(
                                             child: Text(
-                                              '${index + 1}',
+                                              L10nFormat.number(context, index + 1, groupThousands: false),
                                               style: GoogleFonts.inter(
                                                 color: AppTheme.primaryDark,
                                                 fontWeight: FontWeight.bold,

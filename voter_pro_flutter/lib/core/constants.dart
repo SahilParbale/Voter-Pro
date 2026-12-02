@@ -14,5 +14,6 @@ const String kStoredUserKey = 'voter_connect_user';
 
 // Language codes
 const String kLangEn = 'en';
+const String kLangHi = 'hi';
 const String kLangMr = 'mr';
 const String kLangTa = 'ta';

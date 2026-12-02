@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class WardMapScreen extends StatefulWidget {
   const WardMapScreen({super.key});
@@ -62,13 +63,16 @@ class _WardMapScreenState extends State<WardMapScreen> {
         _customBoundary.add(point);
       });
     } else {
+      final l10n = AppLocalizations.of(context)!;
+      final lat = L10nFormat.digits(context, point.latitude.toStringAsFixed(4));
+      final lng = L10nFormat.digits(context, point.longitude.toStringAsFixed(4));
       // Show location info snippet or logic
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Selected: ${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}'),
+          content: Text(l10n.map_selectedCoords(lat, lng)),
           duration: const Duration(seconds: 2),
           action: SnackBarAction(
-            label: 'Directions',
+            label: l10n.map_directions,
             onPressed: () {})));
     }
   }
@@ -141,11 +145,14 @@ class _WardMapScreenState extends State<WardMapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Ward 27 Map', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(
+                    l10n.map_wardTitle(L10nFormat.digits(context, '27')),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
                   const SizedBox(height: 4),
-                  const Text('Tap map to view coordinates/location details.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  Text(l10n.map_tapHint, style: const TextStyle(color: Colors.grey, fontSize: 12)),
                   const Divider(height: 16),
-                  const Text('Trace Tools', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  Text(l10n.map_traceTools, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                   const SizedBox(height: 8),
                   
                   if (!_isTracing)
@@ -154,7 +161,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                         backgroundColor: Colors.blue.shade600,
                         foregroundColor: Colors.white),
                       onPressed: () => setState(() => _isTracing = true),
-                      child: const Text('Start Manual Tracing', style: TextStyle(fontSize: 12)))
+                      child: Text(l10n.map_startTracing, style: const TextStyle(fontSize: 12)))
                   else
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,13 +170,13 @@ class _WardMapScreenState extends State<WardMapScreen> {
                           padding: const EdgeInsets.all(8),
                           color: AppTheme.brand50,
                           child: Text(
-                            'Click map to add points.\nPoints: ${_customBoundary.length}',
+                            l10n.map_pointsPrompt(L10nFormat.number(context, _customBoundary.length)),
                             style: TextStyle(color: AppTheme.brand800, fontSize: 11))),
                         const SizedBox(height: 8),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                           onPressed: () => setState(() => _isTracing = false),
-                          child: const Text('Stop Tracing', style: TextStyle(fontSize: 12))),
+                          child: Text(l10n.map_stopTracing, style: const TextStyle(fontSize: 12))),
                         const SizedBox(height: 4),
                         Row(
                           children: [
@@ -181,13 +188,13 @@ class _WardMapScreenState extends State<WardMapScreen> {
                                     setState(() => _customBoundary.removeLast());
                                   }
                                 },
-                                child: const Text('Undo', style: TextStyle(fontSize: 11)))),
+                                child: Text(l10n.map_undo, style: const TextStyle(fontSize: 11)))),
                             const SizedBox(width: 4),
                             Expanded(
                               child: TextButton(
                                 style: TextButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
                                 onPressed: () => setState(() => _customBoundary.clear()),
-                                child: const Text('Clear', style: TextStyle(fontSize: 11)))),
+                                child: Text(l10n.map_clear, style: const TextStyle(fontSize: 11)))),
                           ]),
                       ]),
                 ]))),

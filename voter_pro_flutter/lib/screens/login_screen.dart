@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -44,9 +46,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        final message = e is InvalidActivationKeyException
+            ? l10n.login_invalidKey
+            : e.toString().replaceAll('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content: Text(message),
             backgroundColor: AppTheme.errorColor,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))));
@@ -58,6 +64,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   String _langLabel(String code) {
     switch (code) {
+      case 'hi': return 'हिंदी';
       case 'mr': return 'मराठी';
       case 'ta': return 'தமிழ்';
       default:   return 'English';
@@ -66,6 +73,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(languageProvider);
     final langCode = locale.languageCode;
 
@@ -126,9 +134,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               const Icon(Icons.arrow_drop_down_rounded, size: 18, color: Colors.white),
                             ])),
                         itemBuilder: (_) => [
-                          const PopupMenuItem(value: 'en',  child: Text('English')),
-                          const PopupMenuItem(value: 'mr',  child: Text('मराठी')),
-                          const PopupMenuItem(value: 'ta',  child: Text('தமிழ்')),
+                          PopupMenuItem(value: 'en', child: Text(l10n.language_english)),
+                          PopupMenuItem(value: 'hi', child: Text(l10n.language_hindi)),
+                          PopupMenuItem(value: 'mr', child: Text(l10n.language_marathi)),
+                          PopupMenuItem(value: 'ta', child: Text(l10n.language_tamil)),
                         ]),
                     ],
                   ),
@@ -154,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         child: const Icon(Icons.how_to_vote_rounded, size: 36, color: AppTheme.primaryDark)),
                       const SizedBox(height: 16),
                       Text(
-                        'VOTER PRO',
+                        l10n.appName.toUpperCase(),
                         style: GoogleFonts.inter(
                           fontSize: 28, 
                           fontWeight: FontWeight.w800,
@@ -162,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           color: Colors.white)),
                       const SizedBox(height: 4),
                       Text(
-                        'Official Administrative Portal',
+                        l10n.login_portalSubtitle,
                         style: GoogleFonts.inter(
                           fontSize: 14, 
                           fontWeight: FontWeight.w500,
@@ -197,7 +206,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  'Sign In',
+                                  l10n.login_submit,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.inter(
                                     fontSize: 22, 
@@ -205,7 +214,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     color: Colors.black87)),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Authorized Access Only',
+                                  l10n.login_authorizedOnly,
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.inter(
                                     fontSize: 13, 
@@ -217,34 +226,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 TextFormField(
                                   controller: _nameCtrl,
                                   textCapitalization: TextCapitalization.words,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Full Name',
-                                    prefixIcon: Icon(Icons.person_outline_rounded, color: Colors.black45),
-                                    hintText: 'Enter your full name'),
+                                  decoration: InputDecoration(
+                                    labelText: l10n.login_fullName,
+                                    prefixIcon: const Icon(Icons.person_outline_rounded, color: Colors.black45),
+                                    hintText: l10n.login_fullNamePlaceholder),
                                   validator: (v) =>
-                                      (v == null || v.trim().isEmpty) ? 'Name is required' : null),
+                                      (v == null || v.trim().isEmpty) ? l10n.login_nameRequired : null),
                                 const SizedBox(height: 16),
 
                                 // Mobile
                                 TextFormField(
                                   controller: _mobileCtrl,
                                   keyboardType: TextInputType.phone,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Mobile Number',
-                                    prefixIcon: Icon(Icons.phone_outlined, color: Colors.black45),
-                                    hintText: 'Enter mobile number'),
+                                  decoration: InputDecoration(
+                                    labelText: l10n.login_mobile,
+                                    prefixIcon: const Icon(Icons.phone_outlined, color: Colors.black45),
+                                    hintText: l10n.login_mobilePlaceholder),
                                   validator: (v) =>
-                                      (v == null || v.trim().isEmpty) ? 'Mobile is required' : null),
+                                      (v == null || v.trim().isEmpty) ? l10n.login_mobileRequired : null),
                                 const SizedBox(height: 16),
 
                                 // Email (optional)
                                 TextFormField(
                                   controller: _emailCtrl,
                                   keyboardType: TextInputType.emailAddress,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Email Address',
-                                    prefixIcon: Icon(Icons.email_outlined, color: Colors.black45),
-                                    hintText: 'Enter email (optional)')),
+                                  decoration: InputDecoration(
+                                    labelText: l10n.login_email,
+                                    prefixIcon: const Icon(Icons.email_outlined, color: Colors.black45),
+                                    hintText: l10n.login_emailPlaceholder)),
                                 const SizedBox(height: 16),
 
                                 // Activation Key
@@ -252,9 +261,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   controller: _keyCtrl,
                                   obscureText: _keyObscured,
                                   decoration: InputDecoration(
-                                    labelText: 'Security Key',
+                                    labelText: l10n.login_activationKey,
                                     prefixIcon: const Icon(Icons.vpn_key_outlined, color: Colors.black45),
-                                    hintText: 'Enter access key',
+                                    hintText: l10n.login_activationKeyPlaceholder,
                                     suffixIcon: IconButton(
                                       icon: Icon(_keyObscured
                                           ? Icons.visibility_off_outlined
@@ -262,7 +271,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       onPressed: () =>
                                           setState(() => _keyObscured = !_keyObscured))),
                                   validator: (v) =>
-                                      (v == null || v.trim().isEmpty) ? 'Security key is required' : null),
+                                      (v == null || v.trim().isEmpty) ? l10n.login_keyRequired : null),
                                 const SizedBox(height: 32),
 
                                 // Submit button
@@ -285,7 +294,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               strokeWidth: 3,
                                               color: Colors.white))
                                         : Text(
-                                            'Authenticate',
+                                            l10n.login_authenticate,
                                             style: GoogleFonts.inter(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
@@ -296,7 +305,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          '© 2026 Voter Pro Intelligence Systems',
+                          l10n.login_copyright(L10nFormat.digits(context, '2026')),
                           style: GoogleFonts.inter(
                             fontSize: 12, 
                             color: Colors.black38, 

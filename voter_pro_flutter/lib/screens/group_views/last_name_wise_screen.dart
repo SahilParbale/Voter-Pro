@@ -13,7 +13,7 @@ class LastNameWiseScreen extends StatelessWidget {
       title: l10n.reports_lastNameWise,
       rpcFunction: 'get_lastname_counts',
       itemKey: 'last_name',
-      searchHint: 'Search Last Name...',
+      searchHint: l10n.group_searchLastName,
       dbFilterColumn: 'applicant_full_name',  
       isIlikeFilter: true);
   }

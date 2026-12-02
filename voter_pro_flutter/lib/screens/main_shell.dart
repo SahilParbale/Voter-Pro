@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/screens/dashboard_screen.dart';
 import 'package:voter_pro_flutter/screens/reports_screen.dart';
 import 'package:voter_pro_flutter/screens/statistics_screen.dart';
@@ -26,17 +27,18 @@ class _MainShellState extends ConsumerState<MainShell> {
     SettingsScreen(),
   ];
 
-  final List<_NavItem> _navItems = const [
-    _NavItem(icon: Icons.home_rounded,        label: 'Home'),
-    _NavItem(icon: Icons.bar_chart_rounded,   label: 'Reports'),
-    _NavItem(icon: Icons.pie_chart_rounded,   label: 'Stats'),
-    _NavItem(icon: Icons.group_rounded,       label: 'Users'),
-    _NavItem(icon: Icons.settings_rounded,    label: 'Settings'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final currentIndex = ref.watch(mainNavProvider);
+    final l10n = AppLocalizations.of(context)!;
+
+    final navItems = [
+      _NavItem(icon: Icons.home_rounded, label: l10n.nav_home),
+      _NavItem(icon: Icons.bar_chart_rounded, label: l10n.reports_title),
+      _NavItem(icon: Icons.pie_chart_rounded, label: l10n.nav_stats),
+      _NavItem(icon: Icons.group_rounded, label: l10n.nav_users),
+      _NavItem(icon: Icons.settings_rounded, label: l10n.settings_title),
+    ];
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -44,17 +46,17 @@ class _MainShellState extends ConsumerState<MainShell> {
         index: currentIndex,
         children: _pages),
       bottomNavigationBar: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: Colors.white,
-          border: const Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
+          border: Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
         ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: List.generate(_navItems.length, (i) {
-                final item = _navItems[i];
+              children: List.generate(navItems.length, (i) {
+                final item = navItems[i];
                 final isActive = currentIndex == i;
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -76,8 +78,16 @@ class _MainShellState extends ConsumerState<MainShell> {
                             fontSize: 11,
                             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                             color: isActive ? AppTheme.primaryColor : Colors.black45)),
-                      ])));
-              }))))));
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

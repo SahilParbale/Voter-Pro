@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -26,23 +27,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Future<void> _pickFromGallery() async {
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
-      // For now, just show a dialog with the image path
-      // In a real app, you might want to process the image for text/QR
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(
-            'Image Selected',
+            l10n.scanner_imageSelected,
             style: GoogleFonts.inter(fontWeight: FontWeight.bold),
           ),
           content: Text(
-            'Selected image from: ${image.path}\n\nNote: Image processing for OCR/QR is not implemented for gallery yet.',
+            l10n.scanner_galleryNote(image.path),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+              child: Text(l10n.common_ok),
             ),
           ],
         ),
@@ -61,13 +61,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
           _isProcessing = true;
         });
 
+        final l10n = AppLocalizations.of(context)!;
         // Show result dialog
         showDialog(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: Text(
-              'Scanned Data',
+              l10n.scanner_scannedData,
               style: GoogleFonts.inter(fontWeight: FontWeight.bold),
             ),
             content: Text(barcode.rawValue!),
@@ -79,7 +80,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     _isProcessing = false;
                   });
                 },
-                child: const Text('Scan Again'),
+                child: Text(l10n.scanner_scanAgain),
               ),
               TextButton(
                 onPressed: () {
@@ -87,8 +88,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   context.pop(); // Go back to dashboard
                 },
                 child: Text(
-                  'Done',
-                  style: TextStyle(color: AppTheme.primaryDark),
+                  l10n.common_done,
+                  style: const TextStyle(color: AppTheme.primaryDark),
                 ),
               ),
             ],
@@ -100,12 +101,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         elevation: 0,
         title: Text(
-          'Document Scanner',
+          l10n.scanner_title,
           style: GoogleFonts.inter(
             fontWeight: FontWeight.bold,
             color: Colors.white,
@@ -146,7 +149,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           // Scanner Overlay (Document style)
           ColorFiltered(
             colorFilter: ColorFilter.mode(
-              Colors.black.withOpacity(0.5),
+              Colors.black.withValues(alpha: 0.5),
               BlendMode.srcOut,
             ),
             child: Stack(
@@ -237,7 +240,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       ),
                     ),
                   ),
-                  // Scanning line animation would go here
                 ],
               ),
             ),
@@ -250,7 +252,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
             child: Column(
               children: [
                 Text(
-                  'Place document inside the frame',
+                  l10n.scanner_placeFrame,
                   style: GoogleFonts.inter(
                     color: Colors.white,
                     fontSize: 16,
@@ -263,13 +265,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   children: [
                     _buildControlButton(
                       icon: Icons.photo_library,
-                      label: 'Gallery',
+                      label: l10n.scanner_gallery,
                       onTap: _pickFromGallery,
                     ),
                     _buildCaptureButton(),
                     _buildControlButton(
                       icon: Icons.flash_on,
-                      label: 'Flash',
+                      label: l10n.scanner_flash,
                       onTap: () => controller.toggleTorch(),
                     ),
                   ],
@@ -295,7 +297,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: Colors.white),

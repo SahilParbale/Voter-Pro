@@ -13,7 +13,7 @@ class SocietyWiseScreen extends StatelessWidget {
       title: l10n.reports_societyWise,
       rpcFunction: 'get_society_counts',
       itemKey: 'society',
-      searchHint: 'Search Society...',
+      searchHint: l10n.group_searchSociety,
       dbFilterColumn: 'society');
   }
 }

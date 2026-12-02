@@ -111,7 +111,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Generate powerful insights and analytics.',
+                        l10n.reports_subtitle,
                         style: GoogleFonts.inter(color: Colors.white.withOpacity(0.9), fontSize: 13, fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(height: 24),
@@ -134,7 +134,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           onChanged: (val) => setState(() => _searchQuery = val),
                           style: GoogleFonts.inter(color: Colors.black87, fontWeight: FontWeight.w500),
                           decoration: InputDecoration(
-                            hintText: l10n.search_placeholder,
+                            hintText: l10n.reports_searchPlaceholder,
                             hintStyle: GoogleFonts.inter(color: Colors.black38),
                             prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryDark),
                             suffixIcon: _searchQuery.isNotEmpty
@@ -166,7 +166,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               const Icon(Icons.insert_chart_outlined, size: 64, color: Colors.black12),
                               const SizedBox(height: 16),
                               Text(
-                                'No reports found.',
+                                l10n.reports_noReportsFound,
                                 style: GoogleFonts.inter(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/core/router.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class DuplicateVotersScreen extends StatefulWidget {
   const DuplicateVotersScreen({super.key});
@@ -27,7 +27,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
     try {
       // get_duplicate_voters RPC returns actual voter rows
       final response = await _supabase.rpc('get_duplicate_voters');
-          
+
       setState(() {
         _voters = List<Map<String, dynamic>>.from(response as List);
         _isLoading = false;
@@ -35,8 +35,9 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
+        final l10n = AppLocalizations.of(context)!;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')));
+          SnackBar(content: Text(l10n.common_errorWithDetails('$e'))));
       }
     }
   }
@@ -44,7 +45,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    
+
     // Group by applicant_full_name + relation_full_name
     final Map<String, List<Map<String, dynamic>>> groups = {};
     for (final voter in _voters) {
@@ -54,7 +55,7 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
       }
       groups[key]!.add(voter);
     }
-    
+
     final sortedGroups = groups.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length)); // Most duplicates first
 
@@ -65,15 +66,15 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _voters.isEmpty
-              ? const Center(child: Text('No duplicate voters found', style: TextStyle(fontSize: 16, color: Colors.grey)))
+              ? Center(child: Text(l10n.duplicate_noFound, style: const TextStyle(fontSize: 16, color: Colors.grey)))
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                   itemCount: sortedGroups.length,
                   itemBuilder: (context, index) {
                     final group = sortedGroups[index];
                     final voters = group.value;
-                    final rootName = voters.first['applicant_full_name']?.toString() ?? 'Unknown';
-                    final rootRelation = voters.first['relation_full_name']?.toString() ?? 'Unknown';
+                    final rootName = L10nFormat.voterName(context, voters.first);
+                    final rootRelation = L10nFormat.voterRelationName(context, voters.first);
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 16),
@@ -97,16 +98,17 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
                                     fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Relation: $rootRelation',
+                                  l10n.duplicate_relation(rootRelation),
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: Colors.grey.shade700)),
                               ])),
                           ...voters.map((voter) {
-                            final serial = voter['slnoinpart']?.toString() ?? '-';
-                            final partNo = voter['part_no']?.toString() ?? '-';
-                            final address = voter['v_address']?.toString() ?? '-';
-                            final age = voter['age']?.toString() ?? '-';
+                            final serial = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '-');
+                            final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '-');
+                            final rawAddress = L10nFormat.voterAddress(context, voter);
+                            final address = rawAddress.isNotEmpty ? rawAddress : '-';
+                            final age = L10nFormat.digits(context, voter['age']?.toString() ?? '-');
                             return InkWell(
                               onTap: () => context.push(AppRoutes.userDetail, extra: voter),
                               child: Padding(
@@ -120,12 +122,12 @@ class _DuplicateVotersScreenState extends State<DuplicateVotersScreen> {
                                         color: Colors.grey.shade100,
                                         borderRadius: BorderRadius.circular(12)),
                                       child: Text(
-                                        'Serial: $serial | Part: $partNo',
+                                        l10n.duplicate_serialPart(serial, partNo),
                                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                                     const SizedBox(height: 8),
                                     Text(address, style: const TextStyle(color: Color(0xFF475569), fontSize: 13)),
                                     const SizedBox(height: 4),
-                                    Text('Age: $age', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                                    Text(l10n.special_age(age), style: const TextStyle(color: Colors.grey, fontSize: 12)),
                                   ])));
                           }),
                         ]));

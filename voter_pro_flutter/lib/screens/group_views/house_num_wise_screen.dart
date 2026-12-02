@@ -13,7 +13,7 @@ class HouseNumWiseScreen extends StatelessWidget {
       title: l10n.reports_houseNumberWise,
       rpcFunction: 'get_house_number_counts',
       itemKey: 'house_number',
-      searchHint: 'Search House Number...',
+      searchHint: l10n.group_searchHouseNumber,
       dbFilterColumn: 'house_number');
   }
 }
