@@ -341,24 +341,30 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       });
                     },
                   )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppTheme.pagePadding,
-                      12,
-                      AppTheme.pagePadding,
-                      24,
-                    ),
-                    itemCount: filteredOptions.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1.25,
-                    ),
-                    itemBuilder: (context, index) => _ReportCard(
-                      option: filteredOptions[index],
-                      categoryLabel: _categoryLabel(l10n, filteredOptions[index].category),
-                    ),
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      final cols = w < 320 ? 1 : (w < 580 ? 2 : (w < 820 ? 3 : 4));
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppTheme.pagePadding,
+                          12,
+                          AppTheme.pagePadding,
+                          24,
+                        ),
+                        itemCount: filteredOptions.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: 138,
+                        ),
+                        itemBuilder: (context, index) => _ReportCard(
+                          option: filteredOptions[index],
+                          categoryLabel: _categoryLabel(l10n, filteredOptions[index].category),
+                        ),
+                      );
+                    },
                   ),
           ),
         ],

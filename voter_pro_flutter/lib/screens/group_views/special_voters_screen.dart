@@ -202,7 +202,11 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       AppStatusPill(
                         label: l10n.special_votersTitle(
@@ -211,7 +215,6 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                         color: AppTheme.warningDark,
                         icon: Icons.star_rounded,
                       ),
-                      const Spacer(),
                       OutlinedButton.icon(
                         onPressed: _fetchSpecialVoters,
                         icon: const Icon(Icons.refresh_rounded, size: 17),
@@ -236,15 +239,24 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                                   title: l10n.special_noFound,
                                   subtitle: l10n.special_emptySubtitle,
                                 )
-                              : GridView.builder(
-                                  itemCount: _voters.length,
-                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: r.isCompact ? 2 : 3,
-                                    crossAxisSpacing: 14,
-                                    mainAxisSpacing: 14,
-                                    mainAxisExtent: 205,
-                                  ),
-                                  itemBuilder: (_, index) => _buildCard(_voters[index], l10n),
+                              : LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final cols = constraints.maxWidth < 540
+                                        ? 1
+                                        : (constraints.maxWidth < 920 ? 2 : 3);
+                                    return GridView.builder(
+                                      itemCount: _voters.length,
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: cols,
+                                        crossAxisSpacing: 14,
+                                        mainAxisSpacing: 14,
+                                        mainAxisExtent: 214,
+                                      ),
+                                      itemBuilder: (_, index) =>
+                                          _buildCard(_voters[index], l10n),
+                                    );
+                                  },
                                 ),
                 ),
               ],
@@ -285,11 +297,31 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
                             onRefresh: _fetchSpecialVoters,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.all(AppTheme.pagePadding),
-                              itemCount: _voters.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 12),
-                              itemBuilder: (_, index) => _buildCard(_voters[index], l10n),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                if (constraints.maxWidth >= 620) {
+                                  return GridView.builder(
+                                    padding: const EdgeInsets.all(AppTheme.pagePadding),
+                                    itemCount: _voters.length,
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                      mainAxisExtent: 214,
+                                    ),
+                                    itemBuilder: (_, index) =>
+                                        _buildCard(_voters[index], l10n),
+                                  );
+                                }
+                                return ListView.separated(
+                                  padding: const EdgeInsets.all(AppTheme.pagePadding),
+                                  itemCount: _voters.length,
+                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                  itemBuilder: (_, index) =>
+                                      _buildCard(_voters[index], l10n),
+                                );
+                              },
                             ),
                           ),
           ),

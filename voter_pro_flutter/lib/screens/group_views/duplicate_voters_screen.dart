@@ -249,7 +249,11 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       AppStatusPill(
                         label: l10n.duplicate_clustersTitle(
@@ -258,7 +262,6 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
                         color: AppTheme.errorColor,
                         icon: Icons.content_copy_rounded,
                       ),
-                      const Spacer(),
                       OutlinedButton.icon(
                         onPressed: _fetchDuplicateVoters,
                         icon: const Icon(Icons.refresh_rounded, size: 17),

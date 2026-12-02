@@ -181,26 +181,37 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
                               AppTheme.pagePadding,
                               8,
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _SummaryKpiCard(
-                                    icon: Icons.people_alt_rounded,
-                                    title: l10n.dashboard_totalVoters,
-                                    value: L10nFormat.number(context, _totalVoters),
-                                    color: AppTheme.primaryDark,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _SummaryKpiCard(
-                                    icon: Icons.apartment_rounded,
-                                    title: l10n.stats_totalBooths,
-                                    value: L10nFormat.number(context, _totalBooths),
-                                    color: AppTheme.successColor,
-                                  ),
-                                ),
-                              ],
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final totalCard = _SummaryKpiCard(
+                                  icon: Icons.people_alt_rounded,
+                                  title: l10n.dashboard_totalVoters,
+                                  value: L10nFormat.number(context, _totalVoters),
+                                  color: AppTheme.primaryDark,
+                                );
+                                final boothsCard = _SummaryKpiCard(
+                                  icon: Icons.apartment_rounded,
+                                  title: l10n.stats_totalBooths,
+                                  value: L10nFormat.number(context, _totalBooths),
+                                  color: AppTheme.successColor,
+                                );
+                                if (constraints.maxWidth < 330) {
+                                  return Column(
+                                    children: [
+                                      totalCard,
+                                      const SizedBox(height: 12),
+                                      boothsCard,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  children: [
+                                    Expanded(child: totalCard),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: boothsCard),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                           Expanded(
@@ -238,56 +249,91 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1360),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth;
+              final stackHeader = w < 760;
+              final stackCharts = w < 820;
+
+              final totalCard = _SummaryKpiCard(
+                icon: Icons.people_alt_rounded,
+                title: l10n.dashboard_totalVoters,
+                value: L10nFormat.number(context, _totalVoters),
+                color: AppTheme.primaryDark,
+              );
+              final boothsCard = _SummaryKpiCard(
+                icon: Icons.apartment_rounded,
+                title: l10n.stats_totalBooths,
+                value: L10nFormat.number(context, _totalBooths),
+                color: AppTheme.successColor,
+              );
+              final refreshBtn = OutlinedButton.icon(
+                onPressed: _fetchStatistics,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(l10n.common_refresh),
+              );
+              final exportBtn = ElevatedButton.icon(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.stats_exportComingSoon)),
+                  );
+                },
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: Text(l10n.common_export),
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: _SummaryKpiCard(
-                      icon: Icons.people_alt_rounded,
-                      title: l10n.dashboard_totalVoters,
-                      value: L10nFormat.number(context, _totalVoters),
-                      color: AppTheme.primaryDark,
+                  if (stackHeader) ...[
+                    if (w < 460) ...[
+                      totalCard,
+                      const SizedBox(height: 12),
+                      boothsCard,
+                    ] else
+                      Row(
+                        children: [
+                          Expanded(child: totalCard),
+                          const SizedBox(width: 14),
+                          Expanded(child: boothsCard),
+                        ],
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      alignment: WrapAlignment.end,
+                      children: [refreshBtn, exportBtn],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _SummaryKpiCard(
-                      icon: Icons.apartment_rounded,
-                      title: l10n.stats_totalBooths,
-                      value: L10nFormat.number(context, _totalBooths),
-                      color: AppTheme.successColor,
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(child: totalCard),
+                        const SizedBox(width: 16),
+                        Expanded(child: boothsCard),
+                        const SizedBox(width: 16),
+                        refreshBtn,
+                        const SizedBox(width: 10),
+                        exportBtn,
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  OutlinedButton.icon(
-                    onPressed: _fetchStatistics,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(l10n.common_refresh),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.stats_exportComingSoon)),
-                      );
-                    },
-                    icon: const Icon(Icons.download_rounded, size: 18),
-                    label: Text(l10n.common_export),
-                  ),
+                  const SizedBox(height: 20),
+                  if (stackCharts) ...[
+                    _buildAgeCard(l10n),
+                    const SizedBox(height: 16),
+                    _buildGenderCard(l10n),
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _buildAgeCard(l10n)),
+                        const SizedBox(width: 16),
+                        Expanded(child: _buildGenderCard(l10n)),
+                      ],
+                    ),
                 ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _buildAgeCard(l10n)),
-                  const SizedBox(width: 16),
-                  Expanded(child: _buildGenderCard(l10n)),
-                ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),

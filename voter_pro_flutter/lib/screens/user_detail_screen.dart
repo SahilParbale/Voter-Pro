@@ -126,14 +126,17 @@ class UserDetailScreen extends StatelessWidget {
           ),
 
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                16,
-                AppTheme.pagePadding,
-                28,
-              ),
-              children: [
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.pagePadding,
+                    16,
+                    AppTheme.pagePadding,
+                    28,
+                  ),
+                  children: [
                 _SectionCard(
                   title: l10n.voter_personalInfo,
                   icon: Icons.person_outline_rounded,
@@ -183,6 +186,8 @@ class UserDetailScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
         ],
       ),
     );
@@ -305,8 +310,8 @@ class _FieldRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 112,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 90, maxWidth: 116),
             child: Text(
               label,
               style: GoogleFonts.inter(
@@ -316,6 +321,7 @@ class _FieldRow extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,

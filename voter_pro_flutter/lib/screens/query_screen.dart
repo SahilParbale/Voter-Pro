@@ -398,70 +398,83 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
               decoration: InputDecoration(hintText: l10n.query_titleHint),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final categoryCol = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${l10n.query_categoryLabel} *',
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AppDropdownField<String>(
+                      initialValue: _category,
+                      hint: Text(
+                        l10n.common_select,
+                        style: GoogleFonts.inter(color: AppTheme.inkMuted),
+                      ),
+                      items: _categories
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(_categoryLabel(l10n, c)),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setState(() => _category = v),
+                    ),
+                  ],
+                );
+                final priorityCol = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.query_priorityLabel,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    AppDropdownField<String>(
+                      initialValue: _priority,
+                      hint: Text(
+                        l10n.common_select,
+                        style: GoogleFonts.inter(color: AppTheme.inkMuted),
+                      ),
+                      items: _priorities
+                          .map((p) => DropdownMenuItem(
+                                value: p,
+                                child: Text(_priorityLabel(l10n, p)),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setState(() => _priority = v),
+                    ),
+                  ],
+                );
+
+                if (constraints.maxWidth < 420) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        '${l10n.query_categoryLabel} *',
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 13,
-                          color: AppTheme.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppDropdownField<String>(
-                        initialValue: _category,
-                        hint: Text(
-                          l10n.common_select,
-                          style: GoogleFonts.inter(color: AppTheme.inkMuted),
-                        ),
-                        items: _categories
-                            .map((c) => DropdownMenuItem(
-                                  value: c,
-                                  child: Text(_categoryLabel(l10n, c)),
-                                ))
-                            .toList(),
-                        onChanged: (v) => setState(() => _category = v),
-                      ),
+                      categoryCol,
+                      const SizedBox(height: 16),
+                      priorityCol,
                     ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.query_priorityLabel,
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 13,
-                          color: AppTheme.inkSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppDropdownField<String>(
-                        initialValue: _priority,
-                        hint: Text(
-                          l10n.common_select,
-                          style: GoogleFonts.inter(color: AppTheme.inkMuted),
-                        ),
-                        items: _priorities
-                            .map((p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(_priorityLabel(l10n, p)),
-                                ))
-                            .toList(),
-                        onChanged: (v) => setState(() => _priority = v),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: categoryCol),
+                    const SizedBox(width: 12),
+                    Expanded(child: priorityCol),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             Text(

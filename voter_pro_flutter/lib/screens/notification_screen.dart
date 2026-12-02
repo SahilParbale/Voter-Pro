@@ -181,7 +181,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
                       AppStatusPill(
                         label: unreadCount > 0
@@ -192,7 +196,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         color: unreadCount > 0 ? AppTheme.primaryDark : AppTheme.successColor,
                         showDot: unreadCount > 0,
                       ),
-                      const Spacer(),
                       OutlinedButton.icon(
                         onPressed: () => _markAllRead(l10n),
                         icon: const Icon(Icons.done_all_rounded, size: 17),

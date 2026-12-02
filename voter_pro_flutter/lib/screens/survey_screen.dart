@@ -65,59 +65,74 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
               children: [
                 AppCard(
                   padding: const EdgeInsets.all(10),
-                  child: Row(
-                    children: [
-                      if (!_showForm)
-                        Expanded(
-                          child: TabBar(
-                            controller: _tabController,
-                            isScrollable: true,
-                            tabAlignment: TabAlignment.start,
-                            dividerColor: Colors.transparent,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            indicator: BoxDecoration(
-                              color: AppTheme.primaryDark,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            labelColor: Colors.white,
-                            unselectedLabelColor: AppTheme.inkSecondary,
-                            labelStyle: GoogleFonts.inter(
-                              fontWeight: FontWeight.w500,
-                              fontSize: 13,
-                            ),
-                            tabs: [
-                              Tab(text: l10n.survey_tabNonVoter),
-                              Tab(text: l10n.survey_tabNameWise),
-                              Tab(text: l10n.survey_tabSocietyWise),
-                            ],
-                          ),
-                        )
-                      else
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              l10n.survey_createFormTitle,
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.inkPrimary,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompactBar = constraints.maxWidth < 600;
+                      final actionBtn = !_showForm
+                          ? ElevatedButton.icon(
+                              onPressed: () => setState(() => _showForm = true),
+                              icon: const Icon(Icons.add_rounded, size: 18),
+                              label: Text(l10n.survey_newSurveyBtn),
+                            )
+                          : OutlinedButton(
+                              onPressed: () => setState(() => _showForm = false),
+                              child: Text(l10n.survey_backToSurveys),
+                            );
+
+                      final leading = !_showForm
+                          ? TabBar(
+                              controller: _tabController,
+                              isScrollable: true,
+                              tabAlignment: TabAlignment.start,
+                              dividerColor: Colors.transparent,
+                              indicatorSize: TabBarIndicatorSize.tab,
+                              indicator: BoxDecoration(
+                                color: AppTheme.primaryDark,
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                            ),
-                          ),
-                        ),
-                      if (!_showForm)
-                        ElevatedButton.icon(
-                          onPressed: () => setState(() => _showForm = true),
-                          icon: const Icon(Icons.add_rounded, size: 18),
-                          label: Text(l10n.survey_newSurveyBtn),
-                        )
-                      else
-                        OutlinedButton(
-                          onPressed: () => setState(() => _showForm = false),
-                          child: Text(l10n.survey_backToSurveys),
-                        ),
-                    ],
+                              labelColor: Colors.white,
+                              unselectedLabelColor: AppTheme.inkSecondary,
+                              labelStyle: GoogleFonts.inter(
+                                fontWeight: FontWeight.w500,
+                                fontSize: 13,
+                              ),
+                              tabs: [
+                                Tab(text: l10n.survey_tabNonVoter),
+                                Tab(text: l10n.survey_tabNameWise),
+                                Tab(text: l10n.survey_tabSocietyWise),
+                              ],
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Text(
+                                l10n.survey_createFormTitle,
+                                style: GoogleFonts.inter(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.inkPrimary,
+                                ),
+                              ),
+                            );
+
+                      if (isCompactBar) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            leading,
+                            const SizedBox(height: 10),
+                            Align(alignment: Alignment.centerRight, child: actionBtn),
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(child: leading),
+                          const SizedBox(width: 10),
+                          actionBtn,
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 16),

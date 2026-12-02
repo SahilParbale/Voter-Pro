@@ -283,33 +283,38 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             title: l10n.search_noResults,
                             subtitle: l10n.search_emptySubtitle,
                           )
-                        : ListView.separated(
-                            controller: _scrollController,
-                            padding: const EdgeInsets.fromLTRB(
-                              AppTheme.pagePadding,
-                              4,
-                              AppTheme.pagePadding,
-                              24,
-                            ),
-                            itemCount: _voters.length + (_hasMore ? 1 : 0),
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (ctx, i) {
-                              if (i == _voters.length) {
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 20),
-                                  child: Center(
-                                    child: CircularProgressIndicator(color: AppTheme.primaryDark),
-                                  ),
-                                );
-                              }
-                              return _VoterCard(
-                                voter: _voters[i],
-                                onTap: () => context.push(
-                                  AppRoutes.userDetail,
-                                  extra: _voters[i],
+                        : Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 820),
+                              child: ListView.separated(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppTheme.pagePadding,
+                                  4,
+                                  AppTheme.pagePadding,
+                                  24,
                                 ),
-                              );
-                            },
+                                itemCount: _voters.length + (_hasMore ? 1 : 0),
+                                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                                itemBuilder: (ctx, i) {
+                                  if (i == _voters.length) {
+                                    return const Padding(
+                                      padding: EdgeInsets.symmetric(vertical: 20),
+                                      child: Center(
+                                        child: CircularProgressIndicator(color: AppTheme.primaryDark),
+                                      ),
+                                    );
+                                  }
+                                  return _VoterCard(
+                                    voter: _voters[i],
+                                    onTap: () => context.push(
+                                      AppRoutes.userDetail,
+                                      extra: _voters[i],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
           ),
         ],

@@ -201,17 +201,20 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     }
 
     if (isDesktop) {
+      final desktopMaxWidth = DesktopResponsive.of(context).maxDialogWidth(480);
       showDialog(
         context: context,
         builder: (ctx) => Dialog(
           backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           child: StatefulBuilder(
-            builder: (ctx, setModalState) => Container(
-              width: 480,
-              padding: const EdgeInsets.all(24),
-              child: SingleChildScrollView(
-                child: buildPermissionsBody(ctx, setModalState),
+            builder: (ctx, setModalState) => ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: desktopMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: SingleChildScrollView(
+                  child: buildPermissionsBody(ctx, setModalState),
+                ),
               ),
             ),
           ),
@@ -292,33 +295,48 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 340,
-                        child: AppSearchBar(
-                          controller: _searchCtrl,
-                          hintText: l10n.users_searchPlaceholder,
-                          hasText: _searchQuery.isNotEmpty,
-                          onChanged: (val) => setState(() => _searchQuery = val),
-                          onClear: () => setState(() => _searchQuery = ''),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      AppStatusPill(
-                        label: l10n.users_authorizedCount(
-                          L10nFormat.number(context, filteredAdmins.length),
-                        ),
-                        color: AppTheme.primaryDark,
-                        icon: Icons.verified_user_outlined,
-                      ),
-                      const Spacer(),
-                      OutlinedButton.icon(
-                        onPressed: _fetchAdmins,
-                        icon: const Icon(Icons.refresh_rounded, size: 17),
-                        label: Text(l10n.common_refresh),
-                      ),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final searchWidth =
+                          constraints.maxWidth < 680 ? constraints.maxWidth : 340.0;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          SizedBox(
+                            width: searchWidth,
+                            child: AppSearchBar(
+                              controller: _searchCtrl,
+                              hintText: l10n.users_searchPlaceholder,
+                              hasText: _searchQuery.isNotEmpty,
+                              onChanged: (val) => setState(() => _searchQuery = val),
+                              onClear: () => setState(() => _searchQuery = ''),
+                            ),
+                          ),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              AppStatusPill(
+                                label: l10n.users_authorizedCount(
+                                  L10nFormat.number(context, filteredAdmins.length),
+                                ),
+                                color: AppTheme.primaryDark,
+                                icon: Icons.verified_user_outlined,
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: _fetchAdmins,
+                                icon: const Icon(Icons.refresh_rounded, size: 17),
+                                label: Text(l10n.common_refresh),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -417,17 +435,41 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
                             onRefresh: _fetchAdmins,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppTheme.pagePadding,
-                                4,
-                                AppTheme.pagePadding,
-                                24,
-                              ),
-                              itemCount: filteredAdmins.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 12),
-                              itemBuilder: (context, index) =>
-                                  _buildAdminCard(filteredAdmins[index], l10n),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                if (constraints.maxWidth >= 620) {
+                                  return GridView.builder(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      AppTheme.pagePadding,
+                                      4,
+                                      AppTheme.pagePadding,
+                                      24,
+                                    ),
+                                    itemCount: filteredAdmins.length,
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                      mainAxisExtent: 222,
+                                    ),
+                                    itemBuilder: (context, index) =>
+                                        _buildAdminCard(filteredAdmins[index], l10n),
+                                  );
+                                }
+                                return ListView.separated(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppTheme.pagePadding,
+                                    4,
+                                    AppTheme.pagePadding,
+                                    24,
+                                  ),
+                                  itemCount: filteredAdmins.length,
+                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                  itemBuilder: (context, index) =>
+                                      _buildAdminCard(filteredAdmins[index], l10n),
+                                );
+                              },
                             ),
                           ),
           ),

@@ -135,7 +135,11 @@ class _WardMapScreenState extends State<WardMapScreen> {
           top: 12,
           left: 16,
           right: 16,
-          child: Row(
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -145,23 +149,22 @@ class _WardMapScreenState extends State<WardMapScreen> {
                   border: Border.all(color: AppTheme.lightBorder),
                   boxShadow: AppTheme.cardShadow,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _legendDot(AppTheme.errorColor, l10n.map_wardLabel(wardStr)),
-                    const SizedBox(width: 12),
                     _legendDot(AppTheme.primaryDark, l10n.map_customCount(customCountStr)),
                   ],
                 ),
               ),
-              if (isDesktop) ...[
-                const Spacer(),
+              if (isDesktop)
                 ElevatedButton.icon(
                   onPressed: () => _mapController.move(const LatLng(18.5011, 73.8428), 15.0),
                   icon: const Icon(Icons.my_location_rounded, size: 17),
                   label: Text(l10n.map_centerTooltip(wardStr)),
                 ),
-              ],
             ],
           ),
         ),
@@ -169,13 +172,15 @@ class _WardMapScreenState extends State<WardMapScreen> {
         // Bottom Floating Control Dock
         Positioned(
           left: 16,
-          right: isDesktop ? null : 16,
+          right: 16,
           bottom: 16,
           child: SafeArea(
             top: false,
-            child: SizedBox(
-              width: isDesktop ? 420 : null,
-              child: AppCard(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: isDesktop ? 420 : 540),
+                child: AppCard(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -230,28 +235,27 @@ class _WardMapScreenState extends State<WardMapScreen> {
                         label: Text(l10n.map_startTracing),
                       )
                     else
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.end,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            flex: 2,
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.successColor,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: () => setState(() => _isTracing = false),
-                              icon: const Icon(Icons.check_rounded, size: 18),
-                              label: Text(l10n.common_done),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.successColor,
+                              foregroundColor: Colors.white,
                             ),
+                            onPressed: () => setState(() => _isTracing = false),
+                            icon: const Icon(Icons.check_rounded, size: 18),
+                            label: Text(l10n.common_done),
                           ),
-                          const SizedBox(width: 8),
                           OutlinedButton(
                             onPressed: _customBoundary.isEmpty
                                 ? null
                                 : () => setState(() => _customBoundary.removeLast()),
                             child: Text(l10n.map_undo),
                           ),
-                          const SizedBox(width: 8),
                           OutlinedButton(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppTheme.errorColor,
@@ -267,6 +271,7 @@ class _WardMapScreenState extends State<WardMapScreen> {
                         ],
                       ),
                   ],
+                ),
                 ),
               ),
             ),

@@ -124,10 +124,14 @@ class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
             }
           }
         },
-        child: SizedBox(
-          width: 560,
-          height: 460,
-          child: Column(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: (MediaQuery.sizeOf(context).height * 0.75).clamp(280.0, 480.0),
+          ),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
@@ -232,6 +236,7 @@ class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
                       ),
               ),
             ],
+            ),
           ),
         ),
       ),

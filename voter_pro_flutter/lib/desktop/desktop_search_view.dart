@@ -228,116 +228,130 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
     return Padding(
       padding: r.screenPadding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Left Master List Pane
-          Expanded(
-            flex: 4,
-            child: AppCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppSearchBar(
-                          controller: _searchCtrl,
-                          hintText: l10n.search_placeholder,
-                          hasText: _searchText.isNotEmpty,
-                          onChanged: _onSearch,
-                          onClear: () => _onSearch(''),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            AppStatusPill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isStacked = constraints.maxWidth < 680;
+          final masterPane = AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppSearchBar(
+                        controller: _searchCtrl,
+                        hintText: l10n.search_placeholder,
+                        hasText: _searchText.isNotEmpty,
+                        onChanged: _onSearch,
+                        onClear: () => _onSearch(''),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: AppStatusPill(
                               label: l10n.search_showingRecords(countLabel),
                               color: AppTheme.primaryDark,
                               icon: Icons.badge_outlined,
                             ),
-                            if (_isLoading && _voters.isNotEmpty)
-                              const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppTheme.primaryDark,
-                                ),
+                          ),
+                          if (_isLoading && _voters.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppTheme.primaryDark,
                               ),
+                            ),
                           ],
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: _isLoading && _voters.isEmpty
-                        ? const AppListShimmer(itemCount: 6, cardHeight: 88)
-                        : _error != null
-                            ? AppErrorState(
-                                message: l10n.search_unableToLoad(_error!),
-                                retryLabel: l10n.common_retry,
-                                onRetry: () => _fetchPage(0),
-                              )
-                            : _voters.isEmpty
-                                ? AppEmptyState(
-                                    icon: Icons.person_search_rounded,
-                                    title: l10n.search_noResults,
-                                    subtitle: l10n.search_emptySubtitle,
-                                  )
-                                : ListView.separated(
-                                    controller: _scrollController,
-                                    padding: const EdgeInsets.all(12),
-                                    itemCount: _voters.length + (_hasMore ? 1 : 0),
-                                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                    itemBuilder: (ctx, i) {
-                                      if (i == _voters.length) {
-                                        return const Padding(
-                                          padding: EdgeInsets.symmetric(vertical: 16),
-                                          child: Center(
-                                            child: CircularProgressIndicator(
-                                              color: AppTheme.primaryDark,
-                                            ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: _isLoading && _voters.isEmpty
+                      ? const AppListShimmer(itemCount: 6, cardHeight: 88)
+                      : _error != null
+                          ? AppErrorState(
+                              message: l10n.search_unableToLoad(_error!),
+                              retryLabel: l10n.common_retry,
+                              onRetry: () => _fetchPage(0),
+                            )
+                          : _voters.isEmpty
+                              ? AppEmptyState(
+                                  icon: Icons.person_search_rounded,
+                                  title: l10n.search_noResults,
+                                  subtitle: l10n.search_emptySubtitle,
+                                )
+                              : ListView.separated(
+                                  controller: _scrollController,
+                                  padding: const EdgeInsets.all(12),
+                                  itemCount: _voters.length + (_hasMore ? 1 : 0),
+                                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                  itemBuilder: (ctx, i) {
+                                    if (i == _voters.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 16),
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            color: AppTheme.primaryDark,
                                           ),
-                                        );
-                                      }
-                                      final voter = _voters[i];
-                                      final isSelected = _selectedVoter == voter ||
-                                          (_selectedVoter?['id'] != null &&
-                                              _selectedVoter?['id'] == voter['id']);
-                                      return _VoterRowTile(
-                                        voter: voter,
-                                        isSelected: isSelected,
-                                        onTap: () => setState(() => _selectedVoter = voter),
+                                        ),
                                       );
-                                    },
-                                  ),
-                  ),
-                ],
-              ),
+                                    }
+                                    final voter = _voters[i];
+                                    final isSelected = _selectedVoter == voter ||
+                                        (_selectedVoter?['id'] != null &&
+                                            _selectedVoter?['id'] == voter['id']);
+                                    return _VoterRowTile(
+                                      voter: voter,
+                                      isSelected: isSelected,
+                                      onTap: () => setState(() => _selectedVoter = voter),
+                                    );
+                                  },
+                                ),
+                ),
+              ],
             ),
-          ),
+          );
 
-          const SizedBox(width: 16),
+          final detailPane = _selectedVoter == null
+              ? AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.person_outline_rounded,
+                    title: l10n.desktop_selectVoterTitle,
+                    subtitle: l10n.desktop_selectVoterSubtitle,
+                  ),
+                )
+              : _DesktopVoterDetailPane(voter: _selectedVoter!);
 
-          // Right Detail Pane
-          Expanded(
-            flex: 5,
-            child: _selectedVoter == null
-                ? AppCard(
-                    child: AppEmptyState(
-                      icon: Icons.person_outline_rounded,
-                      title: l10n.desktop_selectVoterTitle,
-                      subtitle: l10n.desktop_selectVoterSubtitle,
-                    ),
-                  )
-                : _DesktopVoterDetailPane(voter: _selectedVoter!),
-          ),
-        ],
+          if (isStacked) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 5, child: masterPane),
+                const SizedBox(height: 12),
+                Expanded(flex: 6, child: detailPane),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 4, child: masterPane),
+              const SizedBox(width: 16),
+              Expanded(flex: 5, child: detailPane),
+            ],
+          );
+        },
       ),
     );
   }
@@ -640,13 +654,14 @@ class _DesktopVoterDetailPane extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 120,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 92, maxWidth: 120),
             child: Text(
               label,
               style: GoogleFonts.inter(fontSize: 13, color: AppTheme.inkMuted),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,

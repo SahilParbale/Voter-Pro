@@ -86,17 +86,17 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Container(
-            width: 980,
-            constraints: const BoxConstraints(minHeight: 590),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: AppTheme.brand100),
-              boxShadow: AppTheme.floatingShadow,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: IntrinsicHeight(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 980, minHeight: 590),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppTheme.brand100),
+                boxShadow: AppTheme.floatingShadow,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -423,7 +423,8 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                       ),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

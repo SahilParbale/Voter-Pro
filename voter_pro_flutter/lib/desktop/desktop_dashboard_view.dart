@@ -105,49 +105,65 @@ class DesktopDashboardView extends ConsumerWidget {
                 children: [
                   // Top Welcome Banner Bar
                   AppCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
-                    child: Row(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: contentWidth < 560 ? 16 : 22,
+                      vertical: 16,
+                    ),
+                    child: Wrap(
+                      spacing: 14,
+                      runSpacing: 12,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            gradient: AppTheme.headerGradient,
-                            borderRadius: BorderRadius.circular(14),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: contentWidth < 560 ? contentWidth : contentWidth - 210,
                           ),
-                          child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 22),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '${_getGreeting(l10n)} $displayName',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.inkPrimary,
-                                  letterSpacing: -0.3,
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  gradient: AppTheme.headerGradient,
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
+                                child: const Icon(Icons.waving_hand_rounded, color: Colors.white, size: 22),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                l10n.dashboard_adminActionsDesc,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  color: AppTheme.inkMuted,
-                                  fontWeight: FontWeight.w500,
+                              const SizedBox(width: 14),
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${_getGreeting(l10n)} $displayName',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.inkPrimary,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      l10n.dashboard_adminActionsDesc,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 13,
+                                        color: AppTheme.inkMuted,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 12),
                         OutlinedButton.icon(
                           onPressed: () => ref.invalidate(voterCountProvider),
                           icon: const Icon(Icons.refresh_rounded, size: 17),
@@ -160,13 +176,15 @@ class DesktopDashboardView extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   // KPI Row (fixed height via mainAxisExtent to prevent overflow)
-                  GridView.count(
-                    crossAxisCount: kpiCols,
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: kpiCols == 2 ? 3.0 : 2.15,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: contentWidth < 460 ? 1 : kpiCols,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      mainAxisExtent: 108,
+                    ),
                     children: [
                       _DesktopKpiCard(
                         title: l10n.dashboard_totalVoters,
@@ -331,11 +349,14 @@ class _DesktopKpiCardState extends State<_DesktopKpiCard> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      widget.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.numberStyle(size: 20, color: AppTheme.inkPrimary),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        widget.value,
+                        maxLines: 1,
+                        style: AppTheme.numberStyle(size: 19, color: AppTheme.inkPrimary),
+                      ),
                     ),
                   ],
                 ),

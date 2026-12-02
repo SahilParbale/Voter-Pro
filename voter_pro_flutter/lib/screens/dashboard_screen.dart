@@ -291,36 +291,48 @@ class DashboardScreen extends ConsumerWidget {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: AppTheme.pagePadding),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _QuickStatCard(
-                              icon: Icons.people_rounded,
-                              title: l10n.dashboard_totalVoters,
-                              value: voterCountAsync.when(
-                                data: (count) => count > 0
-                                    ? L10nFormat.number(context, count)
-                                    : L10nFormat.number(context, 12458),
-                                loading: () => '...',
-                                error: (_, _) => L10nFormat.number(context, 12458),
-                              ),
-                              color: AppTheme.primaryDark,
-                              badge: l10n.dashboard_liveBadge,
-                              onTap: () => ref.read(mainNavProvider.notifier).state = 2,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final totalCard = _QuickStatCard(
+                            icon: Icons.people_rounded,
+                            title: l10n.dashboard_totalVoters,
+                            value: voterCountAsync.when(
+                              data: (count) => count > 0
+                                  ? L10nFormat.number(context, count)
+                                  : L10nFormat.number(context, 12458),
+                              loading: () => '...',
+                              error: (_, _) => L10nFormat.number(context, 12458),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _QuickStatCard(
-                              icon: Icons.how_to_vote_rounded,
-                              title: l10n.dashboard_votedToday,
-                              value: L10nFormat.number(context, 847),
-                              color: AppTheme.successColor,
-                              badge: L10nFormat.digits(context, '+12%'),
-                              onTap: () => ref.read(mainNavProvider.notifier).state = 1,
-                            ),
-                          ),
-                        ],
+                            color: AppTheme.primaryDark,
+                            badge: l10n.dashboard_liveBadge,
+                            onTap: () => ref.read(mainNavProvider.notifier).state = 2,
+                          );
+                          final votedCard = _QuickStatCard(
+                            icon: Icons.how_to_vote_rounded,
+                            title: l10n.dashboard_votedToday,
+                            value: L10nFormat.number(context, 847),
+                            color: AppTheme.successColor,
+                            badge: L10nFormat.digits(context, '+12%'),
+                            onTap: () => ref.read(mainNavProvider.notifier).state = 1,
+                          );
+
+                          if (constraints.maxWidth < 330) {
+                            return Column(
+                              children: [
+                                totalCard,
+                                const SizedBox(height: 12),
+                                votedCard,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: totalCard),
+                              const SizedBox(width: 12),
+                              Expanded(child: votedCard),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -354,17 +366,23 @@ class DashboardScreen extends ConsumerWidget {
                       AppTheme.pagePadding,
                       28,
                     ),
-                    sliver: SliverGrid(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, i) => _DashboardCard(item: actions[i]),
-                        childCount: actions.length,
-                      ),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 1.24,
-                      ),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) {
+                        final w = constraints.crossAxisExtent;
+                        final cols = w < 320 ? 1 : (w < 580 ? 2 : (w < 820 ? 3 : 4));
+                        return SliverGrid(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, i) => _DashboardCard(item: actions[i]),
+                            childCount: actions.length,
+                          ),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: cols,
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 12,
+                            mainAxisExtent: 134,
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ],

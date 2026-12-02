@@ -135,10 +135,14 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Row(
-              children: List.generate(navItems.length, (i) {
+          child: Center(
+            heightFactor: 1.0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: Row(
+                  children: List.generate(navItems.length, (i) {
                 final item = navItems[i];
                 final isActive = currentIndex == i;
                 return Expanded(
@@ -187,6 +191,8 @@ class _MainShellState extends ConsumerState<MainShell> {
                   ),
                 );
               }),
+                ),
+              ),
             ),
           ),
         ),

@@ -366,50 +366,57 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
               children: [
                 AppCard(
                   padding: const EdgeInsets.all(14),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 300,
-                        child: AppSearchBar(
-                          controller: _searchCtrl,
-                          hintText: widget.searchHint,
-                          hasText: _searchQuery.isNotEmpty,
-                          onChanged: _filterGroups,
-                          onClear: () => _filterGroups(''),
-                        ),
-                      ),
-                      if (_acNumbers.isNotEmpty)
-                        Container(
-                          width: 260,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.brand50.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.brand200),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final w = constraints.maxWidth;
+                      final searchW = w < 640 ? w : 300.0;
+                      final acW = w < 640 ? w : 260.0;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: searchW,
+                            child: AppSearchBar(
+                              controller: _searchCtrl,
+                              hintText: widget.searchHint,
+                              hasText: _searchQuery.isNotEmpty,
+                              onChanged: _filterGroups,
+                              onClear: () => _filterGroups(''),
+                            ),
                           ),
-                          child: _buildAcDropdown(l10n),
-                        ),
-                      AppStatusPill(
-                        label: _isLoading
-                            ? l10n.common_loading
-                            : l10n.group_categoriesCount(
-                                L10nFormat.number(context, _displayGroups.length),
+                          if (_acNumbers.isNotEmpty)
+                            Container(
+                              width: acW,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: AppTheme.brand50.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: AppTheme.brand200),
                               ),
-                        color: AppTheme.primaryDark,
-                        icon: Icons.folder_outlined,
-                      ),
-                      if (!_isLoading && _displayGroups.isNotEmpty)
-                        AppStatusPill(
-                          label: l10n.group_votersCount(
-                            L10nFormat.number(context, totalVoters),
+                              child: _buildAcDropdown(l10n),
+                            ),
+                          AppStatusPill(
+                            label: _isLoading
+                                ? l10n.common_loading
+                                : l10n.group_categoriesCount(
+                                    L10nFormat.number(context, _displayGroups.length),
+                                  ),
+                            color: AppTheme.primaryDark,
+                            icon: Icons.folder_outlined,
                           ),
-                          color: AppTheme.successColor,
-                          icon: Icons.people_outline_rounded,
-                        ),
-                    ],
+                          if (!_isLoading && _displayGroups.isNotEmpty)
+                            AppStatusPill(
+                              label: l10n.group_votersCount(
+                                L10nFormat.number(context, totalVoters),
+                              ),
+                              color: AppTheme.successColor,
+                              icon: Icons.people_outline_rounded,
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -557,17 +564,44 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
                             onRefresh: _fetchGroups,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppTheme.pagePadding,
-                                4,
-                                AppTheme.pagePadding,
-                                24,
-                              ),
-                              itemCount: _displayGroups.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 10),
-                              itemBuilder: (context, index) =>
-                                  _buildGroupCard(_displayGroups[index], index, l10n),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                if (constraints.maxWidth >= 620) {
+                                  return GridView.builder(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      AppTheme.pagePadding,
+                                      4,
+                                      AppTheme.pagePadding,
+                                      24,
+                                    ),
+                                    itemCount: _displayGroups.length,
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      crossAxisSpacing: 12,
+                                      mainAxisSpacing: 12,
+                                      mainAxisExtent: 74,
+                                    ),
+                                    itemBuilder: (context, index) => _buildGroupCard(
+                                      _displayGroups[index],
+                                      index,
+                                      l10n,
+                                    ),
+                                  );
+                                }
+                                return ListView.separated(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppTheme.pagePadding,
+                                    4,
+                                    AppTheme.pagePadding,
+                                    24,
+                                  ),
+                                  itemCount: _displayGroups.length,
+                                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                                  itemBuilder: (context, index) =>
+                                      _buildGroupCard(_displayGroups[index], index, l10n),
+                                );
+                              },
                             ),
                           ),
           ),
