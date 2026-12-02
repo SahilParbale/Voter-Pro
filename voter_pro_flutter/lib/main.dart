@@ -4,17 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/env_config.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
-
-// Supabase credentials (project: wqmemdlmamqojtmzcoja)
-const String supabaseUrl = 'https://wqmemdlmamqojtmzcoja.supabase.co';
-const String supabasePublishableKey =
-    'sb_publishable_-3dgfbqhjiy1kG1w-RJn8g_7Ki9AXwK';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,10 +23,11 @@ Future<void> main() async {
     ]);
   }
 
-  // Initialize Supabase
+  // Load .env configuration and initialize Supabase
+  await EnvConfig.load();
   await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabasePublishableKey,
+    url: EnvConfig.supabaseUrl,
+    anonKey: EnvConfig.supabaseAnonKey,
   );
 
   runApp(const ProviderScope(child: VoterProApp()));
