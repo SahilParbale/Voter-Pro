@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Users, Search, MapPin, Calendar, Hash, Phone,
   Building, Heart, Home, Skull, Gift, UserX,
-  Shield, List, CheckCircle, Briefcase, GraduationCap, LogOut,
+  Shield, List, CheckCircle, Briefcase, GraduationCap,
   FileSpreadsheet, Settings, Info, Download, Upload,
   BarChart, UserCheck, Vote, HelpCircle, Globe, RefreshCw, Languages,
   ChevronLeft, ChevronRight
@@ -21,13 +21,17 @@ interface User {
 }
 
 interface DashboardProps {
-  user: User;
+  user?: User;
   onSearchSelect: (searchType: string) => void;
   onViewSelect: (viewType: string, data?: any) => void;
-  onLogout: () => void;
 }
 
+<<<<<<< HEAD
 const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardProps) => {
+=======
+const Dashboard = ({ onSearchSelect, onViewSelect }: DashboardProps) => {
+  const [showSettings, setShowSettings] = useState(false);
+>>>>>>> 97654f32e078bad96bd173bdc4ba84df3429edc4
   const [showReportOptions, setShowReportOptions] = useState(false);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const { language, setLanguage, t } = useLanguage();
@@ -121,7 +125,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
           <div className="flex items-center justify-between">
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white">{t('dashboard.title')}</h1>
-              <p className="text-white/90 text-xs">{t('dashboard.welcome')}, {user.name}</p>
+              <p className="text-white/90 text-xs">{t('dashboard.welcome')}</p>
             </div>
             <div className="flex items-center gap-2">
               <Select value={language} onValueChange={(value: 'en' | 'mr' | 'ta') => setLanguage(value)}>
@@ -136,6 +140,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                   <SelectItem value="ta">தமிழ்</SelectItem>
                 </SelectContent>
               </Select>
+<<<<<<< HEAD
 
               <Button
                 variant="glass"
@@ -143,12 +148,57 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                 onClick={onLogout}
               >
                 <LogOut className="w-4 h-4" />
+=======
+              <Button
+                variant="glass"
+                size="icon-sm"
+                onClick={() => setShowSettings(!showSettings)}
+              >
+                <Settings className="w-4 h-4" />
+>>>>>>> 97654f32e078bad96bd173bdc4ba84df3429edc4
               </Button>
             </div>
           </div>
         </div>
 
+<<<<<<< HEAD
 
+=======
+        {/* Quick Actions Drawer */}
+        {showSettings && (
+          <div className="bg-white/10 backdrop-blur-md border-t border-white/20 p-4 animate-slide-in-down">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="glass"
+                size="sm"
+                onClick={() => onSearchSelect('import')}
+                className="justify-start"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                {t('action.importData')}
+              </Button>
+              <Button
+                variant="glass"
+                size="sm"
+                onClick={() => onSearchSelect('export')}
+                className="justify-start"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                {t('action.exportData')}
+              </Button>
+              <Button
+                variant="glass"
+                size="sm"
+                onClick={() => onSearchSelect('about')}
+                className="justify-start"
+              >
+                <Info className="w-4 h-4 mr-2" />
+                {t('action.about')}
+              </Button>
+            </div>
+          </div>
+        )}
+>>>>>>> 97654f32e078bad96bd173bdc4ba84df3429edc4
       </div>
 
       {/* Auto-Scrolling Banner Section */}
