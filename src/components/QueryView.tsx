@@ -36,19 +36,22 @@ const QueryView = ({ onBack }: QueryViewProps) => {
   const [queries, setQueries] = useState<any[]>([]);
 
   useEffect(() => {
-    if (activeView === 'list' && user) {
+    if (activeView === 'list') {
       fetchUserQueries();
     }
-  }, [activeView, user]);
+  }, [activeView]);
 
   const fetchUserQueries = async () => {
-    if (!user) return;
     setLoading(true);
-    const { data, error } = await (supabase as any)
+    let query = (supabase as any)
       .from('queries')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false });
+      .select('*');
+
+    if (user?.id) {
+      query = query.eq('user_id', user.id);
+    }
+
+    const { data, error } = await query.order('created_at', { ascending: false });
 
     if (error) {
       toast({ title: 'Error fetching queries', description: error.message, variant: 'destructive' });
@@ -67,10 +70,15 @@ const QueryView = ({ onBack }: QueryViewProps) => {
       });
       return;
     }
-    if (!user) return;
-
     setLoading(true);
-    const { error } = await (supabase as any).from('queries').insert([{ ...queryData, user_id: user.id, user_name: user.name }]);
+    const payload: Record<string, any> = {
+      ...queryData,
+      user_name: user?.name || 'Guest',
+    };
+    if (user?.id) {
+      payload.user_id = user.id;
+    }
+    const { error } = await (supabase as any).from('queries').insert([payload]);
     setLoading(false);
 
     if (error) {

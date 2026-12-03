@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 export type ViewType =
-    | 'login'
     | 'dashboard'
     | 'reports'
     | 'search'

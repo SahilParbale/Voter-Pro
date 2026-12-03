@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Users, Search, MapPin, Calendar, Hash, Phone,
   Building, Heart, Home, Skull, Gift, UserX,
-  Shield, List, CheckCircle, Briefcase, GraduationCap, LogOut,
+  Shield, List, CheckCircle, Briefcase, GraduationCap,
   FileSpreadsheet, Settings, Info, Download, Upload,
   BarChart, UserCheck, Vote, HelpCircle, Globe, RefreshCw, Languages,
   ChevronLeft, ChevronRight
@@ -21,13 +21,12 @@ interface User {
 }
 
 interface DashboardProps {
-  user: User;
+  user?: User;
   onSearchSelect: (searchType: string) => void;
   onViewSelect: (viewType: string, data?: any) => void;
-  onLogout: () => void;
 }
 
-const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardProps) => {
+const Dashboard = ({ onSearchSelect, onViewSelect }: DashboardProps) => {
   const [showSettings, setShowSettings] = useState(false);
   const [showReportOptions, setShowReportOptions] = useState(false);
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
@@ -121,7 +120,7 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
           <div className="flex items-center justify-between">
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white">{t('dashboard.title')}</h1>
-              <p className="text-white/90 text-xs">{t('dashboard.welcome')}, {user.name}</p>
+              <p className="text-white/90 text-xs">{t('dashboard.welcome')}</p>
             </div>
             <div className="flex items-center gap-2">
               <Select value={language} onValueChange={(value: 'en' | 'mr') => setLanguage(value)}>
@@ -141,13 +140,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
                 onClick={() => setShowSettings(!showSettings)}
               >
                 <Settings className="w-4 h-4" />
-              </Button>
-              <Button
-                variant="glass"
-                size="icon-sm"
-                onClick={onLogout}
-              >
-                <LogOut className="w-4 h-4" />
               </Button>
             </div>
           </div>
@@ -183,15 +175,6 @@ const Dashboard = ({ user, onSearchSelect, onViewSelect, onLogout }: DashboardPr
               >
                 <Info className="w-4 h-4 mr-2" />
                 {t('action.about')}
-              </Button>
-              <Button
-                variant="glass"
-                size="sm"
-                onClick={onLogout}
-                className="justify-start"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                {t('action.logout')}
               </Button>
             </div>
           </div>

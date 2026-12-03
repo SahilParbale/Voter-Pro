@@ -2,8 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/hooks/use-toast";
 import { Toaster as Sonner } from "@/components/ui/sonner";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import Login from "@/components/Login";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -14,7 +13,6 @@ import { useNavigationHistory, ViewType } from "@/hooks/useNavigationHistory";
 
 // Eager load critical components
 import Dashboard from "@/components/Dashboard";
-import ActivationView from "@/components/ActivationView";
 
 // Lazy load all other components for better performance
 const SearchView = lazy(() => import("@/components/SearchView"));
@@ -65,16 +63,7 @@ const queryClient = new QueryClient();
 
 
 
-interface User {
-  name: string;
-  mobile: string;
-  email?: string;
-}
-
 const AppContent = () => {
-  const { user, logout, isLoading } = useAuth();
-  const [isActivated, setIsActivated] = useState(sessionStorage.getItem('isActivated') === 'true');
-
   // Use navigation history hook for proper back button support
   const { currentView, currentData, navigate, goBack } = useNavigationHistory('dashboard');
 
@@ -109,11 +98,6 @@ const AppContent = () => {
   };
 
 
-
-  const handleLogout = () => {
-    sessionStorage.removeItem('isActivated');
-    logout();
-  };
 
   const handleSearchSelect = (searchType: string) => {
     if (searchType === 'lastname') {
@@ -239,20 +223,14 @@ const AppContent = () => {
     goBack();
   };
 
-  // if (!isActivated) {
-  //   return <ActivationView onActivate={handleActivate} />;
-  // }
-
   return (
     <>
       {showSplash && <SplashScreen />}
       <Suspense fallback={<LoadingFallback />}>
-        {currentView === 'dashboard' && user && (
+        {currentView === 'dashboard' && (
           <Dashboard
-            user={{ name: user.name || 'Admin', mobile: user.mobile_number || '' }}
             onSearchSelect={handleSearchSelect}
             onViewSelect={handleViewSelect}
-            onLogout={handleLogout}
           />
         )}
 
@@ -494,7 +472,6 @@ const AppContent = () => {
         {currentView === 'userMgt' && (
           <UserManagementView
             onBack={handleBackToDashboard}
-            user={user}
           />
         )}
 
@@ -566,27 +543,13 @@ const App = () => {
             <TooltipProvider>
               <Toaster />
               <Sonner />
-              <AuthWrapper />
+              <AppContent />
             </TooltipProvider>
           </ThemeProvider>
         </LanguageProvider>
       </QueryClientProvider>
     </AuthProvider>
   );
-};
-
-const AuthWrapper = () => {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <LoadingFallback />;
-  }
-
-  if (!user) {
-    return <Login />;
-  }
-
-  return <AppContent />;
 };
 
 export default App;

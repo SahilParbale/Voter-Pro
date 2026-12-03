@@ -12,7 +12,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 interface UserManagementViewProps {
   onBack: () => void;
-  user: any; // Using any for now to match the prop passed from App.tsx, ideally should be the User type from AuthContext
+  user?: any;
 }
 
 const UserManagementView = ({ onBack }: UserManagementViewProps) => {
