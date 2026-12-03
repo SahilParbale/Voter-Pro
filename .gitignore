@@ -20,6 +20,7 @@ public/uploads/
 build-log.txt
 build_log.txt
 build_web_log.txt
+backups/
 *.pem
 *.key
 *.jks

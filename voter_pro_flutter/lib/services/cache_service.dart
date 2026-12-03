@@ -1,46 +1,93 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemCacheEntry {
   final dynamic value;
-  final int expiresAtMs;
+  final int createdAtMs;
+  final int softExpiresAtMs;
+  final int hardExpiresAtMs;
+  final int approxBytes;
 
   const _MemCacheEntry({
     required this.value,
-    required this.expiresAtMs,
+    required this.createdAtMs,
+    required this.softExpiresAtMs,
+    required this.hardExpiresAtMs,
+    required this.approxBytes,
   });
 
-  bool get isExpired => DateTime.now().millisecondsSinceEpoch >= expiresAtMs;
+  bool isSoftExpired(int nowMs) => nowMs >= softExpiresAtMs;
+  bool isHardExpired(int nowMs) => nowMs >= hardExpiresAtMs;
 }
 
-/// Two-tier (in-memory + SharedPreferences) cache with TTL, in-flight request
-/// deduplication, and prefix-based invalidation to avoid redundant Supabase API calls.
+class CacheLookupResult<T> {
+  final T value;
+  final bool needsBackgroundRefresh;
+
+  const CacheLookupResult({
+    required this.value,
+    this.needsBackgroundRefresh = false,
+  });
+}
+
+/// Tenant-isolated two-tier cache (Bounded L1 RAM LRU + L2 persistent storage)
+/// with Stale-While-Revalidate (SWR) and in-flight request deduplication.
 class CacheService {
   CacheService._();
 
   static final CacheService instance = CacheService._();
 
-  static const String _diskPrefix = 'vp_cache_v3:';
-  static const int _maxDiskKeys = 120;
+  static const String _diskPrefix = 'vp_cache_v4:';
+  static const int _maxMemEntries = 200;
+  static const int _maxMemBytes = 15 * 1024 * 1024;
+  static const int _maxDiskKeys = 160;
 
-  final Map<String, _MemCacheEntry> _memory = {};
+  final LinkedHashMap<String, _MemCacheEntry> _memory = LinkedHashMap();
   final Map<String, Future<dynamic>> _inFlight = {};
+  int _currentMemBytes = 0;
   SharedPreferences? _prefs;
   bool _cleanedLegacy = false;
+
+  // Mandatory tenant-namespaced cache key builders
+  static String votersPageKey(String tenantId, String cursor) =>
+      'tenant:$tenantId:voters:page:$cursor';
+
+  static String groupsPageKey(String tenantId, String groupType, String cursor) =>
+      'tenant:$tenantId:groups:$groupType:page:$cursor';
+
+  static String dashboardStatsKey(String tenantId) =>
+      'tenant:$tenantId:dashboard:stats';
+
+  static String searchKey(String tenantId, String queryHash) =>
+      'tenant:$tenantId:search:$queryHash';
+
+  static String duplicatesKey(String tenantId, String cursor) =>
+      'tenant:$tenantId:duplicates:$cursor';
+
+  static String boothsKey(String tenantId) =>
+      'tenant:$tenantId:booths:list';
+
+  static String voterDetailKey(String tenantId, String voterId) =>
+      'tenant:$tenantId:voters:id:$voterId';
 
   Future<SharedPreferences?> _getPrefs() async {
     if (_prefs == null) {
       try {
         _prefs = await SharedPreferences.getInstance();
       } catch (_) {
-        // Ignore in test environments without platform SharedPreferences binding.
+        // Ignore in headless unit tests without platform binding.
       }
     }
     if (_prefs != null && !_cleanedLegacy) {
       _cleanedLegacy = true;
       final legacyKeys = _prefs!
           .getKeys()
-          .where((k) => k.startsWith('vp_cache_v1:') || k.startsWith('vp_cache_v2:'))
+          .where((k) =>
+              k.startsWith('vp_cache_v1:') ||
+              k.startsWith('vp_cache_v2:') ||
+              k.startsWith('vp_cache_v3:') ||
+              k == 'voter_connect_user')
           .toList();
       for (final k in legacyKeys) {
         await _prefs!.remove(k);
@@ -49,15 +96,48 @@ class CacheService {
     return _prefs;
   }
 
-  /// Reads a valid cached value for [key], returning `null` if missing or expired.
-  Future<T?> get<T>(String key) async {
+  int _estimateBytes(dynamic val) {
+    try {
+      return jsonEncode(val).length * 2;
+    } catch (_) {
+      return 512;
+    }
+  }
+
+  void _touchLru(String key, _MemCacheEntry entry) {
+    final existing = _memory.remove(key);
+    if (existing != null) {
+      _currentMemBytes -= existing.approxBytes;
+    }
+    _memory[key] = entry;
+    _currentMemBytes += entry.approxBytes;
+
+    while (_memory.length > _maxMemEntries || _currentMemBytes > _maxMemBytes) {
+      if (_memory.isEmpty) break;
+      final oldestKey = _memory.keys.first;
+      final removed = _memory.remove(oldestKey);
+      if (removed != null) {
+        _currentMemBytes -= removed.approxBytes;
+      }
+    }
+  }
+
+  Future<CacheLookupResult<T>?> getWithMeta<T>(
+    String key,
+    T Function(dynamic raw) decode,
+  ) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final mem = _memory[key];
     if (mem != null) {
-      if (now < mem.expiresAtMs) {
-        return mem.value as T?;
+      if (!mem.isHardExpired(now)) {
+        _touchLru(key, mem);
+        return CacheLookupResult<T>(
+          value: decode(mem.value),
+          needsBackgroundRefresh: mem.isSoftExpired(now),
+        );
       }
       _memory.remove(key);
+      _currentMemBytes -= mem.approxBytes;
     }
 
     final prefs = await _getPrefs();
@@ -68,29 +148,56 @@ class CacheService {
 
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final expiresAtMs = (decoded['exp'] as num?)?.toInt() ?? 0;
-      if (now >= expiresAtMs) {
+      final hardExp = (decoded['hard_exp'] as num?)?.toInt() ?? 0;
+      if (now >= hardExp) {
         await prefs.remove('$_diskPrefix$key');
         return null;
       }
+      final softExp = (decoded['soft_exp'] as num?)?.toInt() ?? hardExp;
+      final createdAt = (decoded['created_at'] as num?)?.toInt() ?? now;
       final val = decoded['val'];
-      _memory[key] = _MemCacheEntry(value: val, expiresAtMs: expiresAtMs);
-      return val as T?;
+      final entry = _MemCacheEntry(
+        value: val,
+        createdAtMs: createdAt,
+        softExpiresAtMs: softExp,
+        hardExpiresAtMs: hardExp,
+        approxBytes: raw.length * 2,
+      );
+      _touchLru(key, entry);
+      return CacheLookupResult<T>(
+        value: decode(val),
+        needsBackgroundRefresh: now >= softExp,
+      );
     } catch (_) {
       await prefs.remove('$_diskPrefix$key');
       return null;
     }
   }
 
-  /// Stores [value] in memory and persistent storage with [ttl].
+  Future<T?> get<T>(String key) async {
+    final res = await getWithMeta<dynamic>(key, (r) => r);
+    return res?.value as T?;
+  }
+
   Future<void> set(
     String key,
     dynamic value, {
-    Duration ttl = const Duration(minutes: 20),
+    Duration softTtl = const Duration(minutes: 15),
+    Duration hardTtl = const Duration(hours: 24),
     bool persistToDisk = true,
   }) async {
-    final expiresAtMs = DateTime.now().add(ttl).millisecondsSinceEpoch;
-    _memory[key] = _MemCacheEntry(value: value, expiresAtMs: expiresAtMs);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final softExp = now + softTtl.inMilliseconds;
+    final hardExp = now + (hardTtl >= softTtl ? hardTtl : softTtl).inMilliseconds;
+
+    final entry = _MemCacheEntry(
+      value: value,
+      createdAtMs: now,
+      softExpiresAtMs: softExp,
+      hardExpiresAtMs: hardExp,
+      approxBytes: _estimateBytes(value),
+    );
+    _touchLru(key, entry);
 
     if (!persistToDisk) return;
     final prefs = await _getPrefs();
@@ -98,30 +205,88 @@ class CacheService {
 
     try {
       await _pruneDiskIfNeeded(prefs);
-      final encoded = jsonEncode({'exp': expiresAtMs, 'val': value});
+      final encoded = jsonEncode({
+        'created_at': now,
+        'soft_exp': softExp,
+        'hard_exp': hardExp,
+        'val': value,
+      });
       await prefs.setString('$_diskPrefix$key', encoded);
-    } catch (_) {
-      // Skip disk persistence if value is non-JSON-encodable or storage full.
-    }
+    } catch (_) {}
   }
 
-  /// Returns cached value if fresh, deduplicating concurrent requests for [key].
-  /// Pass [forceRefresh] = true to bypass cached entries on pull-to-refresh.
+  /// Fetch with optional Stale-While-Revalidate (SWR) background refresh
+  /// and concurrent in-flight request deduplication.
   Future<T> getOrFetch<T>({
     required String key,
     required Future<T> Function() fetcher,
     required T Function(dynamic raw) decode,
-    Duration ttl = const Duration(minutes: 20),
+    Duration softTtl = const Duration(minutes: 15),
+    Duration hardTtl = const Duration(hours: 24),
+    Duration? ttl,
     bool forceRefresh = false,
     bool persistToDisk = true,
+    void Function(T fresh)? onBackgroundUpdate,
   }) async {
+    final effectiveSoft = ttl ?? softTtl;
+    final effectiveHard = ttl ?? hardTtl;
+
     if (!forceRefresh) {
-      final cached = await get<dynamic>(key);
-      if (cached != null) {
-        return decode(cached);
+      final hit = await getWithMeta<T>(key, decode);
+      if (hit != null) {
+        if (hit.needsBackgroundRefresh) {
+          _triggerBackgroundRefresh(
+            key: key,
+            fetcher: fetcher,
+            softTtl: effectiveSoft,
+            hardTtl: effectiveHard,
+            persistToDisk: persistToDisk,
+            onBackgroundUpdate: onBackgroundUpdate,
+          );
+        }
+        return hit.value;
       }
     }
 
+    return _deduplicatedFetch<T>(
+      key: key,
+      fetcher: fetcher,
+      decode: decode,
+      softTtl: effectiveSoft,
+      hardTtl: effectiveHard,
+      persistToDisk: persistToDisk,
+    );
+  }
+
+  void _triggerBackgroundRefresh<T>({
+    required String key,
+    required Future<T> Function() fetcher,
+    required Duration softTtl,
+    required Duration hardTtl,
+    required bool persistToDisk,
+    void Function(T fresh)? onBackgroundUpdate,
+  }) {
+    if (_inFlight.containsKey(key)) return;
+    _deduplicatedFetch<T>(
+      key: key,
+      fetcher: fetcher,
+      decode: (raw) => raw as T,
+      softTtl: softTtl,
+      hardTtl: hardTtl,
+      persistToDisk: persistToDisk,
+    ).then((fresh) {
+      onBackgroundUpdate?.call(fresh);
+    }).catchError((_) {});
+  }
+
+  Future<T> _deduplicatedFetch<T>({
+    required String key,
+    required Future<T> Function() fetcher,
+    required T Function(dynamic raw) decode,
+    required Duration softTtl,
+    required Duration hardTtl,
+    required bool persistToDisk,
+  }) async {
     final existing = _inFlight[key];
     if (existing != null) {
       final result = await existing;
@@ -130,14 +295,19 @@ class CacheService {
 
     final future = () async {
       final fresh = await fetcher();
-      await set(key, fresh, ttl: ttl, persistToDisk: persistToDisk);
+      await set(
+        key,
+        fresh,
+        softTtl: softTtl,
+        hardTtl: hardTtl,
+        persistToDisk: persistToDisk,
+      );
       return fresh;
     }();
 
     _inFlight[key] = future;
     try {
-      final result = await future;
-      return result;
+      return await future;
     } finally {
       if (identical(_inFlight[key], future)) {
         _inFlight.remove(key);
@@ -145,19 +315,35 @@ class CacheService {
     }
   }
 
-  /// Clears the in-memory cache layer (keeps persisted entries unless invalidated).
-  void clearMemory() => _memory.clear();
+  int get memoryEntryCount => _memory.length;
 
-  /// Invalidates a single key across memory and persistent storage.
+  void clearMemory() {
+    _memory.clear();
+    _currentMemBytes = 0;
+  }
+
+  void evictTenantMemory(String tenantId) {
+    final prefix = 'tenant:$tenantId:';
+    final toRemove = _memory.keys.where((k) => k.startsWith(prefix)).toList();
+    for (final k in toRemove) {
+      final removed = _memory.remove(k);
+      if (removed != null) _currentMemBytes -= removed.approxBytes;
+    }
+  }
+
   Future<void> invalidate(String key) async {
-    _memory.remove(key);
+    final removed = _memory.remove(key);
+    if (removed != null) _currentMemBytes -= removed.approxBytes;
     final prefs = await _getPrefs();
     await prefs?.remove('$_diskPrefix$key');
   }
 
-  /// Invalidates all keys starting with [prefix].
   Future<void> invalidateByPrefix(String prefix) async {
-    _memory.removeWhere((k, _) => k.startsWith(prefix));
+    final memKeys = _memory.keys.where((k) => k.startsWith(prefix)).toList();
+    for (final k in memKeys) {
+      final removed = _memory.remove(k);
+      if (removed != null) _currentMemBytes -= removed.approxBytes;
+    }
     final prefs = await _getPrefs();
     if (prefs == null) return;
     final targetPrefix = '$_diskPrefix$prefix';
@@ -167,10 +353,26 @@ class CacheService {
     }
   }
 
-  /// Clears all cached voter queries, counts, statistics, and group RPC entries.
-  Future<void> invalidateAllVoterData() async {
-    await invalidateByPrefix('voters:');
-    await invalidateByPrefix('rpc:');
+  Future<void> invalidateTenant(String tenantId) async {
+    await invalidateByPrefix('tenant:$tenantId:');
+  }
+
+  Future<void> invalidateTenantVoterData(String tenantId) async {
+    await invalidateByPrefix('tenant:$tenantId:voters:');
+    await invalidateByPrefix('tenant:$tenantId:groups:');
+    await invalidateByPrefix('tenant:$tenantId:search:');
+    await invalidateByPrefix('tenant:$tenantId:duplicates:');
+    await invalidateByPrefix('tenant:$tenantId:dashboard:');
+  }
+
+  Future<void> clearAll() async {
+    clearMemory();
+    final prefs = await _getPrefs();
+    if (prefs == null) return;
+    final keys = prefs.getKeys().where((k) => k.startsWith(_diskPrefix)).toList();
+    for (final k in keys) {
+      await prefs.remove(k);
+    }
   }
 
   Future<void> _pruneDiskIfNeeded(SharedPreferences prefs) async {
@@ -183,7 +385,7 @@ class CacheService {
       final raw = prefs.getString(fullKey);
       if (raw == null) continue;
       try {
-        final exp = ((jsonDecode(raw) as Map<String, dynamic>)['exp'] as num?)?.toInt() ?? 0;
+        final exp = ((jsonDecode(raw) as Map<String, dynamic>)['hard_exp'] as num?)?.toInt() ?? 0;
         if (exp <= now) {
           await prefs.remove(fullKey);
         } else {
@@ -196,7 +398,7 @@ class CacheService {
 
     if (entries.length >= _maxDiskKeys) {
       entries.sort((a, b) => a.value.compareTo(b.value));
-      final toRemove = entries.length - (_maxDiskKeys - 10);
+      final toRemove = entries.length - (_maxDiskKeys - 15);
       for (var i = 0; i < toRemove && i < entries.length; i++) {
         await prefs.remove(entries[i].key);
       }

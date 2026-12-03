@@ -1,25 +1,29 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class StatisticsScreen extends StatefulWidget {
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
 
   @override
-  State<StatisticsScreen> createState() => _StatisticsScreenState();
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
 }
 
-class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerProviderStateMixin {
-  final _voterService = VoterService();
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
+    with SingleTickerProviderStateMixin {
+  VoterService get _voterService => ref.read(voterServiceProvider);
   late final TabController _tabController;
 
   bool _isLoading = true;
+  int _requestGeneration = 0;
   String? _error;
 
   int _totalVoters = 0;
@@ -50,6 +54,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
   }
 
   Future<void> _fetchStatistics({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = ++_requestGeneration;
     try {
       setState(() {
         _isLoading = true;
@@ -57,6 +63,11 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
       });
 
       final response = await _voterService.getVoterStatistics(forceRefresh: forceRefresh);
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
 
       if (response.isNotEmpty) {
         _totalVoters = (response['total_voters'] as num?)?.toInt() ?? 0;
@@ -92,19 +103,48 @@ class _StatisticsScreenState extends State<StatisticsScreen> with SingleTickerPr
 
       try {
         final partsResponse = await _voterService.getDistinctPartNumbers(forceRefresh: forceRefresh);
-        _totalBooths = partsResponse.length;
+        if (mounted &&
+            gen == _requestGeneration &&
+            epoch == ref.read(tenantEpochProvider)) {
+          _totalBooths = partsResponse.length;
+        }
       } catch (_) {
-        _totalBooths = 0;
+        if (mounted &&
+            gen == _requestGeneration &&
+            epoch == ref.read(tenantEpochProvider)) {
+          _totalBooths = 0;
+        }
       }
     } catch (e) {
-      _error = e.toString();
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
+        _error = e.toString();
+      }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() {
+          _totalVoters = 0;
+          _totalBooths = 0;
+          _ageData = [];
+          _genderData = [];
+        });
+        _fetchStatistics();
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
 

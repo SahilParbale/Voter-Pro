@@ -28,6 +28,7 @@ import 'package:voter_pro_flutter/screens/scanner_screen.dart';
 import 'package:voter_pro_flutter/screens/search_screen.dart';
 import 'package:voter_pro_flutter/screens/settings_screen.dart';
 import 'package:voter_pro_flutter/screens/splash_screen.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/screens/statistics_screen.dart';
 import 'package:voter_pro_flutter/screens/survey_form_screen.dart';
 import 'package:voter_pro_flutter/screens/survey_screen.dart';
@@ -112,6 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               searchType: extra?['searchType'] as String? ?? '',
               title: extra?['title'] as String?,
               voters: extra?['voters'] as List<Map<String, dynamic>>?,
+              initialFilters: extra?['filters'] as AdvancedSearchFilters?,
             ),
           );
         },

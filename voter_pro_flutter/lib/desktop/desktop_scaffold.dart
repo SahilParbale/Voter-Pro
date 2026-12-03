@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/desktop/desktop_search_view.dart';
 import 'package:voter_pro_flutter/desktop/desktop_sidebar.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
@@ -80,10 +81,13 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
         return const DesktopReportsView();
       case 'search':
         return DesktopSearchView(
-          key: ValueKey('${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}'),
+          key: ValueKey(
+            '${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}-${navState.initialFilters?.cacheKeySignature() ?? ''}',
+          ),
           searchType: navState.searchType ?? '',
           title: navState.title,
           voters: navState.preloadedVoters,
+          initialFilters: navState.initialFilters,
         );
       case 'statistics':
         return const StatisticsScreen();
@@ -141,6 +145,8 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
   @override
   Widget build(BuildContext context) {
     final navState = ref.watch(desktopNavProvider);
+    final activeTenantId = ref.watch(activeTenantIdProvider);
+    final tenantEpoch = ref.watch(tenantEpochProvider);
 
     return CallbackShortcuts(
       bindings: {
@@ -172,7 +178,7 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
                         switchInCurve: Curves.easeOut,
                         child: KeyedSubtree(
                           key: ValueKey(
-                            '${navState.activeKey}-${navState.searchType}-${navState.title}',
+                            '$activeTenantId-$tenantEpoch-${navState.activeKey}-${navState.searchType}-${navState.title}',
                           ),
                           child: _buildActiveView(navState),
                         ),

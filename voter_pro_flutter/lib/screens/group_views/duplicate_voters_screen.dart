@@ -8,6 +8,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -19,36 +20,196 @@ class DuplicateVotersScreen extends ConsumerStatefulWidget {
 }
 
 class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
-  final _voterService = VoterService();
-  List<Map<String, dynamic>> _voters = [];
+  VoterService get _voterService => ref.read(voterServiceProvider);
+  final _scrollController = ScrollController();
+  final int _pageSize = 25;
+
+  List<Map<String, dynamic>> _groups = [];
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  int _legacyPage = 0;
+  bool _legacyMode = false;
+  int? _summaryVersion;
+  int? _cursorCount;
+  int? _cursorId;
+  int _requestGeneration = 0;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _fetchDuplicateVoters();
+    _scrollController.addListener(_onScroll);
+    _fetchFirstPage();
   }
 
-  Future<void> _fetchDuplicateVoters({bool forceRefresh = false}) async {
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_isLoading && !_isLoadingMore && _hasMore) {
+        _fetchNextPage();
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _groupLegacyVoters(List<Map<String, dynamic>> voters) {
+    final Map<String, List<Map<String, dynamic>>> grouped = {};
+    for (final voter in voters) {
+      final rawName =
+          (voter['applicant_full_name'] ?? voter['applicant_full_name_l1'] ?? '')
+              .toString()
+              .trim()
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .toLowerCase();
+      if (rawName.isEmpty) continue;
+      grouped.putIfAbsent(rawName, () => []).add(voter);
+    }
+    final entries = grouped.entries.where((e) => e.value.length > 1).toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+    return entries.map((e) {
+      final first = e.value.first;
+      return <String, dynamic>{
+        'display_name_mr': first['applicant_full_name'] ?? first['applicant_full_name_l1'],
+        'display_name_en': first['applicant_full_name_en'],
+        'voter_count': e.value.length,
+        'members': e.value,
+      };
+    }).toList();
+  }
+
+  Future<void> _fetchFirstPage({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = ++_requestGeneration;
     setState(() {
       _isLoading = true;
+      _isLoadingMore = false;
       _error = null;
+      _legacyPage = 0;
+      _legacyMode = false;
+      _summaryVersion = null;
+      _cursorCount = null;
+      _cursorId = null;
     });
+
     try {
-      final response = await _voterService.getDuplicateVoters(forceRefresh: forceRefresh);
-      if (mounted) {
-        setState(() {
-          _voters = response;
-          _isLoading = false;
-        });
+      final res = await _voterService.getDuplicateGroupsPage(
+        limit: _pageSize,
+        forceRefresh: forceRefresh,
+      );
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
       }
-    } catch (e) {
-      if (mounted) {
+
+      if (res.status == 'LEGACY') {
+        final legacyRows = await _voterService.getDuplicateVotersPage(
+          page: 0,
+          pageSize: 50,
+          forceRefresh: forceRefresh,
+        );
+        if (!mounted ||
+            gen != _requestGeneration ||
+            epoch != ref.read(tenantEpochProvider)) {
+          return;
+        }
         setState(() {
+          _legacyMode = true;
+          _groups = _groupLegacyVoters(legacyRows);
+          _hasMore = legacyRows.length == 50;
           _isLoading = false;
-          _error = e.toString();
         });
+        return;
+      }
+
+      setState(() {
+        _summaryVersion = res.summaryVersion;
+        _groups = res.groups;
+        _cursorCount = res.nextCursorCount;
+        _cursorId = res.nextCursorId;
+        _hasMore = res.groups.length >= _pageSize && res.nextCursorId != null;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        _isLoading = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  Future<void> _fetchNextPage() async {
+    if (_isLoadingMore || !_hasMore) return;
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = _requestGeneration;
+    setState(() => _isLoadingMore = true);
+
+    try {
+      if (_legacyMode) {
+        final nextPage = _legacyPage + 1;
+        final chunk = await _voterService.getDuplicateVotersPage(
+          page: nextPage,
+          pageSize: 50,
+        );
+        if (!mounted ||
+            gen != _requestGeneration ||
+            epoch != ref.read(tenantEpochProvider)) {
+          return;
+        }
+        final existingMembers = _groups
+            .expand((g) => List<Map<String, dynamic>>.from(g['members'] as List? ?? const []))
+            .toList()
+          ..addAll(chunk);
+        setState(() {
+          _legacyPage = nextPage;
+          _groups = _groupLegacyVoters(existingMembers);
+          _hasMore = chunk.length == 50;
+          _isLoadingMore = false;
+        });
+        return;
+      }
+
+      final res = await _voterService.getDuplicateGroupsPage(
+        expectedSummaryVersion: _summaryVersion,
+        cursorCount: _cursorCount,
+        cursorId: _cursorId,
+        limit: _pageSize,
+      );
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+
+      if (res.isStaleCursor) {
+        await _fetchFirstPage(forceRefresh: true);
+        return;
+      }
+
+      setState(() {
+        _summaryVersion = res.summaryVersion;
+        _groups.addAll(res.groups);
+        _cursorCount = res.nextCursorCount;
+        _cursorId = res.nextCursorId;
+        _hasMore = res.groups.length >= _pageSize && res.nextCursorId != null;
+        _isLoadingMore = false;
+      });
+    } catch (_) {
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
+        setState(() => _isLoadingMore = false);
       }
     }
   }
@@ -67,33 +228,27 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() => _groups = []);
+        _fetchFirstPage();
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
 
-    final Map<String, List<Map<String, dynamic>>> groups = {};
-    for (final voter in _voters) {
-      final rawName = (voter['applicant_full_name'] ?? voter['applicant_full_name_l1'] ?? '')
-          .toString()
-          .trim()
-          .replaceAll(RegExp(r'\s+'), ' ')
-          .toLowerCase();
-      if (rawName.isEmpty) continue;
-      groups.putIfAbsent(rawName, () => []).add(voter);
-    }
-
-    final sortedGroups = groups.entries.where((e) => e.value.length > 1).toList()
-      ..sort((a, b) => b.value.length.compareTo(a.value.length));
-
     Widget buildBody() {
       if (_isLoading) return const AppListShimmer(itemCount: 5, cardHeight: 140);
-      if (_error != null) {
+      if (_error != null && _groups.isEmpty) {
         return AppErrorState(
           message: l10n.duplicate_unableToFetch,
           retryLabel: l10n.common_retry,
-          onRetry: () => _fetchDuplicateVoters(forceRefresh: true),
+          onRetry: () => _fetchFirstPage(forceRefresh: true),
         );
       }
-      if (sortedGroups.isEmpty) {
+      if (_groups.isEmpty) {
         return AppEmptyState(
           icon: Icons.verified_rounded,
           title: l10n.duplicate_noFound,
@@ -103,23 +258,51 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
 
       return RefreshIndicator(
         color: AppTheme.primaryDark,
-        onRefresh: () => _fetchDuplicateVoters(forceRefresh: true),
+        onRefresh: () => _fetchFirstPage(forceRefresh: true),
         child: ListView.separated(
+          controller: _scrollController,
           padding: EdgeInsets.all(r.isDesktop ? 0 : AppTheme.pagePadding),
-          itemCount: sortedGroups.length,
+          itemCount: _groups.length + (_hasMore ? 1 : 0),
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            final voters = sortedGroups[index].value;
-            final rootName = L10nFormat.voterName(context, voters.first);
+            if (index == _groups.length) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppTheme.primaryDark),
+                ),
+              );
+            }
+            final group = _groups[index];
+            final voters = List<Map<String, dynamic>>.from(
+              group['members'] as List? ?? const [],
+            );
+            final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+            final groupNameEn = (group['display_name_en']?.toString() ?? '').trim();
+            final groupNameMr = (group['display_name_mr']?.toString() ?? '').trim();
+            final rootName = (isEnglish && groupNameEn.isNotEmpty)
+                ? groupNameEn
+                : (groupNameMr.isNotEmpty
+                    ? groupNameMr
+                    : (voters.isNotEmpty ? L10nFormat.voterName(context, voters.first) : '—'));
+
+            final groupRelEn = (group['display_relation_en']?.toString() ?? '').trim();
+            final groupRelMr = (group['display_relation_mr']?.toString() ?? '').trim();
+            final relFromGroup = (isEnglish && groupRelEn.isNotEmpty) ? groupRelEn : groupRelMr;
             final distinctRelations = voters
                 .map((v) => L10nFormat.voterRelationName(context, v))
+                .where((s) => s.trim().isNotEmpty)
                 .toSet()
                 .toList();
             final rootRelation = l10n.duplicate_relation(
-              distinctRelations.length == 1
-                  ? distinctRelations.first
-                  : distinctRelations.join(' / '),
+              relFromGroup.isNotEmpty
+                  ? relFromGroup
+                  : (distinctRelations.length == 1
+                      ? distinctRelations.first
+                      : distinctRelations.join(' / ')),
             );
+            final entryCount =
+                (group['voter_count'] as num?)?.toInt() ?? voters.length;
 
             return Container(
               decoration: BoxDecoration(
@@ -165,7 +348,7 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
                         ),
                         AppStatusPill(
                           label: l10n.duplicate_entriesCount(
-                            L10nFormat.number(context, voters.length),
+                            L10nFormat.number(context, entryCount),
                           ),
                           color: AppTheme.errorColor,
                         ),
@@ -279,7 +462,7 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
                     alignment: Alignment.centerLeft,
                     child: AppStatusPill(
                       label: l10n.duplicate_clustersTitle(
-                        L10nFormat.number(context, sortedGroups.length),
+                        L10nFormat.number(context, _groups.length),
                       ),
                       color: AppTheme.errorColor,
                       icon: Icons.content_copy_rounded,
@@ -305,7 +488,7 @@ class _DuplicateVotersScreenState extends ConsumerState<DuplicateVotersScreen> {
             subtitle: _isLoading
                 ? l10n.duplicate_scanning
                 : l10n.duplicate_clustersIdentified(
-                    L10nFormat.number(context, sortedGroups.length),
+                    L10nFormat.number(context, _groups.length),
                   ),
           ),
           Expanded(child: buildBody()),

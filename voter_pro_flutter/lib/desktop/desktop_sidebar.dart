@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class _NavItem {
@@ -74,6 +75,7 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
       child: Column(
         children: [
           _buildBrandHeader(l10n),
+          if (!widget.isCollapsed) _buildTenantSwitcher(),
           Expanded(
             child: ListView(
               padding: EdgeInsets.symmetric(
@@ -202,6 +204,111 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTenantSwitcher() {
+    final tenantState = ref.watch(tenantManagerProvider);
+    final active = tenantState.activeTenant;
+    if (active == null) return const SizedBox.shrink();
+
+    final available = tenantState.availableTenants;
+    final hasMultiple = available.length > 1;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppTheme.brand50,
+        border: Border(bottom: BorderSide(color: AppTheme.lightBorder)),
+      ),
+      child: hasMultiple
+          ? DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: active.tenantId,
+                isExpanded: true,
+                isDense: true,
+                icon: const Icon(
+                  Icons.unfold_more_rounded,
+                  size: 16,
+                  color: AppTheme.primaryDark,
+                ),
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                items: available.map((t) {
+                  return DropdownMenuItem<String>(
+                    value: t.tenantId,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          t.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.inkPrimary,
+                          ),
+                        ),
+                        Text(
+                          t.role.toUpperCase(),
+                          style: GoogleFonts.inter(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (nextId) async {
+                  if (nextId == null || nextId == active.tenantId) return;
+                  await ref.read(tenantManagerProvider.notifier).switchTenant(nextId);
+                  ref.read(desktopNavProvider.notifier).resetToDashboard();
+                },
+              ),
+            )
+          : Row(
+              children: [
+                const Icon(
+                  Icons.apartment_rounded,
+                  size: 16,
+                  color: AppTheme.primaryDark,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    active.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.inkPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppTheme.brand200),
+                  ),
+                  child: Text(
+                    active.role.toUpperCase(),
+                    style: GoogleFonts.inter(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 

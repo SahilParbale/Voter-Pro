@@ -1,16 +1,12 @@
-// Activation key (matches existing React app)
-const String kActivationKey = 'ADMIN123';
-
 // App metadata
 const String kAppName = 'Voter Pro';
-const String kAppVersion = '1.0.0';
+const String kAppVersion = '2.0.0';
+
+// Default Tenant ID for migrated single-tenant roll (64,284 records)
+const String kDefaultTenantId = '00000000-0000-4000-8000-000000000001';
 
 // Supabase table names
-const String kAdminsTable  = 'admins';
-const String kVotersTable  = 'voters';
-
-// Storage keys (replaces localStorage keys)
-const String kStoredUserKey = 'voter_connect_user';
+const String kVotersTable = 'voters';
 
 // Language codes
 const String kLangEn = 'en';

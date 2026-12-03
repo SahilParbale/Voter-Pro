@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -17,7 +17,6 @@ class QueryScreen extends ConsumerStatefulWidget {
 }
 
 class _QueryScreenState extends ConsumerState<QueryScreen> {
-  final _supabase = Supabase.instance.client;
   String _activeView = 'submit';
   bool _isLoading = false;
 
@@ -38,37 +37,18 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
     super.dispose();
   }
 
-  Future<String?> _getRealUserId(String mobileNumber) async {
-    try {
-      final response = await _supabase
-          .from('admins')
-          .select('id')
-          .eq('mobile_number', mobileNumber)
-          .maybeSingle();
-      if (response != null) {
-        return response['id'].toString();
-      }
-    } catch (_) {}
-    return null;
-  }
-
   Future<void> _fetchQueries() async {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.read(authProvider).user;
     if (user == null) return;
+    final epoch = ref.read(tenantEpochProvider);
 
     setState(() => _isLoading = true);
     try {
-      final realId = await _getRealUserId(user.mobileNumber);
-      if (realId == null) throw Exception(l10n.query_userNotSynced);
-
-      final response = await _supabase
-          .from('queries')
-          .select()
-          .eq('user_id', realId)
-          .order('created_at', ascending: false);
+      final rows = await ref.read(voterServiceProvider).getTenantQueries();
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
-        _queries = List<Map<String, dynamic>>.from(response);
+        _queries = rows;
       });
     } catch (e) {
       if (mounted) {
@@ -103,18 +83,13 @@ class _QueryScreenState extends ConsumerState<QueryScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final realId = await _getRealUserId(user.mobileNumber);
-      if (realId == null) throw Exception(l10n.query_userNotSynced);
-
-      await _supabase.from('queries').insert({
-        'title': _titleController.text.trim(),
-        'category': _category,
-        'priority': _priority ?? 'low',
-        'description': _descriptionController.text.trim(),
-        'user_id': realId,
-        'user_name': user.name.isEmpty ? l10n.users_unknown : user.name,
-        'status': 'Under Review',
-      });
+      await ref.read(voterServiceProvider).submitTenantQuery(
+            title: _titleController.text.trim(),
+            category: _category!,
+            priority: _priority ?? 'low',
+            description: _descriptionController.text.trim(),
+            userName: user.name.isEmpty ? l10n.users_unknown : user.name,
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

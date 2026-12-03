@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
-import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -20,51 +20,82 @@ class SpecialVotersScreen extends ConsumerStatefulWidget {
 }
 
 class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
-  final _supabase = Supabase.instance.client;
-  final _cache = CacheService.instance;
+  VoterService get _voterService => ref.read(voterServiceProvider);
+  final _scrollController = ScrollController();
+  final int _pageSize = 50;
+
   List<Map<String, dynamic>> _voters = [];
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  int _currentPage = 0;
+  int _requestGeneration = 0;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _fetchSpecialVoters();
+    _scrollController.addListener(_onScroll);
+    _fetchSpecialVoters(0);
   }
 
-  Future<void> _fetchSpecialVoters({bool forceRefresh = false}) async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_isLoading && !_isLoadingMore && _hasMore) {
+        _fetchSpecialVoters(_currentPage + 1);
+      }
+    }
+  }
+
+  Future<void> _fetchSpecialVoters(int page, {bool forceRefresh = false}) async {
+    final isFirst = page == 0;
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = isFirst ? ++_requestGeneration : _requestGeneration;
+    if (isFirst) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    } else {
+      setState(() => _isLoadingMore = true);
+    }
     try {
-      final list = await _cache.getOrFetch<List<Map<String, dynamic>>>(
-        key: 'voters:special_is_special',
-        ttl: const Duration(minutes: 15),
+      final chunk = await _voterService.getSpecialVotersPage(
+        filterType: 'is_special',
+        page: page,
+        pageSize: _pageSize,
         forceRefresh: forceRefresh,
-        fetcher: () async {
-          final response = await _supabase
-              .from('voters')
-              .select()
-              .eq('is_special', true)
-              .order('applicant_full_name');
-          return List<Map<String, dynamic>>.from(response as List);
-        },
-        decode: (raw) => (raw as List)
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList(),
       );
 
-      if (mounted) {
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
         setState(() {
-          _voters = list;
+          if (isFirst) {
+            _voters = chunk;
+          } else {
+            _voters.addAll(chunk);
+          }
+          _currentPage = page;
+          _hasMore = chunk.length == _pageSize;
           _isLoading = false;
+          _isLoadingMore = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
         setState(() {
           _isLoading = false;
+          _isLoadingMore = false;
           _error = e.toString();
         });
       }
@@ -74,8 +105,7 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
   Future<void> _removeSpecialStatus(String voterId) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      await _supabase.from('voters').update({'is_special': false}).eq('id', voterId);
-      await _cache.invalidateAllVoterData();
+      await _voterService.updateVoter(voterId, {'is_special': false});
 
       setState(() {
         _voters.removeWhere((v) => v['id'] == voterId);
@@ -204,6 +234,14 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() => _voters = []);
+        _fetchSpecialVoters(0);
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
 
@@ -233,11 +271,11 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                 Expanded(
                   child: _isLoading
                       ? const AppListShimmer(itemCount: 4, cardHeight: 140)
-                      : _error != null
+                      : _error != null && _voters.isEmpty
                           ? AppErrorState(
                               message: l10n.special_unableToLoad,
                               retryLabel: l10n.common_retry,
-                              onRetry: () => _fetchSpecialVoters(forceRefresh: true),
+                              onRetry: () => _fetchSpecialVoters(0, forceRefresh: true),
                             )
                           : _voters.isEmpty
                               ? AppEmptyState(
@@ -251,7 +289,8 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                                         ? 1
                                         : (constraints.maxWidth < 920 ? 2 : 3);
                                     return GridView.builder(
-                                      itemCount: _voters.length,
+                                      controller: _scrollController,
+                                      itemCount: _voters.length + (_hasMore ? 1 : 0),
                                       gridDelegate:
                                           SliverGridDelegateWithFixedCrossAxisCount(
                                         crossAxisCount: cols,
@@ -259,8 +298,16 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                                         mainAxisSpacing: 14,
                                         mainAxisExtent: 214,
                                       ),
-                                      itemBuilder: (_, index) =>
-                                          _buildCard(_voters[index], l10n),
+                                      itemBuilder: (_, index) {
+                                        if (index == _voters.length) {
+                                          return const Center(
+                                            child: CircularProgressIndicator(
+                                              color: AppTheme.primaryDark,
+                                            ),
+                                          );
+                                        }
+                                        return _buildCard(_voters[index], l10n);
+                                      },
                                     );
                                   },
                                 ),
@@ -288,11 +335,11 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
           Expanded(
             child: _isLoading
                 ? const AppListShimmer(itemCount: 6, cardHeight: 120)
-                : _error != null
+                : _error != null && _voters.isEmpty
                     ? AppErrorState(
                         message: l10n.special_unableToLoad,
                         retryLabel: l10n.common_retry,
-                        onRetry: _fetchSpecialVoters,
+                        onRetry: () => _fetchSpecialVoters(0, forceRefresh: true),
                       )
                     : _voters.isEmpty
                         ? AppEmptyState(
@@ -302,13 +349,14 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: () => _fetchSpecialVoters(forceRefresh: true),
+                            onRefresh: () => _fetchSpecialVoters(0, forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 if (constraints.maxWidth >= 620) {
                                   return GridView.builder(
+                                    controller: _scrollController,
                                     padding: const EdgeInsets.all(AppTheme.pagePadding),
-                                    itemCount: _voters.length,
+                                    itemCount: _voters.length + (_hasMore ? 1 : 0),
                                     gridDelegate:
                                         const SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: 2,
@@ -316,16 +364,36 @@ class _SpecialVotersScreenState extends ConsumerState<SpecialVotersScreen> {
                                       mainAxisSpacing: 12,
                                       mainAxisExtent: 214,
                                     ),
-                                    itemBuilder: (_, index) =>
-                                        _buildCard(_voters[index], l10n),
+                                    itemBuilder: (_, index) {
+                                      if (index == _voters.length) {
+                                        return const Center(
+                                          child: CircularProgressIndicator(
+                                            color: AppTheme.primaryDark,
+                                          ),
+                                        );
+                                      }
+                                      return _buildCard(_voters[index], l10n);
+                                    },
                                   );
                                 }
                                 return ListView.separated(
+                                  controller: _scrollController,
                                   padding: const EdgeInsets.all(AppTheme.pagePadding),
-                                  itemCount: _voters.length,
+                                  itemCount: _voters.length + (_hasMore ? 1 : 0),
                                   separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                  itemBuilder: (_, index) =>
-                                      _buildCard(_voters[index], l10n),
+                                  itemBuilder: (_, index) {
+                                    if (index == _voters.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 16),
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            color: AppTheme.primaryDark,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return _buildCard(_voters[index], l10n);
+                                  },
                                 );
                               },
                             ),

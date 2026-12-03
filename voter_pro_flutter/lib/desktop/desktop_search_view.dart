@@ -1,34 +1,38 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 /// Master-Detail split desktop search & voter profile view.
-class DesktopSearchView extends StatefulWidget {
+class DesktopSearchView extends ConsumerStatefulWidget {
   final String searchType;
   final String? title;
   final List<Map<String, dynamic>>? voters;
+  final AdvancedSearchFilters? initialFilters;
 
   const DesktopSearchView({
     super.key,
     required this.searchType,
     this.title,
     this.voters,
+    this.initialFilters,
   });
 
   @override
-  State<DesktopSearchView> createState() => _DesktopSearchViewState();
+  ConsumerState<DesktopSearchView> createState() => _DesktopSearchViewState();
 }
 
-class _DesktopSearchViewState extends State<DesktopSearchView> {
-  final _voterService = VoterService();
+class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
+  VoterService get _voterService => ref.read(voterServiceProvider);
   final _searchCtrl = TextEditingController();
   final _ageFromCtrl = TextEditingController();
   final _ageToCtrl = TextEditingController();
@@ -46,8 +50,33 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
   final int _pageSize = 50;
   int _currentPage = 0;
+  int? _cursorOrderVal;
+  String? _cursorId;
+  String? _lastPrefetchSig;
+  int _requestGeneration = 0;
 
   bool get _isAgeWise => widget.searchType == 'age';
+
+  bool get _isCursorFetchMode {
+    final searchTerm = _searchCtrl.text.replaceAll(',', '').trim();
+    final needsSpecialFilter = const [
+      'dead',
+      'birthday',
+      'visited',
+      'nonvoters',
+      'favourwise',
+      'partyworker',
+      'mobile',
+    ].contains(widget.searchType);
+    final isNameSearch =
+        widget.searchType == 'name' || widget.searchType == 'alphabetical';
+    return widget.voters == null &&
+        widget.initialFilters == null &&
+        !needsSpecialFilter &&
+        !_isAgeWise &&
+        !isNameSearch &&
+        searchTerm.isEmpty;
+  }
 
   @override
   void initState() {
@@ -73,7 +102,25 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.maxScrollExtent > 0 &&
+        pos.pixels >= pos.maxScrollExtent * 0.75 &&
+        !_isLoading &&
+        _hasMore &&
+        _isCursorFetchMode) {
+      final sig = '${_currentPage + 1}:$_cursorOrderVal:$_cursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        _voterService.prefetchVotersNextPage(
+          nextPage: _currentPage + 1,
+          pageSize: _pageSize,
+          cursorOrderVal: _cursorOrderVal,
+          cursorId: _cursorId,
+        );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
       if (!_isLoading && !_isLoadingMore && _hasMore) {
         _fetchPage(_currentPage + 1);
       }
@@ -83,8 +130,13 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   Future<void> _fetchPage(int page, {String? query}) async {
     if (!mounted) return;
     final isFirstPage = page == 0;
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = isFirstPage ? ++_requestGeneration : _requestGeneration;
 
     if (isFirstPage) {
+      _cursorOrderVal = null;
+      _cursorId = null;
+      _lastPrefetchSig = null;
       setState(() {
         _isLoading = true;
         _error = null;
@@ -112,27 +164,21 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
       List<Map<String, dynamic>> data;
 
-      if (needsSpecialFilter && searchTerm.isEmpty) {
-        data = await _voterService.getSpecialVoters(
+      if (widget.initialFilters != null) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: widget.initialFilters!.copyWith(
+            term: searchTerm.isEmpty ? null : searchTerm,
+          ),
+          pageSize: _pageSize,
+          page: page,
+        );
+      } else if (needsSpecialFilter) {
+        data = await _voterService.getSpecialVotersPage(
           filterType: widget.searchType,
+          searchTerm: searchTerm,
+          page: page,
           pageSize: _pageSize,
         );
-        final start = page * _pageSize;
-        final end = start + _pageSize;
-        final total = data.length;
-        data = start >= total ? [] : data.sublist(start, end > total ? total : end);
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = end < total;
-          });
-        }
       } else if (_isAgeWise) {
         final ageFrom = int.tryParse(_ageFromCtrl.text.trim());
         final ageTo = int.tryParse(_ageToCtrl.text.trim());
@@ -147,18 +193,6 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
           page: page,
           orderBy: 'age',
         );
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
-        }
       } else if (isNameSearch) {
         data = await _voterService.searchVotersAdvanced(
           filters: AdvancedSearchFilters(term: searchTerm),
@@ -166,55 +200,51 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
           page: page,
           orderBy: 'applicant_full_name',
         );
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
-        }
       } else if (searchTerm.isNotEmpty) {
         data = await _voterService.searchVoters(
           searchTerm: searchTerm,
           pageSize: _pageSize,
           page: page,
         );
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
-        }
       } else {
-        data = await _voterService.fetchPage(page: page, pageSize: _pageSize);
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
+        data = await _voterService.fetchPage(
+          page: page,
+          pageSize: _pageSize,
+          cursorOrderVal: isFirstPage ? null : _cursorOrderVal,
+          cursorId: isFirstPage ? null : _cursorId,
+        );
+        if (data.isNotEmpty) {
+          final last = data.last;
+          _cursorOrderVal = (last['slnoinpart'] as num?)?.toInt();
+          _cursorId = last['id']?.toString();
         }
       }
+
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        if (isFirstPage) {
+          _voters = data;
+          _selectedVoter = data.isNotEmpty ? data.first : null;
+        } else {
+          _voters.addAll(data);
+        }
+        _currentPage = page;
+        _hasMore = data.length == _pageSize;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) {
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
         setState(() {
           _isLoading = false;
           _isLoadingMore = false;
@@ -257,6 +287,22 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() {
+          _voters = [];
+          _selectedVoter = null;
+          _cursorOrderVal = null;
+          _cursorId = null;
+          _lastPrefetchSig = null;
+        });
+        if (widget.voters == null) {
+          _fetchPage(0);
+        }
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
     final countLabel =

@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class UserManagementScreen extends StatefulWidget {
+class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
 
   @override
-  State<UserManagementScreen> createState() => _UserManagementScreenState();
+  ConsumerState<UserManagementScreen> createState() => _UserManagementScreenState();
 }
 
-class _UserManagementScreenState extends State<UserManagementScreen> {
-  final _supabase = Supabase.instance.client;
-  final _cache = CacheService.instance;
+class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   final _searchCtrl = TextEditingController();
   List<Map<String, dynamic>> _admins = [];
   bool _isLoading = true;
@@ -37,35 +35,35 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   Future<void> _fetchAdmins({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final list = await _cache.getOrFetch<List<Map<String, dynamic>>>(
-        key: 'admins:list',
-        ttl: const Duration(minutes: 15),
-        forceRefresh: forceRefresh,
-        fetcher: () async {
-          final response = await _supabase
-              .from('admins')
-              .select()
-              .order('last_login', ascending: false);
-          return List<Map<String, dynamic>>.from(response as List);
-        },
-        decode: (raw) => (raw as List)
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList(),
-      );
+      final rawList = await ref
+          .read(voterServiceProvider)
+          .getTenantMemberDirectory(forceRefresh: forceRefresh);
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
 
-      if (mounted) {
-        setState(() {
-          _admins = list;
-          _isLoading = false;
-        });
-      }
+      final normalized = rawList.map((m) {
+        final displayName =
+            (m['display_name'] ?? m['full_name'] ?? m['name'] ?? '').toString().trim();
+        final contact = (m['mobile_number'] ?? m['email'] ?? m['role'] ?? '').toString();
+        return <String, dynamic>{
+          ...m,
+          'name': displayName.isNotEmpty ? displayName : (m['email']?.toString() ?? 'Member'),
+          'mobile_number': contact,
+          'last_login': m['last_login_at'] ?? m['last_login'],
+        };
+      }).toList();
+
+      setState(() {
+        _admins = normalized;
+        _isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
+      if (mounted && epoch == ref.read(tenantEpochProvider)) {
         setState(() {
           _isLoading = false;
           _error = e.toString();
@@ -289,6 +287,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        setState(() => _admins = []);
+        _fetchAdmins();
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
 
