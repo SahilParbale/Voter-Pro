@@ -42,6 +42,10 @@
   "dashboard_map": "Ward Map",
   "dashboard_about": "About",
   "dashboard_query": "Query",
+  "dashboard_boothMgt": "Booth Management",
+  "dashboard_boothMgtDesc": "Polling progress, pending & family voting",
+  "dashboard_electionMgt": "Election Management",
+  "dashboard_electionMgtDesc": "Allocations, favour, problems & outreach",
   "dashboard_logout": "Logout",
   "dashboard_bannerNotFound": "Banner {number} not found",
   "@dashboard_bannerNotFound": {

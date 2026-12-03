@@ -50,6 +50,8 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
       _NavItem(key: 'dashboard', label: l10n.dashboard_title, icon: Icons.dashboard_rounded),
       _NavItem(key: 'reports', label: l10n.dashboard_reports, icon: Icons.insert_chart_rounded),
       _NavItem(key: 'search', label: l10n.dashboard_search, icon: Icons.person_search_rounded),
+      _NavItem(key: 'booth_management', label: l10n.dashboard_boothMgt, icon: Icons.how_to_vote_rounded),
+      _NavItem(key: 'election_management', label: l10n.dashboard_electionMgt, icon: Icons.ballot_rounded),
       _NavItem(key: 'statistics', label: l10n.dashboard_statistics, icon: Icons.pie_chart_rounded),
       _NavItem(key: 'users', label: l10n.dashboard_users, icon: Icons.group_rounded),
     ];

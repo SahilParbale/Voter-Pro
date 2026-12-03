@@ -10,6 +10,8 @@ import 'package:voter_pro_flutter/desktop/desktop_search_view.dart';
 import 'package:voter_pro_flutter/desktop/desktop_sidebar.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
+import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
@@ -89,6 +91,10 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
           voters: navState.preloadedVoters,
           initialFilters: navState.initialFilters,
         );
+      case 'booth_management':
+        return const BoothManagementScreen();
+      case 'election_management':
+        return const ElectionManagementScreen();
       case 'statistics':
         return const StatisticsScreen();
       case 'users':

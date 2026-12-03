@@ -1,21 +1,39 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class FamilyVotingListScreen extends StatelessWidget {
-  const FamilyVotingListScreen({super.key});
+class FamilyVotingListScreen extends ConsumerWidget {
+  final bool embedded;
+  final String initialPartNo;
+
+  const FamilyVotingListScreen({
+    super.key,
+    this.embedded = false,
+    this.initialPartNo = 'all',
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final body = AppEmptyState(
-      icon: Icons.how_to_vote_rounded,
-      title: l10n.reports_familyVoting,
-      subtitle: l10n.familyVoting_comingSoon,
-    );
-    if (DesktopResponsive.isDesktopMode(context)) return body;
+    final body = _FamilyVotingBody(initialPartNo: initialPartNo);
+
+    if (embedded || DesktopResponsive.isDesktopMode(context)) {
+      return body;
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
       body: Column(
@@ -23,10 +41,466 @@ class FamilyVotingListScreen extends StatelessWidget {
           AppCurvedHeader(
             showBack: true,
             title: l10n.reports_familyVoting,
-            subtitle: l10n.familyVoting_subtitleShort,
+            subtitle: 'Track and update voting status by household',
           ),
           Expanded(child: body),
         ],
+      ),
+    );
+  }
+}
+
+class _FamilyVotingBody extends ConsumerStatefulWidget {
+  final String initialPartNo;
+
+  const _FamilyVotingBody({required this.initialPartNo});
+
+  @override
+  ConsumerState<_FamilyVotingBody> createState() => _FamilyVotingBodyState();
+}
+
+class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
+  static const int _pageSize = 30;
+  final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+
+  Timer? _debounce;
+  List<String> _partNumbers = [];
+  String _selectedPart = 'all';
+  String _searchQuery = '';
+  List<Map<String, dynamic>> _groups = [];
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+  int _currentPage = 0;
+  int _generation = 0;
+  String? _error;
+  final Set<String> _busyIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPart = widget.initialPartNo;
+    _scrollCtrl.addListener(_onScroll);
+    _init();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FamilyVotingBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialPartNo != widget.initialPartNo &&
+        widget.initialPartNo != _selectedPart) {
+      setState(() => _selectedPart = widget.initialPartNo);
+      _fetchGroups(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _scrollCtrl.removeListener(_onScroll);
+    _scrollCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    await Future.wait([
+      _loadBooths(),
+      _fetchGroups(0),
+    ]);
+  }
+
+  Future<void> _loadBooths() async {
+    final epoch = ref.read(tenantEpochProvider);
+    try {
+      final raw = await ref.read(voterServiceProvider).getDistinctPartNumbers();
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
+      final parts = raw.map((e) => e.toString()).where((e) => e.isNotEmpty).toSet().toList()
+        ..sort((a, b) => (int.tryParse(a) != null && int.tryParse(b) != null)
+            ? int.parse(a).compareTo(int.parse(b))
+            : a.compareTo(b));
+      setState(() => _partNumbers = parts);
+    } catch (_) {}
+  }
+
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients || _isLoading || _isLoadingMore || !_hasMore) return;
+    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 240) {
+      _fetchGroups(_currentPage + 1);
+    }
+  }
+
+  Future<void> _fetchGroups(int page, {bool forceRefresh = false}) async {
+    final isFirst = page == 0;
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = isFirst ? ++_generation : _generation;
+
+    setState(() {
+      if (isFirst) {
+        _isLoading = true;
+        _error = null;
+      } else {
+        _isLoadingMore = true;
+      }
+    });
+
+    try {
+      final rows = await ref.read(voterServiceProvider).getFamilyVotingGroups(
+            partNo: _selectedPart,
+            searchQuery: _searchQuery,
+            page: page,
+            pageSize: _pageSize,
+            forceRefresh: forceRefresh,
+          );
+      if (!mounted ||
+          gen != _generation ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        if (isFirst) {
+          _groups = rows;
+        } else {
+          _groups.addAll(rows);
+        }
+        _currentPage = page;
+        _hasMore = rows.length >= _pageSize;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted ||
+          gen != _generation ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _toggleMembersVoted(
+    List<String> ids,
+    bool targetVoted,
+  ) async {
+    if (ids.isEmpty) return;
+    final canEdit = ref.read(activeTenantProvider)?.canEditSurvey ?? true;
+    if (!canEdit) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Operator or higher role required to update voting status.'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _busyIds.addAll(ids));
+    try {
+      await ref
+          .read(voterServiceProvider)
+          .bulkMarkVotersVoted(ids, hasVoted: targetVoted);
+      ref.invalidate(votedCountProvider);
+      ref.invalidate(voterCountProvider);
+      if (!mounted) return;
+      await _fetchGroups(0, forceRefresh: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busyIds.removeAll(ids));
+    }
+  }
+
+  void _shareFamilySlip(Map<String, dynamic> group) {
+    final members = List<Map<String, dynamic>>.from(group['members'] as List? ?? const []);
+    if (members.isEmpty) return;
+    final part = group['part_no']?.toString() ?? '-';
+    final house = group['house_number']?.toString() ?? '-';
+    final address = group['address']?.toString() ?? '';
+
+    final buf = StringBuffer()
+      ..writeln('Family Voting List • Part $part • House $house')
+      ..writeln(address.isNotEmpty ? address : '')
+      ..writeln('------------------------------------');
+
+    for (final m in members) {
+      final name = L10nFormat.voterName(context, m);
+      final sr = m['slnoinpart']?.toString() ?? '-';
+      final epic = m['epic_number']?.toString() ?? '-';
+      final voted = m['has_voted'] == true ? 'Voted' : 'Pending';
+      buf.writeln('#$sr • $name ($epic) [$voted]');
+    }
+    Share.share(buf.toString().trim());
+  }
+
+  void _openVoter(Map<String, dynamic> voter) {
+    if (DesktopResponsive.isDesktopMode(context)) {
+      ref.read(desktopNavProvider.notifier).setScreen(
+            'search',
+            voters: [voter],
+            title: L10nFormat.voterName(context, voter),
+          );
+    } else {
+      context.push(AppRoutes.userDetail, extra: voter);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _generation++;
+        setState(() {
+          _groups = [];
+          _partNumbers = [];
+          _selectedPart = 'all';
+        });
+        _init();
+      }
+    });
+
+    final r = DesktopResponsive.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return Padding(
+      padding: EdgeInsets.all(r.isDesktop ? r.contentPadding : AppTheme.pagePadding),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: r.isDesktop ? 320 : double.infinity,
+                      child: AppSearchBar(
+                        controller: _searchCtrl,
+                        hintText: 'Search house no, member name, EPIC...',
+                        hasText: _searchQuery.isNotEmpty,
+                        onChanged: (v) {
+                          setState(() => _searchQuery = v);
+                          _debounce?.cancel();
+                          _debounce = Timer(const Duration(milliseconds: 350), () {
+                            if (mounted) _fetchGroups(0);
+                          });
+                        },
+                        onClear: () {
+                          _searchCtrl.clear();
+                          setState(() => _searchQuery = '');
+                          _fetchGroups(0);
+                        },
+                      ),
+                    ),
+                    SizedBox(
+                      width: r.isDesktop ? 220 : double.infinity,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.lightBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.lightBorder),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: _selectedPart == 'all' || _partNumbers.contains(_selectedPart)
+                                ? _selectedPart
+                                : 'all',
+                            isExpanded: true,
+                            items: [
+                              DropdownMenuItem(
+                                value: 'all',
+                                child: Text(l10n.group_allPartBooths(
+                                  L10nFormat.number(context, _partNumbers.length),
+                                )),
+                              ),
+                              ..._partNumbers.map(
+                                (p) => DropdownMenuItem(
+                                  value: p,
+                                  child: Text(l10n.group_partBoothItem(p)),
+                                ),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val == null) return;
+                              setState(() => _selectedPart = val);
+                              _fetchGroups(0);
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: _isLoading
+                    ? const AppListShimmer(itemCount: 5, cardHeight: 130)
+                    : (_error != null && _groups.isEmpty)
+                        ? AppErrorState(
+                            message: _error!,
+                            retryLabel: l10n.common_retry,
+                            onRetry: () => _fetchGroups(0, forceRefresh: true),
+                          )
+                        : _groups.isEmpty
+                            ? const AppEmptyState(
+                                icon: Icons.family_restroom_rounded,
+                                title: 'No Family Groups Found',
+                                subtitle: 'Try another booth number or search filter.',
+                              )
+                            : RefreshIndicator(
+                                color: AppTheme.primaryDark,
+                                onRefresh: () => _fetchGroups(0, forceRefresh: true),
+                                child: ListView.separated(
+                                  controller: _scrollCtrl,
+                                  itemCount: _groups.length + (_isLoadingMore ? 1 : 0),
+                                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                  itemBuilder: (context, idx) {
+                                    if (idx >= _groups.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: Center(child: CircularProgressIndicator()),
+                                      );
+                                    }
+                                    final g = _groups[idx];
+                                    final members = List<Map<String, dynamic>>.from(
+                                      g['members'] as List? ?? const [],
+                                    );
+                                    final total = (g['total_members'] as num?)?.toInt() ?? members.length;
+                                    final voted = (g['voted_members'] as num?)?.toInt() ?? 0;
+                                    final unvotedIds = members
+                                        .where((m) => m['has_voted'] != true)
+                                        .map((m) => m['id'].toString())
+                                        .toList();
+
+                                    return AppCard(
+                                      padding: EdgeInsets.zero,
+                                      child: ExpansionTile(
+                                        tilePadding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 6,
+                                        ),
+                                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                        leading: CircleAvatar(
+                                          backgroundColor: voted == total
+                                              ? AppTheme.successColor.withValues(alpha: 0.14)
+                                              : AppTheme.brand50,
+                                          foregroundColor: voted == total
+                                              ? AppTheme.successColor
+                                              : AppTheme.primaryDark,
+                                          child: const Icon(Icons.home_rounded, size: 20),
+                                        ),
+                                        title: Text(
+                                          'Booth ${g['part_no']}  •  House ${g['house_number']}',
+                                          style: GoogleFonts.inter(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 14.5,
+                                            color: AppTheme.inkPrimary,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          (g['address']?.toString() ?? '').isNotEmpty
+                                              ? g['address'].toString()
+                                              : '$total members',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 12,
+                                            color: AppTheme.inkMuted,
+                                          ),
+                                        ),
+                                        trailing: AppStatusPill(
+                                          label: '$voted / $total voted',
+                                          color: voted == total
+                                              ? AppTheme.successColor
+                                              : AppTheme.primaryDark,
+                                        ),
+                                        children: [
+                                          Row(
+                                            children: [
+                                              if (unvotedIds.isNotEmpty)
+                                                TextButton.icon(
+                                                  onPressed: () =>
+                                                      _toggleMembersVoted(unvotedIds, true),
+                                                  icon: const Icon(Icons.done_all_rounded, size: 17),
+                                                  label: Text(
+                                                    'Mark All Voted (${unvotedIds.length})',
+                                                  ),
+                                                ),
+                                              const Spacer(),
+                                              TextButton.icon(
+                                                onPressed: () => _shareFamilySlip(g),
+                                                icon: const Icon(Icons.share_rounded, size: 17),
+                                                label: const Text('Share Slip'),
+                                              ),
+                                            ],
+                                          ),
+                                          const Divider(height: 8),
+                                          ...members.map((m) {
+                                            final vid = m['id'].toString();
+                                            final isVoted = m['has_voted'] == true;
+                                            final isBusy = _busyIds.contains(vid);
+                                            return ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              dense: true,
+                                              onTap: () => _openVoter(m),
+                                              title: Text(
+                                                L10nFormat.voterName(context, m),
+                                                style: GoogleFonts.inter(
+                                                  fontWeight: FontWeight.w500,
+                                                  fontSize: 13.5,
+                                                ),
+                                              ),
+                                              subtitle: Text(
+                                                'Sr #${m['slnoinpart'] ?? '-'} • ${m['epic_number'] ?? '-'} • Age ${m['age'] ?? '-'}',
+                                                style: GoogleFonts.inter(
+                                                  fontSize: 12,
+                                                  color: AppTheme.inkMuted,
+                                                ),
+                                              ),
+                                              trailing: isBusy
+                                                  ? const SizedBox(
+                                                      width: 20,
+                                                      height: 20,
+                                                      child: CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                      ),
+                                                    )
+                                                  : Switch(
+                                                      value: isVoted,
+                                                      activeTrackColor: AppTheme.successColor,
+                                                      onChanged: (next) =>
+                                                          _toggleMembersVoted([vid], next),
+                                                    ),
+                                            );
+                                          }),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

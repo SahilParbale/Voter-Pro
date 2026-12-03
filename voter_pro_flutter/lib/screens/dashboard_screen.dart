@@ -701,6 +701,20 @@ List<_ActionItem> _getActions(AppLocalizations l10n) => [
         route: 'tab:3:${AppRoutes.userManagement}',
       ),
       _ActionItem(
+        label: l10n.dashboard_boothMgt,
+        subtitle: l10n.dashboard_boothMgtDesc,
+        icon: Icons.how_to_vote_rounded,
+        color: AppTheme.successColor,
+        route: AppRoutes.boothManagement,
+      ),
+      _ActionItem(
+        label: l10n.dashboard_electionMgt,
+        subtitle: l10n.dashboard_electionMgtDesc,
+        icon: Icons.ballot_rounded,
+        color: AppTheme.warningDark,
+        route: AppRoutes.electionManagement,
+      ),
+      _ActionItem(
         label: l10n.dashboard_statistics,
         subtitle: l10n.dashboard_statisticsDesc,
         icon: Icons.pie_chart_rounded,

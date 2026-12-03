@@ -117,6 +117,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard_query => 'Query';
 
   @override
+  String get dashboard_boothMgt => 'Booth Management';
+
+  @override
+  String get dashboard_boothMgtDesc =>
+      'Polling progress, pending & family voting';
+
+  @override
+  String get dashboard_electionMgt => 'Election Management';
+
+  @override
+  String get dashboard_electionMgtDesc =>
+      'Allocations, favour, problems & outreach';
+
+  @override
   String get dashboard_logout => 'Logout';
 
   @override

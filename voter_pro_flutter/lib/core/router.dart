@@ -6,6 +6,8 @@ export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/desktop/adaptive_shell.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
+import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
@@ -211,6 +213,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.familyMemberSlip,
         pageBuilder: (_, state) => _slidePage(state, const FamilyMemberSlipScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.boothManagement,
+        pageBuilder: (_, state) => _slidePage(state, const BoothManagementScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.electionManagement,
+        pageBuilder: (_, state) => _slidePage(state, const ElectionManagementScreen()),
       ),
       GoRoute(
         path: AppRoutes.statistics,

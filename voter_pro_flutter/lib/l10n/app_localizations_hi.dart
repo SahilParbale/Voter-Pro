@@ -117,6 +117,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dashboard_query => 'क्वेरी';
 
   @override
+  String get dashboard_boothMgt => 'बूथ प्रबंधन';
+
+  @override
+  String get dashboard_boothMgtDesc => 'मतदान स्थिति, लंबित और परिवार सूची';
+
+  @override
+  String get dashboard_electionMgt => 'चुनाव प्रबंधन';
+
+  @override
+  String get dashboard_electionMgtDesc => 'आवंटन, पक्ष, समस्याएं और संदेश';
+
+  @override
   String get dashboard_logout => 'लॉगआउट';
 
   @override

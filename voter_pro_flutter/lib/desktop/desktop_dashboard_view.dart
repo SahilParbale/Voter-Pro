@@ -77,6 +77,20 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
         color: AppTheme.brand800,
       ),
       _ModuleEntry(
+        key: 'booth_management',
+        title: l10n.dashboard_boothMgt,
+        subtitle: l10n.dashboard_boothMgtDesc,
+        icon: Icons.how_to_vote_rounded,
+        color: AppTheme.successColor,
+      ),
+      _ModuleEntry(
+        key: 'election_management',
+        title: l10n.dashboard_electionMgt,
+        subtitle: l10n.dashboard_electionMgtDesc,
+        icon: Icons.ballot_rounded,
+        color: AppTheme.warningDark,
+      ),
+      _ModuleEntry(
         key: 'statistics',
         title: l10n.dashboard_statistics,
         subtitle: l10n.dashboard_statisticsDesc,

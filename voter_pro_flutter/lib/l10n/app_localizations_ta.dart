@@ -118,6 +118,20 @@ class AppLocalizationsTa extends AppLocalizations {
   String get dashboard_query => 'வினவல்';
 
   @override
+  String get dashboard_boothMgt => 'வாக்குச்சாவடி மேலாண்மை';
+
+  @override
+  String get dashboard_boothMgtDesc =>
+      'வாக்குப்பதிவு, நிலுவை மற்றும் குடும்ப பட்டியல்';
+
+  @override
+  String get dashboard_electionMgt => 'தேர்தல் மேலாண்மை';
+
+  @override
+  String get dashboard_electionMgtDesc =>
+      'ஒதுக்கீடு, ஆதரவு, பிரச்சனைகள் & செய்தி';
+
+  @override
   String get dashboard_logout => 'வெளியேறு';
 
   @override

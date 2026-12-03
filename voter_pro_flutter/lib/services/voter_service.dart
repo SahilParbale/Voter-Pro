@@ -1224,4 +1224,315 @@ class VoterService {
       },
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Booth Management (Multi-Tenant RLS + Batch Polling RPCs)
+  // ---------------------------------------------------------------------------
+
+  Future<Map<String, dynamic>> getBoothVotingStats({
+    String partNo = 'all',
+    bool forceRefresh = false,
+  }) async {
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    return _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:dashboard:booth_stats:$normPart',
+      softTtl: const Duration(seconds: 20),
+      hardTtl: const Duration(minutes: 5),
+      forceRefresh: forceRefresh,
+      decode: (raw) => Map<String, dynamic>.from(raw as Map),
+      fetcher: () async {
+        final res = await _supabase.rpc('get_tenant_booth_voting_stats', params: {
+          'p_tenant_id': tenantId,
+          'p_part_no': normPart,
+        });
+        return Map<String, dynamic>.from(res as Map);
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getVotersByVotingStatus({
+    required bool voted,
+    String partNo = 'all',
+    String searchTerm = '',
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) async {
+    final safeTerm = searchTerm.replaceAll(',', '').trim();
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'all' : partNo.trim();
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: CacheService.votersPageKey(
+        tenantId,
+        'voted:$voted:$normPart:${safeTerm.toLowerCase()}:$page:$pageSize',
+      ),
+      softTtl: const Duration(seconds: 20),
+      hardTtl: const Duration(minutes: 10),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final start = page * pageSize;
+        final end = start + pageSize - 1;
+        var q = _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId);
+
+        if (voted) {
+          q = q.or('has_voted.eq.true,favor_status.eq.voted');
+        } else {
+          q = q.or('has_voted.is.null,has_voted.eq.false').or('favor_status.is.null,favor_status.neq.voted');
+        }
+        if (normPart != 'all') {
+          q = q.eq('part_no', normPart);
+        }
+        if (safeTerm.isNotEmpty) {
+          q = q.or(
+            'applicant_full_name.ilike.*$safeTerm*,'
+            'applicant_full_name_l1.ilike.*$safeTerm*,'
+            'epic_number.ilike.*$safeTerm*,'
+            'mobile_number.ilike.*$safeTerm*',
+          );
+        }
+        final rows = await q
+            .order('slnoinpart', ascending: true)
+            .order('id', ascending: true)
+            .range(start, end);
+        return List<Map<String, dynamic>>.from(rows);
+      },
+    );
+  }
+
+  Future<int> bulkMarkVotersVoted(
+    List<String> voterIds, {
+    bool hasVoted = true,
+  }) async {
+    if (voterIds.isEmpty) return 0;
+    final res = await _withTransientRetry(() async {
+      final resp = await _supabase.rpc('bulk_mark_voters_voted', params: {
+        'p_tenant_id': tenantId,
+        'p_voter_ids': voterIds,
+        'p_has_voted': hasVoted,
+      });
+      return Map<String, dynamic>.from(resp as Map);
+    });
+    for (final id in voterIds) {
+      await _cache.invalidate(CacheService.voterDetailKey(tenantId, id));
+    }
+    await _cache.invalidateByPrefix('tenant:$tenantId:dashboard:');
+    await _cache.invalidateByPrefix('tenant:$tenantId:voters:');
+    await _cache.invalidateByPrefix('tenant:$tenantId:family_voting:');
+    return (res['updated_count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<List<Map<String, dynamic>>> getFamilyVotingGroups({
+    String partNo = 'all',
+    String searchQuery = '',
+    int page = 0,
+    int pageSize = 30,
+    bool forceRefresh = false,
+  }) async {
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final safeSearch = searchQuery.trim();
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:family_voting:$normPart:${safeSearch.toLowerCase()}:$page:$pageSize',
+      softTtl: const Duration(seconds: 30),
+      hardTtl: const Duration(minutes: 15),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final res = await _supabase.rpc('get_tenant_family_voting_groups', params: {
+          'p_tenant_id': tenantId,
+          'p_part_no': normPart,
+          'p_search': safeSearch,
+          'p_offset': page * pageSize,
+          'p_limit': pageSize,
+        });
+        final map = Map<String, dynamic>.from(res as Map);
+        final groups = (map['groups'] as List?) ?? const [];
+        return groups.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      },
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Election Management (Batch Allocations, Favour, Prabhag Problems)
+  // ---------------------------------------------------------------------------
+
+  Future<List<Map<String, dynamic>>> getFirstNameCounts({
+    String search = '',
+    int limit = 80,
+    bool forceRefresh = false,
+  }) async {
+    final q = search.trim();
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:first_names:${q.toLowerCase()}:$limit',
+      softTtl: const Duration(minutes: 10),
+      hardTtl: const Duration(hours: 6),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final res = await _supabase.rpc('get_tenant_first_name_counts', params: {
+          'p_tenant_id': tenantId,
+          'p_search': q,
+          'p_limit': limit,
+        });
+        return List<Map<String, dynamic>>.from(res as List);
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getVotersMissingField({
+    required String field,
+    String partNo = 'all',
+    String searchTerm = '',
+    int page = 0,
+    int pageSize = 50,
+  }) async {
+    if (field != 'education' && field != 'profession') {
+      throw ArgumentError('Unsupported allocation field: $field');
+    }
+    final safeTerm = searchTerm.replaceAll(',', '').trim();
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'all' : partNo.trim();
+    final start = page * pageSize;
+    final end = start + pageSize - 1;
+
+    var q = _supabase
+        .from(kVotersTable)
+        .select(listColumns)
+        .eq('tenant_id', tenantId)
+        .or('$field.is.null,$field.eq.');
+
+    if (normPart != 'all') {
+      q = q.eq('part_no', normPart);
+    }
+    if (safeTerm.isNotEmpty) {
+      q = q.or(
+        'applicant_full_name.ilike.*$safeTerm*,'
+        'applicant_full_name_l1.ilike.*$safeTerm*,'
+        'epic_number.ilike.*$safeTerm*',
+      );
+    }
+    final rows = await q
+        .order('applicant_full_name', ascending: true)
+        .order('id', ascending: true)
+        .range(start, end);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  Future<List<Map<String, dynamic>>> getFavourCounts({
+    String partNo = 'all',
+    bool forceRefresh = false,
+  }) async {
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:favour_counts:$normPart',
+      softTtl: const Duration(minutes: 2),
+      hardTtl: const Duration(minutes: 30),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final res = await _supabase.rpc('get_tenant_favour_counts', params: {
+          'p_tenant_id': tenantId,
+          'p_part_no': normPart,
+        });
+        return List<Map<String, dynamic>>.from(res as List);
+      },
+    );
+  }
+
+  Future<int> bulkAllocateVoterField({
+    required String field,
+    required String value,
+    List<String>? voterIds,
+    List<String>? lastNames,
+    List<String>? firstNames,
+  }) async {
+    final res = await _withTransientRetry(() async {
+      final resp = await _supabase.rpc('bulk_allocate_voter_field', params: {
+        'p_tenant_id': tenantId,
+        'p_field': field,
+        'p_value': value.trim(),
+        'p_voter_ids': (voterIds == null || voterIds.isEmpty) ? null : voterIds,
+        'p_last_names': (lastNames == null || lastNames.isEmpty) ? null : lastNames,
+        'p_first_names': (firstNames == null || firstNames.isEmpty) ? null : firstNames,
+      });
+      return Map<String, dynamic>.from(resp as Map);
+    });
+    await _cache.invalidateTenantVoterData(tenantId);
+    await _cache.invalidateByPrefix('tenant:$tenantId:favour_counts:');
+    return (res['updated_count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<List<Map<String, dynamic>>> getPrabhagProblems({
+    bool forceRefresh = true,
+  }) async {
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:prabhag_problems:list',
+      softTtl: const Duration(seconds: 15),
+      hardTtl: const Duration(minutes: 5),
+      forceRefresh: forceRefresh,
+      persistToDisk: false,
+      decode: _decodeList,
+      fetcher: () async {
+        final rows = await _supabase
+            .from('prabhag_problems')
+            .select()
+            .eq('tenant_id', tenantId)
+            .order('created_at', ascending: false);
+        return List<Map<String, dynamic>>.from(rows);
+      },
+    );
+  }
+
+  Future<void> addPrabhagProblem({
+    required String prabhag,
+    required String description,
+    String? title,
+    String? reporterName,
+  }) async {
+    final userId = _supabase.auth.currentUser?.id;
+    await _supabase.from('prabhag_problems').insert({
+      'tenant_id': tenantId,
+      'prabhag': prabhag.trim(),
+      if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+      'description': description.trim(),
+      'status': 'Pending',
+      if (userId != null) 'reported_by': userId,
+      if (reporterName != null && reporterName.trim().isNotEmpty)
+        'reported_by_name': reporterName.trim(),
+    });
+    await _cache.invalidateByPrefix('tenant:$tenantId:prabhag_problems:');
+  }
+
+  Future<void> updatePrabhagProblemStatus({
+    required String id,
+    required String status,
+    String? solvedBy,
+  }) async {
+    final payload = <String, dynamic>{
+      'status': status,
+      if (status == 'Solved') ...{
+        'solved_by': (solvedBy == null || solvedBy.trim().isEmpty) ? 'Admin' : solvedBy.trim(),
+        'solved_at': DateTime.now().toUtc().toIso8601String(),
+      } else ...{
+        'solved_by': null,
+        'solved_at': null,
+      },
+    };
+    await _supabase
+        .from('prabhag_problems')
+        .update(payload)
+        .eq('tenant_id', tenantId)
+        .eq('id', id);
+    await _cache.invalidateByPrefix('tenant:$tenantId:prabhag_problems:');
+  }
+
+  Future<void> deletePrabhagProblem(String id) async {
+    await _supabase
+        .from('prabhag_problems')
+        .delete()
+        .eq('tenant_id', tenantId)
+        .eq('id', id);
+    await _cache.invalidateByPrefix('tenant:$tenantId:prabhag_problems:');
+  }
 }

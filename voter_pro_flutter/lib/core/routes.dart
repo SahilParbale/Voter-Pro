@@ -31,6 +31,8 @@ class AppRoutes {
   static const familyMemberSlip = '/family-member-slip';
 
   // App Menus
+  static const boothManagement = '/booth-management';
+  static const electionManagement = '/election-management';
   static const statistics = '/statistics';
   static const settings = '/settings';
   static const userManagement = '/user-management';
