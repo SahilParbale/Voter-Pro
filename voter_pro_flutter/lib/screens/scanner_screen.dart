@@ -7,9 +7,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class ScannerScreen extends ConsumerStatefulWidget {
@@ -90,12 +92,31 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                 },
                 child: Text(l10n.scanner_scanAgain),
               ),
-              ElevatedButton(
+              ElevatedButton.icon(
                 onPressed: () {
+                  final scanned = barcode.rawValue!.trim();
                   Navigator.pop(context);
-                  if (Navigator.canPop(context)) context.pop();
+                  final filters = AdvancedSearchFilters(cardNo: scanned);
+                  if (DesktopResponsive.isDesktopMode(context)) {
+                    ref.read(desktopNavProvider.notifier).setScreen(
+                          'search',
+                          searchType: 'advanced-search',
+                          title: 'EPIC / QR: $scanned',
+                          filters: filters,
+                        );
+                  } else {
+                    context.push(
+                      AppRoutes.search,
+                      extra: <String, dynamic>{
+                        'searchType': 'advanced-search',
+                        'title': 'EPIC / QR: $scanned',
+                        'initialFilters': filters,
+                      },
+                    );
+                  }
                 },
-                child: Text(l10n.common_done),
+                icon: const Icon(Icons.search_rounded, size: 17),
+                label: const Text('Find Voter'),
               ),
             ],
           ),

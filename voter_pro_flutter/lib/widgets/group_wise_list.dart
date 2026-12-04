@@ -1,19 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
 class GroupWiseList extends ConsumerStatefulWidget {
   final String title;
   final String rpcFunction;
+  final String? groupType;
   final String itemKey;
   final String countKey;
   final String searchHint;
@@ -24,6 +28,7 @@ class GroupWiseList extends ConsumerStatefulWidget {
     super.key,
     required this.title,
     required this.rpcFunction,
+    this.groupType,
     required this.itemKey,
     this.countKey = 'voter_count',
     required this.searchHint,
@@ -36,168 +41,266 @@ class GroupWiseList extends ConsumerStatefulWidget {
 }
 
 class _GroupWiseListState extends ConsumerState<GroupWiseList> {
-  final _supabase = Supabase.instance.client;
-  final _searchCtrl = TextEditingController();
+  static const int _pageSize = 50;
 
-  List<Map<String, dynamic>> _allRawData = [];
+  VoterService get _voterService => ref.read(voterServiceProvider);
+  final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+
+  Timer? _searchDebounce;
   List<Map<String, dynamic>> _displayGroups = [];
   List<String> _acNumbers = [];
   String _selectedAc = 'all';
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = false;
+  int _currentPage = 0;
+  int _totalCategoryCount = 0;
+  int? _allVotersCount;
+  int? _cursorCount;
+  int? _cursorId;
+  String? _lastPrefetchSig;
   String? _error;
   String _searchQuery = '';
+  int _requestGeneration = 0;
+
+  String get _resolvedGroupType =>
+      widget.groupType ?? VoterService.resolveGroupType(widget.rpcFunction);
 
   @override
   void initState() {
     super.initState();
-    _fetchGroups();
+    _scrollCtrl.addListener(_onScroll);
+    _initLoad();
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollCtrl.removeListener(_onScroll);
+    _scrollCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchGroups() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients || _isLoading || _isLoadingMore || !_hasMore) {
+      return;
+    }
+    final pos = _scrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '$_selectedAc:$_searchQuery:${_currentPage + 1}:$_cursorCount:$_cursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        _voterService.prefetchGroupSummariesNextPage(
+          groupType: _resolvedGroupType,
+          partNo: _selectedAc,
+          searchQuery: _searchQuery,
+          nextPage: _currentPage + 1,
+          pageSize: _pageSize,
+          cursorCount: _cursorCount,
+          cursorId: _cursorId,
+        );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 320) {
+      _loadMore();
+    }
+  }
 
+  Future<void> _initLoad() async {
+    await Future.wait([
+      _loadBoothNumbers(),
+      _loadTotalVoters(),
+      _fetchGroups(forceRefresh: false),
+    ]);
+  }
+
+  Future<void> _loadBoothNumbers({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
     try {
-      final response = await _supabase.rpc(widget.rpcFunction);
-      final rawData = List<Map<String, dynamic>>.from(response as List);
-
-      _allRawData = rawData;
-
-      final parts = rawData
-          .map((e) => e['part_no']?.toString())
-          .whereType<String>()
+      final partsRaw = await _voterService.getDistinctPartNumbers(
+        forceRefresh: forceRefresh,
+      );
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
+      final parts = partsRaw
+          .map((e) => e is Map ? (e['part_no']?.toString() ?? '') : e.toString())
           .where((p) => p.isNotEmpty)
           .toSet()
           .toList();
       parts.sort((a, b) => int.tryParse(a) != null && int.tryParse(b) != null
           ? int.parse(a).compareTo(int.parse(b))
           : a.compareTo(b));
-      _acNumbers = parts;
+      if (mounted) {
+        setState(() => _acNumbers = parts);
+      }
+    } catch (_) {}
+  }
 
-      _processData();
+  Future<void> _loadTotalVoters({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
+    try {
+      final total = await _voterService.getVoterCount(forceRefresh: forceRefresh);
+      if (mounted && epoch == ref.read(tenantEpochProvider)) {
+        setState(() => _allVotersCount = total);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _fetchGroups({bool forceRefresh = false}) async {
+    final gen = ++_requestGeneration;
+    final epoch = ref.read(tenantEpochProvider);
+    setState(() {
+      _isLoading = true;
+      _isLoadingMore = false;
+      _error = null;
+      _currentPage = 0;
+      _cursorCount = null;
+      _cursorId = null;
+      _lastPrefetchSig = null;
+    });
+
+    if (forceRefresh) {
+      _loadBoothNumbers(forceRefresh: true);
+      _loadTotalVoters(forceRefresh: true);
+    }
+
+    try {
+      final pageRes = await _voterService.getGroupSummariesPage(
+        groupType: _resolvedGroupType,
+        partNo: _selectedAc,
+        searchQuery: _searchQuery,
+        page: 0,
+        pageSize: _pageSize,
+        fallbackRpcFunction: widget.rpcFunction,
+        fallbackItemKey: widget.itemKey,
+        fallbackCountKey: widget.countKey,
+        forceRefresh: forceRefresh,
+      );
+
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        _displayGroups = pageRes.items;
+        _totalCategoryCount = pageRes.totalCount;
+        _cursorCount = pageRes.nextCursorCount;
+        _cursorId = pageRes.nextCursorId;
+        _hasMore = pageRes.items.length >= _pageSize &&
+            (pageRes.nextCursorId != null || _displayGroups.length < pageRes.totalCount);
+        _isLoading = false;
+      });
     } catch (e) {
-      _error = e.toString();
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
-  void _processData() {
-    List<Map<String, dynamic>> data = _allRawData;
-    if (_selectedAc != 'all') {
-      data = _allRawData.where((e) => e['part_no']?.toString() == _selectedAc).toList();
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore) return;
+    final gen = _requestGeneration;
+    final epoch = ref.read(tenantEpochProvider);
+    final nextPage = _currentPage + 1;
+    setState(() => _isLoadingMore = true);
+
+    try {
+      final pageRes = await _voterService.getGroupSummariesPage(
+        groupType: _resolvedGroupType,
+        partNo: _selectedAc,
+        searchQuery: _searchQuery,
+        page: nextPage,
+        pageSize: _pageSize,
+        cursorCount: _cursorCount,
+        cursorId: _cursorId,
+        fallbackRpcFunction: widget.rpcFunction,
+        fallbackItemKey: widget.itemKey,
+        fallbackCountKey: widget.countKey,
+      );
+
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        _currentPage = nextPage;
+        _displayGroups.addAll(pageRes.items);
+        if (pageRes.totalCount > _totalCategoryCount) {
+          _totalCategoryCount = pageRes.totalCount;
+        }
+        _cursorCount = pageRes.nextCursorCount;
+        _cursorId = pageRes.nextCursorId;
+        _hasMore = pageRes.items.length >= _pageSize &&
+            (pageRes.nextCursorId != null || _displayGroups.length < _totalCategoryCount);
+        _isLoadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() => _isLoadingMore = false);
     }
-
-    final Map<String, int> aggregate = {};
-    for (final row in data) {
-      String key = (row[widget.itemKey]?.toString() ?? '').trim();
-      if (key.isEmpty) key = 'Others';
-
-      final count = int.tryParse(
-            row[widget.countKey]?.toString() ??
-                row['voter_count']?.toString() ??
-                row['count']?.toString() ??
-                '1',
-          ) ??
-          1;
-      aggregate[key] = (aggregate[key] ?? 0) + count;
-    }
-
-    final groups = aggregate.entries
-        .map((e) => {
-              widget.itemKey: e.key,
-              'count': e.value,
-            })
-        .toList();
-
-    groups.sort((a, b) => (b['count'] as int).compareTo(a['count'] as int));
-
-    if (_searchQuery.isEmpty) {
-      _displayGroups = groups;
-    } else {
-      _displayGroups = groups.where((g) {
-        final name = (g[widget.itemKey]?.toString() ?? '').toLowerCase();
-        return name.contains(_searchQuery.toLowerCase());
-      }).toList();
-    }
-
-    setState(() {});
   }
 
   void _filterGroups(String query) {
-    _searchQuery = query;
-    _processData();
+    setState(() => _searchQuery = query);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 260), () {
+      if (mounted) _fetchGroups();
+    });
+  }
+
+  String _localizedGroupLabel(Map<String, dynamic> group, AppLocalizations l10n) {
+    final isEnglish = Localizations.localeOf(context).languageCode == 'en';
+    final enLabel = (group['item_label_en']?.toString() ?? '').trim();
+    final mrLabel = (group['item_label']?.toString() ??
+            group[widget.itemKey]?.toString() ??
+            l10n.users_unknown)
+        .trim();
+    final raw = (isEnglish && enLabel.isNotEmpty) ? enLabel : mrLabel;
+    if (raw.isEmpty || raw == 'Others') return l10n.common_others;
+    return L10nFormat.digits(context, raw);
   }
 
   Future<void> _onGroupSelect(Map<String, dynamic> group) async {
-    final itemName = group[widget.itemKey]?.toString() ?? '';
-    if (itemName.isEmpty) return;
+    final l10n = AppLocalizations.of(context)!;
+    final itemKey = (group['item_key']?.toString() ??
+            group[widget.itemKey]?.toString() ??
+            '')
+        .trim();
+    if (itemKey.isEmpty) return;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(
-        child: Card(
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: CircularProgressIndicator(color: AppTheme.primaryDark),
-          ),
-        ),
-      ),
+    final displayName = _localizedGroupLabel(group, l10n);
+
+    final filters = AdvancedSearchFilters(
+      boothNo: _selectedAc == 'all' ? null : _selectedAc,
+      groupColumn: widget.dbFilterColumn,
+      groupValue: itemKey,
+      groupIlike: widget.isIlikeFilter,
     );
 
-    try {
-      var query = _supabase.from('voters').select();
-
-      if (_selectedAc != 'all') {
-        query = query.eq('part_no', _selectedAc);
-      }
-
-      if (itemName == 'Others') {
-        query = query.or('${widget.dbFilterColumn}.is.null,${widget.dbFilterColumn}.eq.');
-      } else if (widget.isIlikeFilter) {
-        query = query.ilike(widget.dbFilterColumn, '%$itemName%');
-      } else {
-        query = query.eq(widget.dbFilterColumn, itemName);
-      }
-
-      final response = await query.limit(1000);
-      final voters = List<Map<String, dynamic>>.from(response);
-
-      if (mounted) {
-        Navigator.pop(context);
-        if (DesktopResponsive.isDesktopMode(context)) {
-          ref.read(desktopNavProvider.notifier).setScreen(
-                'search',
-                voters: voters,
-                title: '$itemName (${widget.title})',
-              );
-        } else {
-          context.push(AppRoutes.search, extra: {
-            'voters': voters,
-            'title': '$itemName (${widget.title})',
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        Navigator.pop(context);
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.group_errorLoadingVoters(e.toString())),
-            backgroundColor: AppTheme.errorColor,
-          ),
-        );
-      }
+    if (DesktopResponsive.isDesktopMode(context)) {
+      ref.read(desktopNavProvider.notifier).setScreen(
+            'search',
+            filters: filters,
+            title: '$displayName (${widget.title})',
+          );
+    } else {
+      context.push(AppRoutes.search, extra: {
+        'filters': filters,
+        'title': '$displayName (${widget.title})',
+      });
     }
   }
 
@@ -275,19 +378,18 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
         ],
         onChanged: (v) {
           if (v == null) return;
-          _selectedAc = v;
-          _processData();
+          setState(() => _selectedAc = v);
+          _fetchGroups();
         },
       ),
     );
   }
 
   Widget _buildGroupCard(Map<String, dynamic> group, int index, AppLocalizations l10n) {
-    final rawItemName = group[widget.itemKey]?.toString() ?? l10n.users_unknown;
-    final itemName = rawItemName == 'Others'
-        ? l10n.common_others
-        : L10nFormat.digits(context, rawItemName);
-    final count = (group['count'] as int?) ?? 0;
+    final itemName = _localizedGroupLabel(group, l10n);
+    final count = (group['voter_count'] as num?)?.toInt() ??
+        (group['count'] as num?)?.toInt() ??
+        0;
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -353,12 +455,38 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() {
+          _displayGroups = [];
+          _acNumbers = [];
+          _selectedAc = 'all';
+          _cursorCount = null;
+          _cursorId = null;
+          _lastPrefetchSig = null;
+          _totalCategoryCount = 0;
+          _allVotersCount = null;
+        });
+        _initLoad();
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
-    final totalVoters = _displayGroups.fold<int>(
+    final loadedVoters = _displayGroups.fold<int>(
       0,
-      (sum, g) => sum + ((g['count'] as int?) ?? 0),
+      (sum, g) =>
+          sum +
+          ((g['voter_count'] as num?)?.toInt() ??
+              (g['count'] as num?)?.toInt() ??
+              0),
     );
+    final int? exactTotalVoters = !_hasMore
+        ? loadedVoters
+        : (_selectedAc == 'all' && _searchQuery.isEmpty ? _allVotersCount : null);
+    final displayCategoryTotal =
+        _totalCategoryCount > 0 ? _totalCategoryCount : _displayGroups.length;
 
     if (r.isDesktop) {
       return Padding(
@@ -388,7 +516,12 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                               hintText: widget.searchHint,
                               hasText: _searchQuery.isNotEmpty,
                               onChanged: _filterGroups,
-                              onClear: () => _filterGroups(''),
+                              onClear: () {
+                                _searchCtrl.clear();
+                                _searchDebounce?.cancel();
+                                setState(() => _searchQuery = '');
+                                _fetchGroups();
+                              },
                             ),
                           ),
                           if (_acNumbers.isNotEmpty)
@@ -406,15 +539,17 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                             label: _isLoading
                                 ? l10n.common_loading
                                 : l10n.group_categoriesCount(
-                                    L10nFormat.number(context, _displayGroups.length),
+                                    L10nFormat.number(context, displayCategoryTotal),
                                   ),
                             color: AppTheme.primaryDark,
                             icon: Icons.folder_outlined,
                           ),
-                          if (!_isLoading && _displayGroups.isNotEmpty)
+                          if (!_isLoading &&
+                              _displayGroups.isNotEmpty &&
+                              exactTotalVoters != null)
                             AppStatusPill(
                               label: l10n.group_votersCount(
-                                L10nFormat.number(context, totalVoters),
+                                L10nFormat.number(context, exactTotalVoters),
                               ),
                               color: AppTheme.successColor,
                               icon: Icons.people_outline_rounded,
@@ -432,7 +567,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                           ? AppErrorState(
                               message: l10n.group_unableToLoadCategories,
                               retryLabel: l10n.common_retry,
-                              onRetry: _fetchGroups,
+                              onRetry: () => _fetchGroups(forceRefresh: true),
                             )
                           : _displayGroups.isEmpty
                               ? AppEmptyState(
@@ -445,16 +580,33 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                                     final cols = constraints.maxWidth < 680
                                         ? 1
                                         : (constraints.maxWidth < 1020 ? 2 : 3);
+                                    final itemCount = _displayGroups.length +
+                                        (_isLoadingMore ? 1 : 0);
                                     return GridView.builder(
-                                      itemCount: _displayGroups.length,
+                                      controller: _scrollCtrl,
+                                      itemCount: itemCount,
                                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                         crossAxisCount: cols,
                                         crossAxisSpacing: 12,
                                         mainAxisSpacing: 12,
                                         mainAxisExtent: 74,
                                       ),
-                                      itemBuilder: (_, index) =>
-                                          _buildGroupCard(_displayGroups[index], index, l10n),
+                                      itemBuilder: (_, index) {
+                                        if (index >= _displayGroups.length) {
+                                          return const Center(
+                                            child: SizedBox(
+                                              width: 24,
+                                              height: 24,
+                                              child: CircularProgressIndicator(strokeWidth: 2.2),
+                                            ),
+                                          );
+                                        }
+                                        return _buildGroupCard(
+                                          _displayGroups[index],
+                                          index,
+                                          l10n,
+                                        );
+                                      },
                                     );
                                   },
                                 ),
@@ -504,7 +656,9 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                               icon: const Icon(Icons.close_rounded, color: AppTheme.inkMuted, size: 18),
                               onPressed: () {
                                 _searchCtrl.clear();
-                                _filterGroups('');
+                                _searchDebounce?.cancel();
+                                setState(() => _searchQuery = '');
+                                _fetchGroups();
                               },
                             )
                           : null,
@@ -534,16 +688,18 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                   label: _isLoading
                       ? l10n.group_loadingCategories
                       : l10n.group_categoriesCount(
-                          L10nFormat.number(context, _displayGroups.length),
+                          L10nFormat.number(context, displayCategoryTotal),
                         ),
                   color: AppTheme.primaryDark,
                   icon: Icons.folder_outlined,
                 ),
                 const SizedBox(width: 8),
-                if (!_isLoading && _displayGroups.isNotEmpty)
+                if (!_isLoading &&
+                    _displayGroups.isNotEmpty &&
+                    exactTotalVoters != null)
                   AppStatusPill(
                     label: l10n.group_votersCount(
-                      L10nFormat.number(context, totalVoters),
+                      L10nFormat.number(context, exactTotalVoters),
                     ),
                     color: AppTheme.successColor,
                     icon: Icons.people_outline_rounded,
@@ -558,7 +714,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                     ? AppErrorState(
                         message: l10n.group_unableToLoadCategories,
                         retryLabel: l10n.common_retry,
-                        onRetry: _fetchGroups,
+                        onRetry: () => _fetchGroups(forceRefresh: true),
                       )
                     : _displayGroups.isEmpty
                         ? AppEmptyState(
@@ -568,18 +724,21 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: _fetchGroups,
+                            onRefresh: () => _fetchGroups(forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
+                                final itemCount =
+                                    _displayGroups.length + (_isLoadingMore ? 1 : 0);
                                 if (constraints.maxWidth >= 620) {
                                   return GridView.builder(
+                                    controller: _scrollCtrl,
                                     padding: const EdgeInsets.fromLTRB(
                                       AppTheme.pagePadding,
                                       4,
                                       AppTheme.pagePadding,
                                       24,
                                     ),
-                                    itemCount: _displayGroups.length,
+                                    itemCount: itemCount,
                                     gridDelegate:
                                         const SliverGridDelegateWithFixedCrossAxisCount(
                                       crossAxisCount: 2,
@@ -587,24 +746,53 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                                       mainAxisSpacing: 12,
                                       mainAxisExtent: 74,
                                     ),
-                                    itemBuilder: (context, index) => _buildGroupCard(
-                                      _displayGroups[index],
-                                      index,
-                                      l10n,
-                                    ),
+                                    itemBuilder: (context, index) {
+                                      if (index >= _displayGroups.length) {
+                                        return const Center(
+                                          child: SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(strokeWidth: 2.2),
+                                          ),
+                                        );
+                                      }
+                                      return _buildGroupCard(
+                                        _displayGroups[index],
+                                        index,
+                                        l10n,
+                                      );
+                                    },
                                   );
                                 }
                                 return ListView.separated(
+                                  controller: _scrollCtrl,
                                   padding: const EdgeInsets.fromLTRB(
                                     AppTheme.pagePadding,
                                     4,
                                     AppTheme.pagePadding,
                                     24,
                                   ),
-                                  itemCount: _displayGroups.length,
+                                  itemCount: itemCount,
                                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                                  itemBuilder: (context, index) =>
-                                      _buildGroupCard(_displayGroups[index], index, l10n),
+                                  itemBuilder: (context, index) {
+                                    if (index >= _displayGroups.length) {
+                                      return const Padding(
+                                        padding: EdgeInsets.symmetric(vertical: 12),
+                                        child: Center(
+                                          child: SizedBox(
+                                            width: 24,
+                                            height: 24,
+                                            child: CircularProgressIndicator(strokeWidth: 2.2),
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return _buildGroupCard(
+                                      _displayGroups[index],
+                                      index,
+                                      l10n,
+                                    );
+                                  },
                                 );
                               },
                             ),

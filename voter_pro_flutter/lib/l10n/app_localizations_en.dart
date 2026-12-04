@@ -117,6 +117,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard_query => 'Query';
 
   @override
+  String get dashboard_boothMgt => 'Booth Management';
+
+  @override
+  String get dashboard_boothMgtDesc =>
+      'Polling progress, pending & family voting';
+
+  @override
+  String get dashboard_electionMgt => 'Election Management';
+
+  @override
+  String get dashboard_electionMgtDesc =>
+      'Allocations, favour, problems & outreach';
+
+  @override
   String get dashboard_logout => 'Logout';
 
   @override
@@ -1729,4 +1743,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'Individual slips grouped by household';
+
+  @override
+  String get search_ageFrom => 'Age From';
+
+  @override
+  String get search_ageTo => 'Age To';
+
+  @override
+  String get search_allGenders => 'All Genders';
+
+  @override
+  String get common_apply => 'Apply';
 }

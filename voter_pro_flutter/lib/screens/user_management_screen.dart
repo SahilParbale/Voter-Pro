@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/party_workers_dialog.dart';
 
-class UserManagementScreen extends StatefulWidget {
+class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
 
   @override
-  State<UserManagementScreen> createState() => _UserManagementScreenState();
+  ConsumerState<UserManagementScreen> createState() => _UserManagementScreenState();
 }
 
-class _UserManagementScreenState extends State<UserManagementScreen> {
-  final _supabase = Supabase.instance.client;
+class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
   final _searchCtrl = TextEditingController();
   List<Map<String, dynamic>> _admins = [];
   bool _isLoading = true;
@@ -34,23 +35,36 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     super.dispose();
   }
 
-  Future<void> _fetchAdmins() async {
+  Future<void> _fetchAdmins({bool forceRefresh = false}) async {
+    final epoch = ref.read(tenantEpochProvider);
     setState(() {
       _isLoading = true;
       _error = null;
     });
     try {
-      final response = await _supabase
-          .from('admins')
-          .select()
-          .order('last_login', ascending: false);
+      final rawList = await ref
+          .read(voterServiceProvider)
+          .getTenantMemberDirectory(forceRefresh: forceRefresh);
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
+
+      final normalized = rawList.map((m) {
+        final displayName =
+            (m['display_name'] ?? m['full_name'] ?? m['name'] ?? '').toString().trim();
+        final contact = (m['mobile_number'] ?? m['email'] ?? m['role'] ?? '').toString();
+        return <String, dynamic>{
+          ...m,
+          'name': displayName.isNotEmpty ? displayName : (m['email']?.toString() ?? 'Member'),
+          'mobile_number': contact,
+          'last_login': m['last_login_at'] ?? m['last_login'],
+        };
+      }).toList();
 
       setState(() {
-        _admins = List<Map<String, dynamic>>.from(response as List);
+        _admins = normalized;
         _isLoading = false;
       });
     } catch (e) {
-      if (mounted) {
+      if (mounted && epoch == ref.read(tenantEpochProvider)) {
         setState(() {
           _isLoading = false;
           _error = e.toString();
@@ -274,6 +288,13 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        setState(() => _admins = []);
+        _fetchAdmins();
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
 
@@ -315,12 +336,24 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                               onClear: () => setState(() => _searchQuery = ''),
                             ),
                           ),
-                          AppStatusPill(
-                            label: l10n.users_authorizedCount(
-                              L10nFormat.number(context, filteredAdmins.length),
-                            ),
-                            color: AppTheme.primaryDark,
-                            icon: Icons.verified_user_outlined,
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => showPartyWorkersDialog(context, ref),
+                                icon: const Icon(Icons.groups_rounded, size: 17),
+                                label: const Text('Party Workers'),
+                              ),
+                              AppStatusPill(
+                                label: l10n.users_authorizedCount(
+                                  L10nFormat.number(context, filteredAdmins.length),
+                                ),
+                                color: AppTheme.primaryDark,
+                                icon: Icons.verified_user_outlined,
+                              ),
+                            ],
                           ),
                         ],
                       );
@@ -334,7 +367,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                       : _error != null
                           ? AppErrorState(
                               message: l10n.users_error,
-                              onRetry: _fetchAdmins,
+                              onRetry: () => _fetchAdmins(forceRefresh: true),
                               retryLabel: l10n.common_retry,
                             )
                           : filteredAdmins.isEmpty
@@ -378,9 +411,15 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             subtitle: l10n.users_subtitle,
             actions: [
               AppHeaderActionButton(
+                icon: Icons.groups_rounded,
+                tooltip: 'Party Workers',
+                onTap: () => showPartyWorkersDialog(context, ref),
+              ),
+              const SizedBox(width: 8),
+              AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
                 tooltip: l10n.common_refresh,
-                onTap: _fetchAdmins,
+                onTap: () => _fetchAdmins(forceRefresh: true),
               ),
             ],
             bottom: AppSearchBar(
@@ -422,7 +461,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                           )
                         : RefreshIndicator(
                             color: AppTheme.primaryDark,
-                            onRefresh: _fetchAdmins,
+                            onRefresh: () => _fetchAdmins(forceRefresh: true),
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 if (constraints.maxWidth >= 620) {

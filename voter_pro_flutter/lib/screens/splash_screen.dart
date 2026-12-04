@@ -39,6 +39,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   Future<void> _navigate() async {
     await Future.delayed(const Duration(milliseconds: 2200));
+    var waitIterations = 0;
+    while (mounted && ref.read(authProvider).isLoading && waitIterations < 30) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      waitIterations++;
+    }
     if (!mounted) return;
     final authState = ref.read(authProvider);
     if (authState.user != null) {

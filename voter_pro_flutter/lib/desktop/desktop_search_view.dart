@@ -1,34 +1,52 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/advanced_filter_card.dart';
+import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
 
 /// Master-Detail split desktop search & voter profile view.
-class DesktopSearchView extends StatefulWidget {
+class DesktopSearchView extends ConsumerStatefulWidget {
   final String searchType;
   final String? title;
   final List<Map<String, dynamic>>? voters;
+  final AdvancedSearchFilters? initialFilters;
 
   const DesktopSearchView({
     super.key,
     required this.searchType,
     this.title,
     this.voters,
+    this.initialFilters,
   });
 
   @override
-  State<DesktopSearchView> createState() => _DesktopSearchViewState();
+  ConsumerState<DesktopSearchView> createState() => _DesktopSearchViewState();
 }
 
-class _DesktopSearchViewState extends State<DesktopSearchView> {
-  final _voterService = VoterService();
+class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
+  VoterService get _voterService => ref.read(voterServiceProvider);
   final _searchCtrl = TextEditingController();
+  final _ageFromCtrl = TextEditingController();
+  final _ageToCtrl = TextEditingController();
+  final _firstNameCtrl = TextEditingController();
+  final _lastNameCtrl = TextEditingController();
+  final _cardNoCtrl = TextEditingController();
+  final _boothNoCtrl = TextEditingController();
+  final _srNoCtrl = TextEditingController();
+  final _casteCtrl = TextEditingController();
+  final _societyCtrl = TextEditingController();
+  final _nagarCtrl = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
 
@@ -37,11 +55,44 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
+  bool _showAdvancedFilters = false;
+  bool _exporting = false;
   String? _error;
   String _searchText = '';
+  String _selectedGender = 'all';
+  String _selectedFavour = '';
+  AdvancedSearchFilters? _customFilters;
 
   final int _pageSize = 50;
   int _currentPage = 0;
+  int? _cursorOrderVal;
+  String? _cursorId;
+  String? _lastPrefetchSig;
+  int _requestGeneration = 0;
+
+  bool get _isAgeWise => widget.searchType == 'age';
+
+  bool get _isCursorFetchMode {
+    final searchTerm = _searchCtrl.text.replaceAll(',', '').trim();
+    final needsSpecialFilter = const [
+      'dead',
+      'birthday',
+      'visited',
+      'nonvoters',
+      'favourwise',
+      'partyworker',
+      'mobile',
+    ].contains(widget.searchType);
+    final isNameSearch =
+        widget.searchType == 'name' || widget.searchType == 'alphabetical';
+    return widget.voters == null &&
+        widget.initialFilters == null &&
+        (_customFilters == null || _customFilters!.isEmpty) &&
+        !needsSpecialFilter &&
+        !_isAgeWise &&
+        !isNameSearch &&
+        searchTerm.isEmpty;
+  }
 
   @override
   void initState() {
@@ -57,15 +108,79 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   }
 
   @override
+  void didUpdateWidget(covariant DesktopSearchView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchType != widget.searchType ||
+        oldWidget.initialFilters != widget.initialFilters ||
+        oldWidget.voters != widget.voters) {
+      if (widget.voters != null) {
+        setState(() {
+          _voters = widget.voters!;
+          _selectedVoter = _voters.isNotEmpty ? _voters.first : null;
+          _hasMore = false;
+        });
+      } else {
+        _fetchPage(0);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
+    _ageFromCtrl.dispose();
+    _ageToCtrl.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _cardNoCtrl.dispose();
+    _boothNoCtrl.dispose();
+    _srNoCtrl.dispose();
+    _casteCtrl.dispose();
+    _societyCtrl.dispose();
+    _nagarCtrl.dispose();
     _scrollController.dispose();
     _debounce?.cancel();
     super.dispose();
   }
 
+  Future<void> _exportCurrent() async {
+    setState(() => _exporting = true);
+    try {
+      final msg = await ExcelService.exportVoters(_voters);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppTheme.successColor),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export error: $e'), backgroundColor: AppTheme.errorColor),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.maxScrollExtent > 0 &&
+        pos.pixels >= pos.maxScrollExtent * 0.75 &&
+        !_isLoading &&
+        _hasMore &&
+        _isCursorFetchMode) {
+      final sig = '${_currentPage + 1}:$_cursorOrderVal:$_cursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        _voterService.prefetchVotersNextPage(
+          nextPage: _currentPage + 1,
+          pageSize: _pageSize,
+          cursorOrderVal: _cursorOrderVal,
+          cursorId: _cursorId,
+        );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
       if (!_isLoading && !_isLoadingMore && _hasMore) {
         _fetchPage(_currentPage + 1);
       }
@@ -75,8 +190,13 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
   Future<void> _fetchPage(int page, {String? query}) async {
     if (!mounted) return;
     final isFirstPage = page == 0;
+    final epoch = ref.read(tenantEpochProvider);
+    final gen = isFirstPage ? ++_requestGeneration : _requestGeneration;
 
     if (isFirstPage) {
+      _cursorOrderVal = null;
+      _cursorId = null;
+      _lastPrefetchSig = null;
       setState(() {
         _isLoading = true;
         _error = null;
@@ -104,27 +224,43 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
       List<Map<String, dynamic>> data;
 
-      if (needsSpecialFilter && searchTerm.isEmpty) {
-        data = await _voterService.getSpecialVoters(
+      if (_customFilters != null && !_customFilters!.isEmpty) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: _customFilters!.copyWith(
+            term: searchTerm.isEmpty ? null : searchTerm,
+          ),
+          pageSize: _pageSize,
+          page: page,
+        );
+      } else if (widget.initialFilters != null) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: widget.initialFilters!.copyWith(
+            term: searchTerm.isEmpty ? null : searchTerm,
+          ),
+          pageSize: _pageSize,
+          page: page,
+        );
+      } else if (needsSpecialFilter) {
+        data = await _voterService.getSpecialVotersPage(
           filterType: widget.searchType,
+          searchTerm: searchTerm,
+          page: page,
           pageSize: _pageSize,
         );
-        final start = page * _pageSize;
-        final end = start + _pageSize;
-        final total = data.length;
-        data = start >= total ? [] : data.sublist(start, end > total ? total : end);
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = end < total;
-          });
-        }
+      } else if (_isAgeWise) {
+        final ageFrom = int.tryParse(_ageFromCtrl.text.trim());
+        final ageTo = int.tryParse(_ageToCtrl.text.trim());
+        data = await _voterService.searchVotersAdvanced(
+          filters: AdvancedSearchFilters(
+            term: searchTerm.isEmpty ? null : searchTerm,
+            ageFrom: ageFrom,
+            ageTo: ageTo,
+            gender: _selectedGender == 'all' ? null : _selectedGender,
+          ),
+          pageSize: _pageSize,
+          page: page,
+          orderBy: 'age',
+        );
       } else if (isNameSearch) {
         data = await _voterService.searchVotersAdvanced(
           filters: AdvancedSearchFilters(term: searchTerm),
@@ -132,55 +268,51 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
           page: page,
           orderBy: 'applicant_full_name',
         );
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
-        }
       } else if (searchTerm.isNotEmpty) {
         data = await _voterService.searchVoters(
           searchTerm: searchTerm,
           pageSize: _pageSize,
           page: page,
         );
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
-        }
       } else {
-        data = await _voterService.fetchPage(page: page, pageSize: _pageSize);
-        if (mounted) {
-          setState(() {
-            if (isFirstPage) {
-              _voters = data;
-              _selectedVoter = data.isNotEmpty ? data.first : null;
-            } else {
-              _voters.addAll(data);
-            }
-            _currentPage = page;
-            _hasMore = data.length == _pageSize;
-          });
+        data = await _voterService.fetchPage(
+          page: page,
+          pageSize: _pageSize,
+          cursorOrderVal: isFirstPage ? null : _cursorOrderVal,
+          cursorId: isFirstPage ? null : _cursorId,
+        );
+        if (data.isNotEmpty) {
+          final last = data.last;
+          _cursorOrderVal = (last['slnoinpart'] as num?)?.toInt();
+          _cursorId = last['id']?.toString();
         }
       }
+
+      if (!mounted ||
+          gen != _requestGeneration ||
+          epoch != ref.read(tenantEpochProvider)) {
+        return;
+      }
+      setState(() {
+        if (isFirstPage) {
+          _voters = data;
+          _selectedVoter = data.isNotEmpty ? data.first : null;
+        } else {
+          _voters.addAll(data);
+        }
+        _currentPage = page;
+        _hasMore = data.length == _pageSize;
+      });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
+        setState(() => _error = e.toString());
+      }
     } finally {
-      if (mounted) {
+      if (mounted &&
+          gen == _requestGeneration &&
+          epoch == ref.read(tenantEpochProvider)) {
         setState(() {
           _isLoading = false;
           _isLoadingMore = false;
@@ -223,6 +355,22 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(tenantEpochProvider, (prev, next) {
+      if (prev != null && prev != next && mounted) {
+        _requestGeneration++;
+        setState(() {
+          _voters = [];
+          _selectedVoter = null;
+          _cursorOrderVal = null;
+          _cursorId = null;
+          _lastPrefetchSig = null;
+        });
+        if (widget.voters == null) {
+          _fetchPage(0);
+        }
+      }
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final r = DesktopResponsive.of(context);
     final countLabel =
@@ -242,13 +390,143 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppSearchBar(
-                        controller: _searchCtrl,
-                        hintText: l10n.search_placeholder,
-                        hasText: _searchText.isNotEmpty,
-                        onChanged: _onSearch,
-                        onClear: () => _onSearch(''),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppSearchBar(
+                              controller: _searchCtrl,
+                              hintText: l10n.search_placeholder,
+                              hasText: _searchText.isNotEmpty,
+                              onChanged: _onSearch,
+                              onClear: () => _onSearch(''),
+                            ),
+                          ),
+                          if (widget.voters == null && !_isAgeWise) ...[
+                            const SizedBox(width: 8),
+                            IconButton.outlined(
+                              tooltip: 'Multi-Field Filters',
+                              onPressed: () => setState(
+                                () => _showAdvancedFilters = !_showAdvancedFilters,
+                              ),
+                              icon: Icon(
+                                _showAdvancedFilters
+                                    ? Icons.filter_alt_off_rounded
+                                    : Icons.tune_rounded,
+                                size: 18,
+                              ),
+                            ),
+                          ],
+                          if (_voters.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            IconButton.outlined(
+                              tooltip: l10n.common_export,
+                              onPressed: _exporting ? null : _exportCurrent,
+                              icon: _exporting
+                                  ? const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.download_rounded, size: 18),
+                            ),
+                          ],
+                        ],
                       ),
+                      if (_showAdvancedFilters && widget.voters == null && !_isAgeWise) ...[
+                        const SizedBox(height: 10),
+                        AdvancedFilterCard(
+                          firstNameCtrl: _firstNameCtrl,
+                          lastNameCtrl: _lastNameCtrl,
+                          cardNoCtrl: _cardNoCtrl,
+                          boothNoCtrl: _boothNoCtrl,
+                          srNoCtrl: _srNoCtrl,
+                          casteCtrl: _casteCtrl,
+                          societyCtrl: _societyCtrl,
+                          nagarCtrl: _nagarCtrl,
+                          ageFromCtrl: _ageFromCtrl,
+                          ageToCtrl: _ageToCtrl,
+                          selectedGender: _selectedGender,
+                          selectedFavour: _selectedFavour,
+                          onGenderChanged: (v) => setState(() => _selectedGender = v),
+                          onFavourChanged: (v) => setState(() => _selectedFavour = v),
+                          onApply: () {
+                            final built = AdvancedSearchFilters(
+                              firstName: _firstNameCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _firstNameCtrl.text.trim(),
+                              lastName: _lastNameCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _lastNameCtrl.text.trim(),
+                              cardNo: _cardNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _cardNoCtrl.text.trim(),
+                              boothNo: _boothNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _boothNoCtrl.text.trim(),
+                              srNo: _srNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _srNoCtrl.text.trim(),
+                              caste: _casteCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _casteCtrl.text.trim(),
+                              society: _societyCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _societyCtrl.text.trim(),
+                              nagar: _nagarCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _nagarCtrl.text.trim(),
+                              ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
+                              ageTo: int.tryParse(_ageToCtrl.text.trim()),
+                              gender: _selectedGender == 'all' ? null : _selectedGender,
+                              favour: _selectedFavour.isEmpty ? null : _selectedFavour,
+                            );
+                            setState(() => _customFilters = built);
+                            _fetchPage(0);
+                          },
+                          onReset: () {
+                            _firstNameCtrl.clear();
+                            _lastNameCtrl.clear();
+                            _cardNoCtrl.clear();
+                            _boothNoCtrl.clear();
+                            _srNoCtrl.clear();
+                            _casteCtrl.clear();
+                            _societyCtrl.clear();
+                            _nagarCtrl.clear();
+                            _ageFromCtrl.clear();
+                            _ageToCtrl.clear();
+                            setState(() {
+                              _selectedGender = 'all';
+                              _selectedFavour = '';
+                              _customFilters = null;
+                            });
+                            _fetchPage(0);
+                          },
+                        ),
+                      ],
+                      if (_isAgeWise) ...[
+                        const SizedBox(height: 10),
+                        AgeGenderFilterBar(
+                          compact: true,
+                          ageFromController: _ageFromCtrl,
+                          ageToController: _ageToCtrl,
+                          selectedGender: _selectedGender,
+                          onGenderChanged: (val) {
+                            setState(() => _selectedGender = val);
+                            _fetchPage(0);
+                          },
+                          onApply: () {
+                            FocusScope.of(context).unfocus();
+                            _fetchPage(0);
+                          },
+                          onReset: () {
+                            FocusScope.of(context).unfocus();
+                            _ageFromCtrl.clear();
+                            _ageToCtrl.clear();
+                            setState(() => _selectedGender = 'all');
+                            _fetchPage(0);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -332,7 +610,16 @@ class _DesktopSearchViewState extends State<DesktopSearchView> {
                     subtitle: l10n.desktop_selectVoterSubtitle,
                   ),
                 )
-              : _DesktopVoterDetailPane(voter: _selectedVoter!);
+              : _DesktopVoterDetailPane(
+                  voter: _selectedVoter!,
+                  onVoterUpdated: (updated) {
+                    setState(() {
+                      _selectedVoter = updated;
+                      final idx = _voters.indexWhere((v) => v['id'] == updated['id']);
+                      if (idx >= 0) _voters[idx] = updated;
+                    });
+                  },
+                );
 
           if (isStacked) {
             return Column(
@@ -453,8 +740,12 @@ class _VoterRowTile extends StatelessWidget {
 
 class _DesktopVoterDetailPane extends StatelessWidget {
   final Map<String, dynamic> voter;
+  final ValueChanged<Map<String, dynamic>>? onVoterUpdated;
 
-  const _DesktopVoterDetailPane({required this.voter});
+  const _DesktopVoterDetailPane({
+    required this.voter,
+    this.onVoterUpdated,
+  });
 
   void _copy(BuildContext context, String label, String rawValue) {
     final l10n = AppLocalizations.of(context)!;
@@ -554,6 +845,11 @@ class _DesktopVoterDetailPane extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                VoterActionAndEditPanel(
+                  voter: voter,
+                  onVoterUpdated: onVoterUpdated,
+                ),
+                const SizedBox(height: 16),
                 _section(l10n.voter_personalInfo, Icons.person_outline_rounded, [
                   _row(l10n.voter_age, age),
                   _row(l10n.voter_gender, gender),

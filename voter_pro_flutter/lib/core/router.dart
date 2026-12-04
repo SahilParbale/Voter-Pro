@@ -6,6 +6,8 @@ export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/desktop/adaptive_shell.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
+import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
@@ -15,7 +17,7 @@ import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.
 import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/house_number_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/house_num_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/last_name_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
@@ -28,6 +30,7 @@ import 'package:voter_pro_flutter/screens/scanner_screen.dart';
 import 'package:voter_pro_flutter/screens/search_screen.dart';
 import 'package:voter_pro_flutter/screens/settings_screen.dart';
 import 'package:voter_pro_flutter/screens/splash_screen.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/screens/statistics_screen.dart';
 import 'package:voter_pro_flutter/screens/survey_form_screen.dart';
 import 'package:voter_pro_flutter/screens/survey_screen.dart';
@@ -112,6 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               searchType: extra?['searchType'] as String? ?? '',
               title: extra?['title'] as String?,
               voters: extra?['voters'] as List<Map<String, dynamic>>?,
+              initialFilters: extra?['filters'] as AdvancedSearchFilters?,
             ),
           );
         },
@@ -168,7 +172,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.houseNumWise,
-        pageBuilder: (_, state) => _slidePage(state, const HouseNumberWiseScreen()),
+        pageBuilder: (_, state) => _slidePage(state, const HouseNumWiseScreen()),
       ),
       GoRoute(
         path: AppRoutes.lastNameWise,
@@ -209,6 +213,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.familyMemberSlip,
         pageBuilder: (_, state) => _slidePage(state, const FamilyMemberSlipScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.boothManagement,
+        pageBuilder: (_, state) => _slidePage(state, const BoothManagementScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.electionManagement,
+        pageBuilder: (_, state) => _slidePage(state, const ElectionManagementScreen()),
       ),
       GoRoute(
         path: AppRoutes.statistics,

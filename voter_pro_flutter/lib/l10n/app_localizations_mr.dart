@@ -117,6 +117,18 @@ class AppLocalizationsMr extends AppLocalizations {
   String get dashboard_query => 'प्रश्न';
 
   @override
+  String get dashboard_boothMgt => 'बूथ व्यवस्थापन';
+
+  @override
+  String get dashboard_boothMgtDesc => 'मतदान स्थिती, प्रलंबित आणि कुटुंब यादी';
+
+  @override
+  String get dashboard_electionMgt => 'निवडणूक व्यवस्थापन';
+
+  @override
+  String get dashboard_electionMgtDesc => 'वाटप, कल, प्रभाग समस्या आणि संदेश';
+
+  @override
   String get dashboard_logout => 'बाहेर पडा';
 
   @override
@@ -1740,4 +1752,16 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get familyMemberSlip_subtitleShort =>
       'कुटुंबानुसार वैयक्तिक मतदान स्लिप';
+
+  @override
+  String get search_ageFrom => 'वय (पासून)';
+
+  @override
+  String get search_ageTo => 'वय (पर्यंत)';
+
+  @override
+  String get search_allGenders => 'सर्व लिंग';
+
+  @override
+  String get common_apply => 'लागू करा';
 }

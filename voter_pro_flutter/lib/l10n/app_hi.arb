@@ -35,6 +35,10 @@
   "dashboard_map": "वार्ड मैप",
   "dashboard_about": "हमारे बारे में",
   "dashboard_query": "क्वेरी",
+  "dashboard_boothMgt": "बूथ प्रबंधन",
+  "dashboard_boothMgtDesc": "मतदान स्थिति, लंबित और परिवार सूची",
+  "dashboard_electionMgt": "चुनाव प्रबंधन",
+  "dashboard_electionMgtDesc": "आवंटन, पक्ष, समस्याएं और संदेश",
   "dashboard_logout": "लॉगआउट",
   "dashboard_bannerNotFound": "बैनर {number} नहीं मिला",
   "search_title": "मतदाता खोजें",
@@ -516,5 +520,9 @@
   "familyVoting_comingSoon": "परिवार मतदान स्थिति ट्रैकिंग अगले अपडेट में उपलब्ध होगी।",
   "familyVoting_subtitleShort": "परिवार मतदान स्थिति और संपर्क ट्रैकिंग",
   "familyMemberSlip_comingSoon": "सदस्य-स्तरीय मतदान पर्ची निर्माण अगले अपडेट में उपलब्ध होगा।",
-  "familyMemberSlip_subtitleShort": "परिवार के अनुसार व्यक्तिगत पर्चियाँ"
+  "familyMemberSlip_subtitleShort": "परिवार के अनुसार व्यक्तिगत पर्चियाँ",
+  "search_ageFrom": "आयु से",
+  "search_ageTo": "आयु तक",
+  "search_allGenders": "सभी लिंग",
+  "common_apply": "लागू करें"
 }

@@ -12,9 +12,11 @@ class LastNameWiseScreen extends StatelessWidget {
     return GroupWiseList(
       title: l10n.reports_lastNameWise,
       rpcFunction: 'get_lastname_counts',
+      groupType: 'last_name',
       itemKey: 'last_name',
       searchHint: l10n.group_searchLastName,
-      dbFilterColumn: 'applicant_full_name',  
-      isIlikeFilter: true);
+      dbFilterColumn: 'applicant_last_name',
+      isIlikeFilter: false,
+    );
   }
 }

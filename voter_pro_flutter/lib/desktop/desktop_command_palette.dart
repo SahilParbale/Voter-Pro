@@ -51,6 +51,8 @@ class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
     return [
       _CommandEntry(key: 'dashboard', title: l10n.dashboard_title, category: l10n.desktop_catCore, icon: Icons.dashboard_rounded),
       _CommandEntry(key: 'search', title: l10n.search_title, category: l10n.desktop_catCore, icon: Icons.person_search_rounded),
+      _CommandEntry(key: 'booth_management', title: l10n.dashboard_boothMgt, category: l10n.desktop_catCore, icon: Icons.how_to_vote_rounded),
+      _CommandEntry(key: 'election_management', title: l10n.dashboard_electionMgt, category: l10n.desktop_catCore, icon: Icons.ballot_rounded),
       _CommandEntry(key: 'reports', title: l10n.dashboard_reports, category: l10n.desktop_catCore, icon: Icons.insert_chart_rounded),
       _CommandEntry(key: 'statistics', title: l10n.dashboard_statistics, category: l10n.desktop_catCore, icon: Icons.pie_chart_rounded),
       _CommandEntry(key: 'users', title: l10n.dashboard_users, category: l10n.desktop_catCore, icon: Icons.group_rounded),

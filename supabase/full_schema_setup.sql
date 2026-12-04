@@ -5,6 +5,7 @@
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- ----------------------------------------------------------------------------
 -- 1. Shared Timestamp Trigger Function
@@ -168,6 +169,15 @@ CREATE INDEX IF NOT EXISTS idx_voters_party ON public.voters(party);
 CREATE INDEX IF NOT EXISTS idx_voters_caste ON public.voters(caste);
 CREATE INDEX IF NOT EXISTS idx_voters_mobile_number ON public.voters(mobile_number);
 CREATE INDEX IF NOT EXISTS idx_voters_names_composite ON public.voters(applicant_full_name, relation_full_name);
+CREATE INDEX IF NOT EXISTS idx_voters_fullname_norm ON public.voters (LOWER(REGEXP_REPLACE(TRIM(applicant_full_name), '\s+', ' ', 'g')));
+CREATE INDEX IF NOT EXISTS idx_voters_slnoinpart ON public.voters(slnoinpart);
+CREATE INDEX IF NOT EXISTS idx_voters_age_slno ON public.voters(age, slnoinpart);
+CREATE INDEX IF NOT EXISTS idx_voters_gender_age ON public.voters(gender, age, slnoinpart);
+CREATE INDEX IF NOT EXISTS idx_voters_fullname_trgm ON public.voters USING GIN (applicant_full_name gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_voters_fullname_l1_trgm ON public.voters USING GIN (applicant_full_name_l1 gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_voters_epic_trgm ON public.voters USING GIN (epic_number gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_voters_addr_trgm ON public.voters USING GIN (v_address gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_voters_addr_l1_trgm ON public.voters USING GIN (v_address_l1 gin_trgm_ops);
 
 CREATE INDEX IF NOT EXISTS idx_admins_mobile_number ON public.admins(mobile_number);
 
@@ -668,7 +678,7 @@ AS $$
   ORDER BY voter_count DESC;
 $$;
 
--- 6l. Duplicate voters (optimized index join)
+-- 6l. Duplicate voters matched by complete full name (optimized normalized full-name join)
 CREATE OR REPLACE FUNCTION public.get_duplicate_voters()
 RETURNS SETOF public.voters
 LANGUAGE SQL
@@ -678,14 +688,13 @@ AS $$
   SELECT v.*
   FROM public.voters v
   INNER JOIN (
-    SELECT applicant_full_name, relation_full_name
+    SELECT LOWER(REGEXP_REPLACE(TRIM(applicant_full_name), '\s+', ' ', 'g')) AS norm_name
     FROM public.voters
     WHERE applicant_full_name IS NOT NULL AND TRIM(applicant_full_name) != ''
-    GROUP BY applicant_full_name, relation_full_name
+    GROUP BY LOWER(REGEXP_REPLACE(TRIM(applicant_full_name), '\s+', ' ', 'g'))
     HAVING COUNT(*) > 1
-  ) dup ON v.applicant_full_name = dup.applicant_full_name
-       AND v.relation_full_name IS NOT DISTINCT FROM dup.relation_full_name
-  ORDER BY v.applicant_full_name, v.relation_full_name, v.slnoinpart;
+  ) dup ON LOWER(REGEXP_REPLACE(TRIM(v.applicant_full_name), '\s+', ' ', 'g')) = dup.norm_name
+  ORDER BY LOWER(REGEXP_REPLACE(TRIM(v.applicant_full_name), '\s+', ' ', 'g')), v.part_no, v.slnoinpart;
 $$;
 
 -- 6m. Vote completion stats
@@ -745,13 +754,12 @@ BEGIN
 
   WITH dup_groups AS (
     SELECT
-      applicant_full_name,
-      relation_full_name,
+      LOWER(REGEXP_REPLACE(TRIM(applicant_full_name), '\s+', ' ', 'g')) AS norm_name,
       COUNT(*) AS cnt,
       COUNT(CASE WHEN favor_status = 'voted' THEN 1 END) AS voted_cnt
     FROM public.voters
-    WHERE applicant_full_name IS NOT NULL AND applicant_full_name != ''
-    GROUP BY applicant_full_name, relation_full_name
+    WHERE applicant_full_name IS NOT NULL AND TRIM(applicant_full_name) != ''
+    GROUP BY LOWER(REGEXP_REPLACE(TRIM(applicant_full_name), '\s+', ' ', 'g'))
     HAVING COUNT(*) > 1
   )
   SELECT

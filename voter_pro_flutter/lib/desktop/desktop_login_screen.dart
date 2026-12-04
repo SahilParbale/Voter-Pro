@@ -21,19 +21,15 @@ class DesktopLoginScreen extends ConsumerStatefulWidget {
 
 class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
-  final _mobileCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _keyCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
   bool _isLoading = false;
-  bool _keyObscured = true;
+  bool _passwordObscured = true;
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
-    _mobileCtrl.dispose();
     _emailCtrl.dispose();
-    _keyCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -42,19 +38,14 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
     HapticFeedback.lightImpact();
     setState(() => _isLoading = true);
     try {
-      await ref.read(authProvider.notifier).login(
-            name: _nameCtrl.text.trim(),
-            mobile: _mobileCtrl.text.trim(),
-            email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-            activationKey: _keyCtrl.text.trim(),
+      await ref.read(authProvider.notifier).loginWithPassword(
+            email: _emailCtrl.text.trim(),
+            password: _passwordCtrl.text,
           );
       if (mounted) context.go(AppRoutes.home);
     } catch (e) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final message = e is InvalidActivationKeyException
-            ? l10n.login_invalidKey
-            : e.toString().replaceAll('Exception: ', '');
+        final message = e.toString().replaceAll('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(message),
@@ -314,43 +305,9 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 TextFormField(
-                                  controller: _nameCtrl,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.login_fullName,
-                                    hintText: l10n.login_fullNamePlaceholder,
-                                    prefixIcon: const Icon(
-                                      Icons.person_outline_rounded,
-                                      color: AppTheme.primaryDark,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  validator: (v) => (v == null || v.trim().isEmpty)
-                                      ? l10n.login_nameRequired
-                                      : null,
-                                ),
-                                const SizedBox(height: 14),
-                                TextFormField(
-                                  controller: _mobileCtrl,
-                                  keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.login_mobile,
-                                    hintText: l10n.login_mobilePlaceholder,
-                                    prefixIcon: const Icon(
-                                      Icons.phone_outlined,
-                                      color: AppTheme.primaryDark,
-                                      size: 20,
-                                    ),
-                                  ),
-                                  validator: (v) => (v == null || v.trim().isEmpty)
-                                      ? l10n.login_mobileRequired
-                                      : null,
-                                ),
-                                const SizedBox(height: 14),
-                                TextFormField(
                                   controller: _emailCtrl,
                                   keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const [AutofillHints.email],
                                   textInputAction: TextInputAction.next,
                                   decoration: InputDecoration(
                                     labelText: l10n.login_email,
@@ -361,35 +318,44 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                                       size: 20,
                                     ),
                                   ),
+                                  validator: (v) {
+                                    final email = v?.trim() ?? '';
+                                    if (email.isEmpty || !email.contains('@')) {
+                                      return 'Enter a valid email address';
+                                    }
+                                    return null;
+                                  },
                                 ),
                                 const SizedBox(height: 14),
                                 TextFormField(
-                                  controller: _keyCtrl,
-                                  obscureText: _keyObscured,
+                                  controller: _passwordCtrl,
+                                  obscureText: _passwordObscured,
+                                  autofillHints: const [AutofillHints.password],
                                   textInputAction: TextInputAction.done,
                                   onFieldSubmitted: (_) => _isLoading ? null : _submit(),
                                   decoration: InputDecoration(
-                                    labelText: l10n.login_activationKey,
-                                    hintText: l10n.login_activationKeyPlaceholder,
+                                    labelText: 'Password',
+                                    hintText: 'Enter your account password',
                                     prefixIcon: const Icon(
-                                      Icons.vpn_key_outlined,
+                                      Icons.lock_outline_rounded,
                                       color: AppTheme.primaryDark,
                                       size: 20,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: Icon(
-                                        _keyObscured
+                                        _passwordObscured
                                             ? Icons.visibility_off_outlined
                                             : Icons.visibility_outlined,
                                         size: 20,
                                         color: AppTheme.inkMuted,
                                       ),
-                                      onPressed: () =>
-                                          setState(() => _keyObscured = !_keyObscured),
+                                      onPressed: () => setState(
+                                        () => _passwordObscured = !_passwordObscured,
+                                      ),
                                     ),
                                   ),
-                                  validator: (v) => (v == null || v.trim().isEmpty)
-                                      ? l10n.login_keyRequired
+                                  validator: (v) => (v == null || v.isEmpty)
+                                      ? 'Password is required'
                                       : null,
                                 ),
                                 const SizedBox(height: 22),

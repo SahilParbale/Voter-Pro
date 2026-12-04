@@ -10,6 +10,9 @@ import 'package:voter_pro_flutter/desktop/desktop_search_view.dart';
 import 'package:voter_pro_flutter/desktop/desktop_sidebar.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
+import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
@@ -19,7 +22,7 @@ import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.
 import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/house_number_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/house_num_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/last_name_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
@@ -80,11 +83,18 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
         return const DesktopReportsView();
       case 'search':
         return DesktopSearchView(
-          key: ValueKey('${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}'),
+          key: ValueKey(
+            '${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}-${navState.initialFilters?.cacheKeySignature() ?? ''}',
+          ),
           searchType: navState.searchType ?? '',
           title: navState.title,
           voters: navState.preloadedVoters,
+          initialFilters: navState.initialFilters,
         );
+      case 'booth_management':
+        return const BoothManagementScreen();
+      case 'election_management':
+        return const ElectionManagementScreen();
       case 'statistics':
         return const StatisticsScreen();
       case 'users':
@@ -108,7 +118,7 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
       case 'address_wise':
         return const AddressWiseScreen();
       case 'house_num_wise':
-        return const HouseNumberWiseScreen();
+        return const HouseNumWiseScreen();
       case 'nagar_wise':
         return const NagarWiseScreen();
       case 'society_wise':
@@ -141,6 +151,8 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
   @override
   Widget build(BuildContext context) {
     final navState = ref.watch(desktopNavProvider);
+    final activeTenantId = ref.watch(activeTenantIdProvider);
+    final tenantEpoch = ref.watch(tenantEpochProvider);
 
     return CallbackShortcuts(
       bindings: {
@@ -172,7 +184,7 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
                         switchInCurve: Curves.easeOut,
                         child: KeyedSubtree(
                           key: ValueKey(
-                            '${navState.activeKey}-${navState.searchType}-${navState.title}',
+                            '$activeTenantId-$tenantEpoch-${navState.activeKey}-${navState.searchType}-${navState.title}',
                           ),
                           child: _buildActiveView(navState),
                         ),

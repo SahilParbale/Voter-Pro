@@ -13,9 +13,14 @@ import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
+  @override
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String _getGreeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
     if (hour < 12) return l10n.greeting_morning;
@@ -44,7 +49,7 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider).user;
     final l10n = AppLocalizations.of(context)!;
     final currentLocale = ref.watch(languageProvider);
@@ -52,6 +57,7 @@ class DashboardScreen extends ConsumerWidget {
         ? user!.name.trim()
         : l10n.dashboard_officialUser;
     final voterCountAsync = ref.watch(voterCountProvider);
+    final votedCountAsync = ref.watch(votedCountProvider);
     final initials = _initials(displayName);
 
     final actions = _getActions(l10n);
@@ -279,7 +285,13 @@ class DashboardScreen extends ConsumerWidget {
             child: RefreshIndicator(
               color: AppTheme.primaryDark,
               onRefresh: () async {
+                final service = ref.read(voterServiceProvider);
+                await Future.wait([
+                  service.getVoterCount(forceRefresh: true),
+                  service.getVotedVoterCount(forceRefresh: true),
+                ]);
                 ref.invalidate(voterCountProvider);
+                ref.invalidate(votedCountProvider);
                 await ref.read(voterCountProvider.future).catchError((_) => 0);
               },
               child: CustomScrollView(
@@ -297,22 +309,22 @@ class DashboardScreen extends ConsumerWidget {
                             icon: Icons.people_rounded,
                             title: l10n.dashboard_totalVoters,
                             value: voterCountAsync.when(
-                              data: (count) => count > 0
-                                  ? L10nFormat.number(context, count)
-                                  : L10nFormat.number(context, 12458),
+                              data: (count) => L10nFormat.number(context, count),
                               loading: () => '...',
-                              error: (_, _) => L10nFormat.number(context, 12458),
+                              error: (_, _) => '-',
                             ),
                             color: AppTheme.primaryDark,
-                            badge: l10n.dashboard_liveBadge,
                             onTap: () => ref.read(mainNavProvider.notifier).state = 2,
                           );
                           final votedCard = _QuickStatCard(
                             icon: Icons.how_to_vote_rounded,
                             title: l10n.dashboard_votedToday,
-                            value: L10nFormat.number(context, 847),
+                            value: votedCountAsync.when(
+                              data: (count) => L10nFormat.number(context, count),
+                              loading: () => '...',
+                              error: (_, _) => '-',
+                            ),
                             color: AppTheme.successColor,
-                            badge: L10nFormat.digits(context, '+12%'),
                             onTap: () => ref.read(mainNavProvider.notifier).state = 1,
                           );
 
@@ -602,7 +614,6 @@ class _QuickStatCard extends StatelessWidget {
   final String title;
   final String value;
   final Color color;
-  final String badge;
   final VoidCallback? onTap;
 
   const _QuickStatCard({
@@ -610,7 +621,6 @@ class _QuickStatCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.color,
-    required this.badge,
     this.onTap,
   });
 
@@ -622,24 +632,13 @@ class _QuickStatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.11),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: AppStatusPill(label: badge, color: color),
-                ),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.11),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(height: 14),
           Text(
@@ -700,6 +699,20 @@ List<_ActionItem> _getActions(AppLocalizations l10n) => [
         icon: Icons.group_rounded,
         color: AppTheme.brand800,
         route: 'tab:3:${AppRoutes.userManagement}',
+      ),
+      _ActionItem(
+        label: l10n.dashboard_boothMgt,
+        subtitle: l10n.dashboard_boothMgtDesc,
+        icon: Icons.how_to_vote_rounded,
+        color: AppTheme.successColor,
+        route: AppRoutes.boothManagement,
+      ),
+      _ActionItem(
+        label: l10n.dashboard_electionMgt,
+        subtitle: l10n.dashboard_electionMgtDesc,
+        icon: Icons.ballot_rounded,
+        color: AppTheme.warningDark,
+        route: AppRoutes.electionManagement,
       ),
       _ActionItem(
         label: l10n.dashboard_statistics,

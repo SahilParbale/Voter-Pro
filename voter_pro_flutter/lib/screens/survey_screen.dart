@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class SurveyScreen extends StatefulWidget {
+class SurveyScreen extends ConsumerStatefulWidget {
   const SurveyScreen({super.key});
 
   @override
-  State<SurveyScreen> createState() => _SurveyScreenState();
+  ConsumerState<SurveyScreen> createState() => _SurveyScreenState();
 }
 
-class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderStateMixin {
+class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   bool _showForm = false;
 
@@ -32,10 +38,38 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  void _submitSurvey() {
+  Future<void> _submitSurvey() async {
     final l10n = AppLocalizations.of(context)!;
-    if (_formKey.currentState?.validate() ?? false) {
-      _formKey.currentState?.save();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    _formKey.currentState?.save();
+
+    final voterName = (_surveyData['name'] ?? '').toString().trim();
+    final mobile = (_surveyData['mobile'] ?? '').toString().trim();
+    final address = (_surveyData['address'] ?? '').toString().trim();
+    final profession = (_surveyData['profession'] ?? '').toString().trim();
+    final pref = (_surveyData['politicalPreference'] ?? '').toString().trim();
+    final likely = (_surveyData['likelyToVote'] ?? '').toString().trim();
+    final issues = (_surveyData['issues'] ?? '').toString().trim();
+    final suggestions = (_surveyData['suggestions'] ?? '').toString().trim();
+
+    try {
+      await ref.read(voterServiceProvider).submitTenantQuery(
+            title: 'Non-Voter Survey: $voterName',
+            category: 'survey',
+            priority: 'normal',
+            userName: ref.read(activeTenantProvider)?.name ?? 'Field Worker',
+            description: [
+              'Name: $voterName',
+              if (mobile.isNotEmpty) 'Mobile: $mobile',
+              if (address.isNotEmpty) 'Address: $address',
+              if (profession.isNotEmpty) 'Profession: $profession',
+              if (pref.isNotEmpty) 'Preference: $pref',
+              if (likely.isNotEmpty) 'Likely To Vote: $likely',
+              if (issues.isNotEmpty) 'Issues: $issues',
+              if (suggestions.isNotEmpty) 'Suggestions: $suggestions',
+            ].join(' | '),
+          );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.survey_submitSuccess),
@@ -46,6 +80,14 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
         _showForm = false;
         _surveyData.clear();
       });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to submit survey: $e'),
+          backgroundColor: AppTheme.errorColor,
+        ),
+      );
     }
   }
 
@@ -143,15 +185,26 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                           controller: _tabController,
                           children: [
                             _buildNonVoterTab(l10n, isDesktop: true),
-                            AppEmptyState(
+                            _buildLauncherTab(
                               icon: Icons.people_outline_rounded,
                               title: l10n.survey_nameWiseTitle,
-                              subtitle: l10n.survey_nameWiseSubtitle,
+                              subtitle: 'Pick a voter by name and open their live field survey form.',
+                              buttonLabel: 'Open Name-Wise Survey List',
+                              onPressed: () => ref.read(desktopNavProvider.notifier).setScreen(
+                                    'search',
+                                    searchType: 'name',
+                                    title: l10n.survey_nameWiseTitle,
+                                  ),
                             ),
-                            AppEmptyState(
+                            _buildLauncherTab(
                               icon: Icons.business_rounded,
                               title: l10n.survey_societyWiseTitle,
-                              subtitle: l10n.survey_societyWiseSubtitle,
+                              subtitle: 'Browse housing societies and record member-by-member surveys.',
+                              buttonLabel: 'Browse Societies',
+                              onPressed: () => ref.read(desktopNavProvider.notifier).setScreen(
+                                    'society_wise',
+                                    title: l10n.survey_societyWiseTitle,
+                                  ),
                             ),
                           ],
                         ),
@@ -246,15 +299,25 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                     controller: _tabController,
                     children: [
                       _buildNonVoterTab(l10n),
-                      AppEmptyState(
+                      _buildLauncherTab(
                         icon: Icons.people_outline_rounded,
                         title: l10n.survey_nameWiseTitle,
-                        subtitle: l10n.survey_nameWiseSubtitle,
+                        subtitle: 'Pick a voter by name and open their live field survey form.',
+                        buttonLabel: 'Open Name-Wise Survey List',
+                        onPressed: () => context.push(
+                          AppRoutes.search,
+                          extra: <String, dynamic>{
+                            'searchType': 'name',
+                            'title': l10n.survey_nameWiseTitle,
+                          },
+                        ),
                       ),
-                      AppEmptyState(
+                      _buildLauncherTab(
                         icon: Icons.business_rounded,
                         title: l10n.survey_societyWiseTitle,
-                        subtitle: l10n.survey_societyWiseSubtitle,
+                        subtitle: 'Browse housing societies and record member-by-member surveys.',
+                        buttonLabel: 'Browse Societies',
+                        onPressed: () => context.push(AppRoutes.societyWise),
                       ),
                     ],
                   ),
@@ -510,6 +573,62 @@ class _SurveyScreenState extends State<SurveyScreen> with SingleTickerProviderSt
                 ),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLauncherTab({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String buttonLabel,
+    required VoidCallback onPressed,
+  }) {
+    return ListView(
+      padding: const EdgeInsets.all(AppTheme.pagePadding),
+      children: [
+        AppCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppTheme.brand50,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppTheme.brand200),
+                ),
+                child: Icon(icon, size: 30, color: AppTheme.primaryDark),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.inkPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  color: AppTheme.inkMuted,
+                  fontSize: 13.5,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton.icon(
+                onPressed: onPressed,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                label: Text(buttonLabel),
+              ),
+            ],
           ),
         ),
       ],
