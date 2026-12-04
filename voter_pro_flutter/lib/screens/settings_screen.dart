@@ -9,8 +9,14 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/services/excel_service.dart';
+import 'package:voter_pro_flutter/services/printer_service.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/printer_dialog.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -276,6 +282,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
             const Divider(height: 12),
             _buildToolLinkTile(
+              icon: Icons.print_rounded,
+              color: AppTheme.primaryDark,
+              title: 'Printer & Election Slip Setup',
+              subtitle: ref.watch(printerServiceProvider).isConnected
+                  ? 'Connected: ${ref.watch(printerServiceProvider).connectedName} (${ref.watch(printerServiceProvider).paperSize.label})'
+                  : 'Connect Bluetooth thermal printer or configure ${ref.watch(printerServiceProvider).paperSize.label}',
+              onTap: () => showPrinterConnectionSheet(context, ref),
+            ),
+            const Divider(height: 12),
+            _buildToolLinkTile(
               icon: Icons.qr_code_scanner_rounded,
               color: AppTheme.primaryDark,
               title: l10n.scanner_qrTitle,
@@ -497,13 +513,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               },
             ),
             const SizedBox(height: 24),
+            if (ref.watch(activeTenantProvider)?.canEditRoll ?? false) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      final count = await ExcelService.pickAndImportVoters(
+                        ref.read(voterServiceProvider),
+                      );
+                      if (count == null || !mounted) return;
+                      ref.invalidate(voterCountProvider);
+                      ref.invalidate(votedCountProvider);
+                      ref.invalidate(voterStatisticsProvider);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Imported $count voter record(s) from Excel.'),
+                          backgroundColor: AppTheme.successColor,
+                        ),
+                      );
+                    } catch (e) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Import failed: $e'),
+                          backgroundColor: AppTheme.errorColor,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.upload_file_rounded, size: 20),
+                  label: const Text('Import Voter Roll (.xlsx)'),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton.icon(
-                onPressed: () {
+                onPressed: () async {
+                  final tid = ref.read(activeTenantIdProvider);
+                  if (tid != null) {
+                    await CacheService.instance.invalidateTenantVoterData(tid);
+                  }
+                  ref.invalidate(voterCountProvider);
+                  ref.invalidate(votedCountProvider);
+                  ref.invalidate(voterStatisticsProvider);
+                  if (!mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.settings_dataSyncing)),
+                    const SnackBar(
+                      content: Text('Cache refreshed and synced with server.'),
+                      backgroundColor: AppTheme.successColor,
+                    ),
                   );
                 },
                 icon: const Icon(Icons.sync_rounded, size: 20),

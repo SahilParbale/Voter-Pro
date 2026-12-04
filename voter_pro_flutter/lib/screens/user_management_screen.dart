@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/party_workers_dialog.dart';
 
 class UserManagementScreen extends ConsumerStatefulWidget {
   const UserManagementScreen({super.key});
@@ -335,12 +336,24 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
                               onClear: () => setState(() => _searchQuery = ''),
                             ),
                           ),
-                          AppStatusPill(
-                            label: l10n.users_authorizedCount(
-                              L10nFormat.number(context, filteredAdmins.length),
-                            ),
-                            color: AppTheme.primaryDark,
-                            icon: Icons.verified_user_outlined,
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => showPartyWorkersDialog(context, ref),
+                                icon: const Icon(Icons.groups_rounded, size: 17),
+                                label: const Text('Party Workers'),
+                              ),
+                              AppStatusPill(
+                                label: l10n.users_authorizedCount(
+                                  L10nFormat.number(context, filteredAdmins.length),
+                                ),
+                                color: AppTheme.primaryDark,
+                                icon: Icons.verified_user_outlined,
+                              ),
+                            ],
                           ),
                         ],
                       );
@@ -397,6 +410,12 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
             title: l10n.dashboard_users,
             subtitle: l10n.users_subtitle,
             actions: [
+              AppHeaderActionButton(
+                icon: Icons.groups_rounded,
+                tooltip: 'Party Workers',
+                onTap: () => showPartyWorkersDialog(context, ref),
+              ),
+              const SizedBox(width: 8),
               AppHeaderActionButton(
                 icon: Icons.refresh_rounded,
                 tooltip: l10n.common_refresh,

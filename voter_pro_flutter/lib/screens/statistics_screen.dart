@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -30,6 +32,10 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
   int _totalBooths = 0;
   List<Map<String, dynamic>> _ageData = [];
   List<Map<String, dynamic>> _genderData = [];
+  Map<String, dynamic> _rawStats = {};
+  Map<String, dynamic> _boothStats = {};
+  List<Map<String, dynamic>> _favourCounts = [];
+  bool _exporting = false;
 
   final List<Color> _chartColors = const [
     AppTheme.primaryDark,
@@ -70,6 +76,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
       }
 
       if (response.isNotEmpty) {
+        _rawStats = response;
         _totalVoters = (response['total_voters'] as num?)?.toInt() ?? 0;
 
         final ageGroups = response['age_groups'] as Map<String, dynamic>? ?? {};
@@ -102,11 +109,15 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
       }
 
       try {
-        final partsResponse = await _voterService.getDistinctPartNumbers(forceRefresh: forceRefresh);
+        final extras = await Future.wait([
+          _voterService.getDistinctPartNumbers(forceRefresh: forceRefresh),
+          _voterService.getBoothVotingStats(forceRefresh: forceRefresh),
+        ]);
         if (mounted &&
             gen == _requestGeneration &&
             epoch == ref.read(tenantEpochProvider)) {
-          _totalBooths = partsResponse.length;
+          _totalBooths = (extras[0] as List).length;
+          _boothStats = extras[1] as Map<String, dynamic>;
         }
       } catch (_) {
         if (mounted &&
@@ -115,6 +126,14 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
           _totalBooths = 0;
         }
       }
+      // Load heavy favour breakdown asynchronously after charts & KPIs are already painted.
+      _voterService.getFavourCounts(forceRefresh: forceRefresh).then((favs) {
+        if (mounted &&
+            gen == _requestGeneration &&
+            epoch == ref.read(tenantEpochProvider)) {
+          setState(() => _favourCounts = favs);
+        }
+      }).catchError((_) {});
     } catch (e) {
       if (mounted &&
           gen == _requestGeneration &&
@@ -169,11 +188,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
               AppHeaderActionButton(
                 icon: Icons.download_rounded,
                 tooltip: l10n.common_export,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.stats_exportComingSoon)),
-                  );
-                },
+                onTap: _exporting ? () {} : _exportStatisticsExcel,
               ),
             ],
             bottom: Container(
@@ -260,7 +275,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                               children: [
                                 _buildAgeTab(l10n),
                                 _buildGenderTab(l10n),
-                                _buildComingSoonTab(l10n),
+                                _buildCountersTab(l10n),
                               ],
                             ),
                           ),
@@ -308,13 +323,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                 color: AppTheme.successColor,
               );
               final exportBtn = ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.stats_exportComingSoon)),
-                  );
-                },
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: Text(l10n.common_export),
+                onPressed: _exporting ? null : _exportStatisticsExcel,
+                icon: _exporting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.download_rounded, size: 18),
+                label: Text(_exporting ? 'Exporting...' : l10n.common_export),
               );
 
               return Column(
@@ -353,7 +373,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                     _buildAgeCard(l10n),
                     const SizedBox(height: 16),
                     _buildGenderCard(l10n),
-                  ] else
+                    const SizedBox(height: 16),
+                    _buildCountersCard(l10n),
+                  ] else ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -362,6 +384,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                         Expanded(child: _buildGenderCard(l10n)),
                       ],
                     ),
+                    const SizedBox(height: 16),
+                    _buildCountersCard(l10n),
+                  ],
                 ],
               );
             },
@@ -611,11 +636,128 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
     );
   }
 
-  Widget _buildComingSoonTab(AppLocalizations l10n) {
-    return AppEmptyState(
-      icon: Icons.trending_up_rounded,
-      title: l10n.stats_comingSoonTitle,
-      subtitle: l10n.stats_comingSoonDesc,
+  Future<void> _exportStatisticsExcel() async {
+    setState(() => _exporting = true);
+    try {
+      final msg = await ExcelService.exportStatistics(
+        stats: {
+          'total': _totalVoters,
+          'booths': _totalBooths,
+          'gender': _rawStats['gender_groups'] ?? const {},
+          'ageGroups': _rawStats['age_groups'] ?? const {},
+        },
+        favourCounts: _favourCounts,
+        boothStats: _boothStats,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppTheme.successColor),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export failed: $e'), backgroundColor: AppTheme.errorColor),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Widget _buildCountersTab(AppLocalizations l10n) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        10,
+        AppTheme.pagePadding,
+        24,
+      ),
+      children: [
+        _buildCountersCard(l10n),
+      ],
+    );
+  }
+
+  Widget _buildCountersCard(AppLocalizations l10n) {
+    final voted = (_boothStats['voted_count'] as num?)?.toInt() ?? 0;
+    final pending = (_boothStats['pending_count'] as num?)?.toInt() ??
+        (_totalVoters - voted).clamp(0, _totalVoters);
+    final total = _totalVoters > 0 ? _totalVoters : (voted + pending);
+    final turnoutPct = total > 0 ? (voted / total * 100).round() : 0;
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppTheme.brand50,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(
+                  Icons.how_to_vote_rounded,
+                  size: 18,
+                  color: AppTheme.primaryDark,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'Turnout & Favour Summary',
+                style: GoogleFonts.inter(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.inkPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _DistributionBarRow(
+            label: 'Votes Polled',
+            countText: '${L10nFormat.number(context, voted)} ($turnoutPct%)',
+            progress: total > 0 ? voted / total : 0,
+            color: AppTheme.successColor,
+          ),
+          const SizedBox(height: 12),
+          _DistributionBarRow(
+            label: 'Pending Votes',
+            countText: '${L10nFormat.number(context, pending)} (${100 - turnoutPct}%)',
+            progress: total > 0 ? pending / total : 0,
+            color: AppTheme.warningDark,
+          ),
+          if (_favourCounts.isNotEmpty) ...[
+            const Divider(height: 24),
+            Text(
+              'Favour Breakdown',
+              style: GoogleFonts.inter(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.inkSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ..._favourCounts.take(8).toList().asMap().entries.map((entry) {
+              final row = entry.value;
+              final count = (row['voter_count'] as num?)?.toInt() ?? 0;
+              final label = (row['label'] ?? 'Unassigned').toString();
+              final pct = total > 0 ? (count / total * 100).round() : 0;
+              final color = _chartColors[entry.key % _chartColors.length];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _DistributionBarRow(
+                  label: label,
+                  countText: '${L10nFormat.number(context, count)} ($pct%)',
+                  progress: total > 0 ? (count / total).clamp(0.0, 1.0) : 0.0,
+                  color: color,
+                ),
+              );
+            }),
+          ],
+        ],
+      ),
     );
   }
 }

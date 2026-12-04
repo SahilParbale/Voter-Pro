@@ -232,33 +232,31 @@ class _FavourAllocationViewState extends ConsumerState<FavourAllocationView> {
               ),
               SizedBox(
                 width: 210,
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                        ? _selectedPart
-                        : 'all',
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(
-                        value: 'all',
-                        child: Text(l10n.group_allPartBooths(
-                          L10nFormat.number(context, _parts.length),
-                        )),
+                child: AppDropdown<String>(
+                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                      ? _selectedPart
+                      : 'all',
+                  prefixIcon: const Icon(Icons.ballot_outlined),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text(l10n.group_allPartBooths(
+                        L10nFormat.number(context, _parts.length),
+                      )),
+                    ),
+                    ..._parts.map(
+                      (p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(l10n.group_partBoothItem(p)),
                       ),
-                      ..._parts.map(
-                        (p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(l10n.group_partBoothItem(p)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() => _selectedPart = v);
-                      _loadCounts();
-                      _loadVoters();
-                    },
-                  ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedPart = v);
+                    _loadCounts();
+                    _loadVoters();
+                  },
                 ),
               ),
             ],
@@ -316,12 +314,10 @@ class _FavourAllocationViewState extends ConsumerState<FavourAllocationView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DropdownButtonFormField<String>(
+                  AppDropdownField<String>(
                     initialValue: _favourOptions.contains(_selectedFavour) ? _selectedFavour : null,
-                    decoration: const InputDecoration(
-                      labelText: 'Select Party / Favour Status',
-                      prefixIcon: Icon(Icons.flag_outlined),
-                    ),
+                    labelText: 'Select Party / Favour Status',
+                    prefixIcon: const Icon(Icons.flag_outlined),
                     items: _favourOptions
                         .map((f) => DropdownMenuItem(value: f, child: Text(f)))
                         .toList(),

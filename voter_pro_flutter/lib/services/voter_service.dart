@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/constants.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
@@ -147,6 +148,27 @@ class DuplicateGroupPage {
   bool get isStaleCursor => status == 'CURSOR_STALE_SUMMARY_VERSION';
 }
 
+/// Generic keyset-cursor page container used across booth, family, allocation,
+/// outreach, and problem list endpoints to avoid expensive SQL OFFSET scans.
+class CursorMapPage {
+  final List<Map<String, dynamic>> items;
+  final int? nextCursorInt;
+  final String? nextCursorText;
+  final String? nextCursorSubText;
+  final dynamic nextCursorId;
+
+  const CursorMapPage({
+    required this.items,
+    this.nextCursorInt,
+    this.nextCursorText,
+    this.nextCursorSubText,
+    this.nextCursorId,
+  });
+
+  bool hasMore(int pageSize) =>
+      items.length >= pageSize && (nextCursorId != null || nextCursorText != null);
+}
+
 /// Tenant-aware Supabase voter service enforcing strict `tenant_id` scoping,
 /// `tenant:{tenant_id}:...` L1/L2 caching with SWR, cursor pagination, and
 /// idempotent retries on transient lock contention (`40P01` / `55P03`).
@@ -155,7 +177,7 @@ class VoterService {
       'id,tenant_id,slnoinpart,epic_number,applicant_full_name,applicant_full_name_l1,'
       'relation_full_name,relation_full_name_l1,relation_type,house_number,'
       'age,gender,v_address,v_address_l1,booth_address,booth_address_l1,'
-      'ac_no,part_no,mobile_number,party_worker,caste,nagar,society,'
+      'ac_no,part_no,mobile_number,party_worker,visited_by,caste,nagar,society,'
       'education,profession,survey_status,favor_status,party,has_voted,'
       'is_dead,is_special,birthday';
 
@@ -1226,7 +1248,7 @@ class VoterService {
   }
 
   // ---------------------------------------------------------------------------
-  // Booth Management (Multi-Tenant RLS + Batch Polling RPCs)
+  // Booth Management (Precomputed Stats + Keyset Cursors + 75% Prefetch)
   // ---------------------------------------------------------------------------
 
   Future<Map<String, dynamic>> getBoothVotingStats({
@@ -1250,6 +1272,113 @@ class VoterService {
     );
   }
 
+  Future<CursorMapPage> getVotersByVotingStatusPage({
+    required bool voted,
+    String partNo = 'all',
+    String searchTerm = '',
+    int? cursorSlno,
+    String? cursorId,
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) async {
+    final safeTerm = searchTerm.replaceAll(',', '').trim();
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final cursorSig = cursorId != null
+        ? 'c:$cursorSlno:$cursorId'
+        : 'p:$page:$pageSize';
+
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: CacheService.votersPageKey(
+        tenantId,
+        'voted:$voted:$normPart:${safeTerm.toLowerCase()}:$cursorSig:$pageSize',
+      ),
+      softTtl: const Duration(seconds: 20),
+      hardTtl: const Duration(minutes: 10),
+      forceRefresh: forceRefresh,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
+      fetcher: () async {
+        try {
+          final resp = await _supabase.rpc('get_tenant_booth_voters_cursor', params: {
+            'p_tenant_id': tenantId,
+            'p_voted': voted,
+            'p_part_no': normPart,
+            'p_search': safeTerm,
+            'p_cursor_slno': cursorSlno,
+            'p_cursor_id': cursorId,
+            'p_limit': pageSize,
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_booth_voters_cursor');
+          if (!missingRpc) rethrow;
+
+          final start = page * pageSize;
+          final end = start + pageSize - 1;
+          var q = _supabase
+              .from(kVotersTable)
+              .select(listColumns)
+              .eq('tenant_id', tenantId);
+          if (voted) {
+            q = q.or('has_voted.eq.true,favor_status.eq.voted');
+          } else {
+            q = q.or('has_voted.is.null,has_voted.eq.false').or('favor_status.is.null,favor_status.neq.voted');
+          }
+          if (normPart != 'ALL') {
+            q = q.eq('part_no', normPart);
+          }
+          if (safeTerm.isNotEmpty) {
+            q = q.or(
+              'applicant_full_name.ilike.*$safeTerm*,'
+              'applicant_full_name_l1.ilike.*$safeTerm*,'
+              'epic_number.ilike.*$safeTerm*,'
+              'mobile_number.ilike.*$safeTerm*',
+            );
+          }
+          final rows = List<Map<String, dynamic>>.from(
+            await q.order('slnoinpart', ascending: true).order('id', ascending: true).range(start, end),
+          );
+          final last = rows.isNotEmpty ? rows.last : null;
+          return {
+            'items': rows,
+            'next_cursor_slno': last?['slnoinpart'],
+            'next_cursor_id': last?['id'],
+          };
+        }
+      },
+    );
+
+    final itemsRaw = (raw['items'] as List?) ?? const [];
+    return CursorMapPage(
+      items: itemsRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorInt: (raw['next_cursor_slno'] as num?)?.toInt(),
+      nextCursorId: raw['next_cursor_id']?.toString(),
+    );
+  }
+
+  Future<void> prefetchBoothVotersNextPage({
+    required bool voted,
+    String partNo = 'all',
+    String searchTerm = '',
+    int? cursorSlno,
+    String? cursorId,
+    required int nextPage,
+    int pageSize = 50,
+  }) async {
+    try {
+      await getVotersByVotingStatusPage(
+        voted: voted,
+        partNo: partNo,
+        searchTerm: searchTerm,
+        cursorSlno: cursorSlno,
+        cursorId: cursorId,
+        page: nextPage,
+        pageSize: pageSize,
+      );
+    } catch (_) {}
+  }
+
   Future<List<Map<String, dynamic>>> getVotersByVotingStatus({
     required bool voted,
     String partNo = 'all',
@@ -1258,48 +1387,15 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
-    final safeTerm = searchTerm.replaceAll(',', '').trim();
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'all' : partNo.trim();
-    return _cache.getOrFetch<List<Map<String, dynamic>>>(
-      key: CacheService.votersPageKey(
-        tenantId,
-        'voted:$voted:$normPart:${safeTerm.toLowerCase()}:$page:$pageSize',
-      ),
-      softTtl: const Duration(seconds: 20),
-      hardTtl: const Duration(minutes: 10),
+    final res = await getVotersByVotingStatusPage(
+      voted: voted,
+      partNo: partNo,
+      searchTerm: searchTerm,
+      page: page,
+      pageSize: pageSize,
       forceRefresh: forceRefresh,
-      decode: _decodeList,
-      fetcher: () async {
-        final start = page * pageSize;
-        final end = start + pageSize - 1;
-        var q = _supabase
-            .from(kVotersTable)
-            .select(listColumns)
-            .eq('tenant_id', tenantId);
-
-        if (voted) {
-          q = q.or('has_voted.eq.true,favor_status.eq.voted');
-        } else {
-          q = q.or('has_voted.is.null,has_voted.eq.false').or('favor_status.is.null,favor_status.neq.voted');
-        }
-        if (normPart != 'all') {
-          q = q.eq('part_no', normPart);
-        }
-        if (safeTerm.isNotEmpty) {
-          q = q.or(
-            'applicant_full_name.ilike.*$safeTerm*,'
-            'applicant_full_name_l1.ilike.*$safeTerm*,'
-            'epic_number.ilike.*$safeTerm*,'
-            'mobile_number.ilike.*$safeTerm*',
-          );
-        }
-        final rows = await q
-            .order('slnoinpart', ascending: true)
-            .order('id', ascending: true)
-            .range(start, end);
-        return List<Map<String, dynamic>>.from(rows);
-      },
     );
+    return res.items;
   }
 
   Future<int> bulkMarkVotersVoted(
@@ -1324,99 +1420,332 @@ class VoterService {
     return (res['updated_count'] as num?)?.toInt() ?? 0;
   }
 
-  Future<List<Map<String, dynamic>>> getFamilyVotingGroups({
+  Future<CursorMapPage> getFamilyVotingGroupsPage({
     String partNo = 'all',
     String searchQuery = '',
-    int page = 0,
+    int? cursorTotal,
+    String? cursorPart,
+    String? cursorHouse,
     int pageSize = 30,
     bool forceRefresh = false,
   }) async {
     final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
     final safeSearch = searchQuery.trim();
-    return _cache.getOrFetch<List<Map<String, dynamic>>>(
-      key: 'tenant:$tenantId:family_voting:$normPart:${safeSearch.toLowerCase()}:$page:$pageSize',
-      softTtl: const Duration(seconds: 30),
+    final cursorSig = cursorHouse != null
+        ? 'c:$cursorTotal:$cursorPart:$cursorHouse'
+        : 'p0:$pageSize';
+
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:family_voting:$normPart:${safeSearch.toLowerCase()}:$cursorSig',
+      softTtl: const Duration(minutes: 1),
       hardTtl: const Duration(minutes: 15),
       forceRefresh: forceRefresh,
-      decode: _decodeList,
+      persistToDisk: !kIsWeb,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
         final res = await _supabase.rpc('get_tenant_family_voting_groups', params: {
           'p_tenant_id': tenantId,
           'p_part_no': normPart,
           'p_search': safeSearch,
-          'p_offset': page * pageSize,
+          'p_cursor_total': cursorTotal,
+          'p_cursor_part': cursorPart,
+          'p_cursor_house': cursorHouse,
           'p_limit': pageSize,
         });
-        final map = Map<String, dynamic>.from(res as Map);
-        final groups = (map['groups'] as List?) ?? const [];
-        return groups.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        return Map<String, dynamic>.from(res as Map);
       },
+    );
+
+    final groups = (raw['groups'] as List?) ?? const [];
+    return CursorMapPage(
+      items: groups.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorInt: (raw['next_cursor_total'] as num?)?.toInt(),
+      nextCursorText: raw['next_cursor_part']?.toString(),
+      nextCursorSubText: raw['next_cursor_house']?.toString(),
+      nextCursorId: raw['next_cursor_house']?.toString(),
     );
   }
 
+  Future<void> prefetchFamilyVotingNextPage({
+    String partNo = 'all',
+    String searchQuery = '',
+    int? cursorTotal,
+    String? cursorPart,
+    String? cursorHouse,
+    int pageSize = 30,
+  }) async {
+    try {
+      await getFamilyVotingGroupsPage(
+        partNo: partNo,
+        searchQuery: searchQuery,
+        cursorTotal: cursorTotal,
+        cursorPart: cursorPart,
+        cursorHouse: cursorHouse,
+        pageSize: pageSize,
+      );
+    } catch (_) {}
+  }
+
   // ---------------------------------------------------------------------------
-  // Election Management (Batch Allocations, Favour, Prabhag Problems)
+  // Election Management (Precomputed First Names + Keyset Cursors + Prefetch)
   // ---------------------------------------------------------------------------
 
-  Future<List<Map<String, dynamic>>> getFirstNameCounts({
+  Future<CursorMapPage> getFirstNameCountsPage({
     String search = '',
-    int limit = 80,
+    int? cursorCount,
+    int? cursorId,
+    int limit = 50,
     bool forceRefresh = false,
   }) async {
     final q = search.trim();
-    return _cache.getOrFetch<List<Map<String, dynamic>>>(
-      key: 'tenant:$tenantId:first_names:${q.toLowerCase()}:$limit',
-      softTtl: const Duration(minutes: 10),
-      hardTtl: const Duration(hours: 6),
+    final cursorSig = cursorId != null ? 'c:$cursorCount:$cursorId' : 'p0:$limit';
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:first_names:${q.toLowerCase()}:$cursorSig:$limit',
+      softTtl: const Duration(minutes: 15),
+      hardTtl: const Duration(hours: 24),
       forceRefresh: forceRefresh,
-      decode: _decodeList,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        final res = await _supabase.rpc('get_tenant_first_name_counts', params: {
-          'p_tenant_id': tenantId,
-          'p_search': q,
-          'p_limit': limit,
-        });
-        return List<Map<String, dynamic>>.from(res as List);
+        try {
+          final res = await _supabase.rpc('get_tenant_first_name_counts_cursor', params: {
+            'p_tenant_id': tenantId,
+            'p_search': q,
+            'p_cursor_count': cursorCount,
+            'p_cursor_id': cursorId,
+            'p_limit': limit,
+          });
+          final rows = List<Map<String, dynamic>>.from(res as List);
+          final last = rows.isNotEmpty ? rows.last : null;
+          return {
+            'items': rows,
+            'next_cursor_count': last?['voter_count'],
+            'next_cursor_id': last?['id'],
+          };
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_first_name_counts_cursor');
+          if (!missingRpc) rethrow;
+
+          final res = await _supabase.rpc('get_tenant_first_name_counts', params: {
+            'p_tenant_id': tenantId,
+            'p_search': q,
+            'p_limit': limit,
+          });
+          final rows = List<Map<String, dynamic>>.from(res as List);
+          return {'items': rows, 'next_cursor_count': null, 'next_cursor_id': null};
+        }
       },
+    );
+
+    final itemsRaw = (raw['items'] as List?) ?? const [];
+    return CursorMapPage(
+      items: itemsRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorInt: (raw['next_cursor_count'] as num?)?.toInt(),
+      nextCursorId: (raw['next_cursor_id'] as num?)?.toInt(),
     );
   }
 
-  Future<List<Map<String, dynamic>>> getVotersMissingField({
+  Future<void> prefetchFirstNameCountsNextPage({
+    String search = '',
+    int? cursorCount,
+    int? cursorId,
+    int limit = 50,
+  }) async {
+    try {
+      await getFirstNameCountsPage(
+        search: search,
+        cursorCount: cursorCount,
+        cursorId: cursorId,
+        limit: limit,
+      );
+    } catch (_) {}
+  }
+
+  Future<CursorMapPage> getVotersMissingFieldPage({
     required String field,
     String partNo = 'all',
     String searchTerm = '',
+    String? cursorName,
+    String? cursorId,
     int page = 0,
     int pageSize = 50,
+    bool forceRefresh = false,
   }) async {
     if (field != 'education' && field != 'profession') {
       throw ArgumentError('Unsupported allocation field: $field');
     }
     final safeTerm = searchTerm.replaceAll(',', '').trim();
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'all' : partNo.trim();
-    final start = page * pageSize;
-    final end = start + pageSize - 1;
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final cursorSig = cursorId != null ? 'c:$cursorName:$cursorId' : 'p:$page';
 
-    var q = _supabase
-        .from(kVotersTable)
-        .select(listColumns)
-        .eq('tenant_id', tenantId)
-        .or('$field.is.null,$field.eq.');
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:missing:$field:$normPart:${safeTerm.toLowerCase()}:$cursorSig:$pageSize',
+      softTtl: const Duration(minutes: 2),
+      hardTtl: const Duration(minutes: 15),
+      forceRefresh: forceRefresh,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
+      fetcher: () async {
+        try {
+          final resp = await _supabase.rpc('get_tenant_voters_missing_field_cursor', params: {
+            'p_tenant_id': tenantId,
+            'p_field': field,
+            'p_part_no': normPart,
+            'p_search': safeTerm,
+            'p_cursor_name': cursorName,
+            'p_cursor_id': cursorId,
+            'p_limit': pageSize,
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        } on PostgrestException catch (e) {
+          final missingRpc = e.code == 'PGRST202' ||
+              e.message.contains('get_tenant_voters_missing_field_cursor');
+          if (!missingRpc) rethrow;
 
-    if (normPart != 'all') {
-      q = q.eq('part_no', normPart);
-    }
-    if (safeTerm.isNotEmpty) {
-      q = q.or(
-        'applicant_full_name.ilike.*$safeTerm*,'
-        'applicant_full_name_l1.ilike.*$safeTerm*,'
-        'epic_number.ilike.*$safeTerm*',
+          final start = page * pageSize;
+          final end = start + pageSize - 1;
+          var q = _supabase
+              .from(kVotersTable)
+              .select(listColumns)
+              .eq('tenant_id', tenantId)
+              .or('$field.is.null,$field.eq.');
+          if (normPart != 'ALL') q = q.eq('part_no', normPart);
+          if (safeTerm.isNotEmpty) {
+            q = q.or(
+              'applicant_full_name.ilike.*$safeTerm*,'
+              'applicant_full_name_l1.ilike.*$safeTerm*,'
+              'epic_number.ilike.*$safeTerm*',
+            );
+          }
+          final rows = List<Map<String, dynamic>>.from(
+            await q.order('applicant_full_name', ascending: true).order('id', ascending: true).range(start, end),
+          );
+          final last = rows.isNotEmpty ? rows.last : null;
+          return {
+            'items': rows,
+            'next_cursor_name': last?['applicant_full_name'] ?? '',
+            'next_cursor_id': last?['id'],
+          };
+        }
+      },
+    );
+
+    final itemsRaw = (raw['items'] as List?) ?? const [];
+    return CursorMapPage(
+      items: itemsRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorText: raw['next_cursor_name']?.toString(),
+      nextCursorId: raw['next_cursor_id']?.toString(),
+    );
+  }
+
+  Future<void> prefetchMissingFieldNextPage({
+    required String field,
+    String partNo = 'all',
+    String searchTerm = '',
+    String? cursorName,
+    String? cursorId,
+    required int nextPage,
+    int pageSize = 50,
+  }) async {
+    try {
+      await getVotersMissingFieldPage(
+        field: field,
+        partNo: partNo,
+        searchTerm: searchTerm,
+        cursorName: cursorName,
+        cursorId: cursorId,
+        page: nextPage,
+        pageSize: pageSize,
       );
-    }
-    final rows = await q
-        .order('applicant_full_name', ascending: true)
-        .order('id', ascending: true)
-        .range(start, end);
-    return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {}
+  }
+
+  Future<CursorMapPage> getMobileVotersPage({
+    String partNo = 'all',
+    String searchTerm = '',
+    bool onlyWithMobile = true,
+    int? cursorSlno,
+    String? cursorId,
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) async {
+    final safeTerm = searchTerm.replaceAll(',', '').trim();
+    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final cursorSig = cursorId != null ? 'c:$cursorSlno:$cursorId' : 'p:$page';
+
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:mobile:$onlyWithMobile:$normPart:${safeTerm.toLowerCase()}:$cursorSig:$pageSize',
+      softTtl: const Duration(minutes: 5),
+      hardTtl: const Duration(hours: 2),
+      forceRefresh: forceRefresh,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
+      fetcher: () async {
+        try {
+          final resp = await _supabase.rpc('get_tenant_mobile_voters_cursor', params: {
+            'p_tenant_id': tenantId,
+            'p_part_no': normPart,
+            'p_search': safeTerm,
+            'p_only_mobile': onlyWithMobile,
+            'p_cursor_slno': cursorSlno,
+            'p_cursor_id': cursorId,
+            'p_limit': pageSize,
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_mobile_voters_cursor');
+          if (!missingRpc) rethrow;
+          final rows = (onlyWithMobile && safeTerm.isEmpty && normPart == 'ALL')
+              ? await getSpecialVotersPage(filterType: 'mobile', page: page, pageSize: pageSize)
+              : await searchVotersAdvanced(
+                  filters: AdvancedSearchFilters(
+                    term: safeTerm.isEmpty ? null : safeTerm,
+                    boothNo: normPart == 'ALL' ? null : normPart,
+                  ),
+                  page: page,
+                  pageSize: pageSize,
+                );
+          final filtered = onlyWithMobile
+              ? rows.where((v) => (v['mobile_number']?.toString().trim() ?? '').isNotEmpty).toList()
+              : rows;
+          final last = filtered.isNotEmpty ? filtered.last : null;
+          return {
+            'items': filtered,
+            'next_cursor_slno': last?['slnoinpart'],
+            'next_cursor_id': last?['id'],
+          };
+        }
+      },
+    );
+
+    final itemsRaw = (raw['items'] as List?) ?? const [];
+    return CursorMapPage(
+      items: itemsRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorInt: (raw['next_cursor_slno'] as num?)?.toInt(),
+      nextCursorId: raw['next_cursor_id']?.toString(),
+    );
+  }
+
+  Future<void> prefetchMobileVotersNextPage({
+    String partNo = 'all',
+    String searchTerm = '',
+    bool onlyWithMobile = true,
+    int? cursorSlno,
+    String? cursorId,
+    required int nextPage,
+    int pageSize = 50,
+  }) async {
+    try {
+      await getMobileVotersPage(
+        partNo: partNo,
+        searchTerm: searchTerm,
+        onlyWithMobile: onlyWithMobile,
+        cursorSlno: cursorSlno,
+        cursorId: cursorId,
+        page: nextPage,
+        pageSize: pageSize,
+      );
+    } catch (_) {}
   }
 
   Future<List<Map<String, dynamic>>> getFavourCounts({
@@ -1460,27 +1789,67 @@ class VoterService {
     });
     await _cache.invalidateTenantVoterData(tenantId);
     await _cache.invalidateByPrefix('tenant:$tenantId:favour_counts:');
+    await _cache.invalidateByPrefix('tenant:$tenantId:first_names:');
+    await _cache.invalidateByPrefix('tenant:$tenantId:missing:');
+    await _cache.invalidateByPrefix('tenant:$tenantId:mobile:');
     return (res['updated_count'] as num?)?.toInt() ?? 0;
   }
 
-  Future<List<Map<String, dynamic>>> getPrabhagProblems({
+  Future<CursorMapPage> getPrabhagProblemsPage({
+    String status = 'ALL',
+    String? cursorCreatedAt,
+    String? cursorId,
+    int pageSize = 30,
     bool forceRefresh = true,
   }) async {
-    return _cache.getOrFetch<List<Map<String, dynamic>>>(
-      key: 'tenant:$tenantId:prabhag_problems:list',
+    final normStatus = status.trim().isEmpty ? 'ALL' : status.trim();
+    final cursorSig = cursorId != null ? 'c:$cursorCreatedAt:$cursorId' : 'p0:$pageSize';
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:prabhag_problems:$normStatus:$cursorSig',
       softTtl: const Duration(seconds: 15),
       hardTtl: const Duration(minutes: 5),
       forceRefresh: forceRefresh,
       persistToDisk: false,
-      decode: _decodeList,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        final rows = await _supabase
-            .from('prabhag_problems')
-            .select()
-            .eq('tenant_id', tenantId)
-            .order('created_at', ascending: false);
-        return List<Map<String, dynamic>>.from(rows);
+        try {
+          final resp = await _supabase.rpc('get_tenant_prabhag_problems_cursor', params: {
+            'p_tenant_id': tenantId,
+            'p_status': normStatus,
+            'p_cursor_created_at': cursorCreatedAt,
+            'p_cursor_id': cursorId,
+            'p_limit': pageSize,
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_prabhag_problems_cursor');
+          if (!missingRpc) rethrow;
+          var q = _supabase
+              .from('prabhag_problems')
+              .select()
+              .eq('tenant_id', tenantId);
+          if (normStatus != 'ALL' && normStatus != 'All') {
+            q = q.eq('status', normStatus);
+          }
+          final rows = List<Map<String, dynamic>>.from(
+            await q.order('created_at', ascending: false).limit(pageSize),
+          );
+          final last = rows.isNotEmpty ? rows.last : null;
+          return {
+            'items': rows,
+            'next_cursor_created_at': last?['created_at'],
+            'next_cursor_id': last?['id'],
+          };
+        }
       },
+    );
+
+    final itemsRaw = (raw['items'] as List?) ?? const [];
+    return CursorMapPage(
+      items: itemsRaw.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      nextCursorText: raw['next_cursor_created_at']?.toString(),
+      nextCursorId: raw['next_cursor_id']?.toString(),
     );
   }
 
@@ -1534,5 +1903,171 @@ class VoterService {
         .eq('tenant_id', tenantId)
         .eq('id', id);
     await _cache.invalidateByPrefix('tenant:$tenantId:prabhag_problems:');
+  }
+
+  /// Fetch all members of a household in a booth using the composite `(tenant_id, part_no, house_number)` index.
+  Future<List<Map<String, dynamic>>> fetchVotersByHouse({
+    required String partNo,
+    required String houseNumber,
+    bool forceRefresh = false,
+  }) async {
+    final p = partNo.trim();
+    final h = houseNumber.trim();
+    if (p.isEmpty || h.isEmpty) return [];
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:house:${Uri.encodeComponent(p)}:${Uri.encodeComponent(h)}',
+      softTtl: const Duration(minutes: 5),
+      hardTtl: const Duration(hours: 12),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final rows = await _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId)
+            .eq('part_no', p)
+            .eq('house_number', h)
+            .order('slnoinpart', ascending: true)
+            .order('id', ascending: true)
+            .limit(40);
+        return List<Map<String, dynamic>>.from(rows);
+      },
+    );
+  }
+
+  /// Fetch booth metadata (`ac_no`, `booth_address`, `booth_address_l1`) ONLY for
+  /// the requested [partNos] (usually 1-2 booths), cached per booth in L1/L2.
+  Future<Map<String, Map<String, dynamic>>> getBoothAddressesForParts(
+    Iterable<String> partNos, {
+    bool forceRefresh = false,
+  }) async {
+    final parts = partNos
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    if (parts.isEmpty) return const {};
+    final out = <String, Map<String, dynamic>>{};
+    await Future.wait(
+      parts.map((part) async {
+        final row = await _cache.getOrFetch<Map<String, dynamic>?>(
+          key: 'tenant:$tenantId:booth_addr:$part',
+          softTtl: const Duration(hours: 12),
+          hardTtl: const Duration(days: 7),
+          forceRefresh: forceRefresh,
+          decode: (raw) => raw == null ? null : Map<String, dynamic>.from(raw as Map),
+          fetcher: () async {
+            final res = await _supabase
+                .from(kVotersTable)
+                .select('part_no,ac_no,booth_address,booth_address_l1')
+                .eq('tenant_id', tenantId)
+                .eq('part_no', part)
+                .limit(1)
+                .maybeSingle();
+            return res == null ? null : Map<String, dynamic>.from(res);
+          },
+        );
+        if (row != null) out[part] = row;
+      }),
+    );
+    return out;
+  }
+
+  /// Cached booth address & AC lookup (`part_no -> {ac_no, booth_address, booth_address_l1}`)
+  /// so printed election slips always include polling station info.
+  Future<Map<String, Map<String, dynamic>>> getBoothAddressMap({
+    bool forceRefresh = false,
+  }) async {
+    return _cache.getOrFetch<Map<String, Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:booths:addresses',
+      softTtl: const Duration(hours: 12),
+      hardTtl: const Duration(days: 7),
+      forceRefresh: forceRefresh,
+      decode: (raw) {
+        final out = <String, Map<String, dynamic>>{};
+        if (raw is Map) {
+          for (final entry in raw.entries) {
+            out[entry.key.toString()] = Map<String, dynamic>.from(entry.value as Map);
+          }
+        }
+        return out;
+      },
+      fetcher: () async {
+        final parts = await getDistinctPartNumbers(forceRefresh: forceRefresh);
+        return getBoothAddressesForParts(
+          parts.map((e) => e.toString()),
+          forceRefresh: forceRefresh,
+        );
+      },
+    );
+  }
+
+  /// Insert imported voter rows in tenant-scoped chunks and invalidate cached aggregates.
+  Future<int> bulkInsertVoters(List<Map<String, dynamic>> rows) async {
+    if (rows.isEmpty) return 0;
+    const chunkSize = 200;
+    var inserted = 0;
+    for (var i = 0; i < rows.length; i += chunkSize) {
+      final slice = rows
+          .skip(i)
+          .take(chunkSize)
+          .map((r) => <String, dynamic>{...r, 'tenant_id': tenantId})
+          .toList();
+      await _withTransientRetry(() async {
+        await _supabase.from(kVotersTable).insert(slice);
+      });
+      inserted += slice.length;
+    }
+    await _cache.invalidateTenantVoterData(tenantId);
+    return inserted;
+  }
+
+  /// Tenant-isolated CRUD for `party_workers`.
+  Future<List<Map<String, dynamic>>> getPartyWorkers({
+    bool forceRefresh = false,
+  }) async {
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:workers:list',
+      softTtl: const Duration(minutes: 2),
+      hardTtl: const Duration(hours: 12),
+      forceRefresh: forceRefresh,
+      decode: _decodeList,
+      fetcher: () async {
+        final rows = await _supabase
+            .from('party_workers')
+            .select()
+            .eq('tenant_id', tenantId)
+            .order('created_at', ascending: false);
+        return List<Map<String, dynamic>>.from(rows);
+      },
+    );
+  }
+
+  Future<void> addPartyWorker({
+    required String name,
+    required String mobile,
+    String? email,
+    String? address,
+    String? allocationArea,
+  }) async {
+    await _supabase.from('party_workers').insert({
+      'tenant_id': tenantId,
+      'name': name.trim(),
+      'mobile': mobile.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+      if (allocationArea != null && allocationArea.trim().isNotEmpty)
+        'allocation_area': allocationArea.trim(),
+    });
+    await _cache.invalidateByPrefix('tenant:$tenantId:workers:');
+  }
+
+  Future<void> deletePartyWorker(String id) async {
+    await _supabase
+        .from('party_workers')
+        .delete()
+        .eq('tenant_id', tenantId)
+        .eq('id', id);
+    await _cache.invalidateByPrefix('tenant:$tenantId:workers:');
   }
 }

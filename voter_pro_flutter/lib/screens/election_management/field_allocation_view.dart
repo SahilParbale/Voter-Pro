@@ -75,6 +75,9 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
   bool _hasMore = true;
   int _page = 0;
   int _gen = 0;
+  String? _cursorName;
+  String? _cursorId;
+  String? _lastPrefetchSig;
 
   String get _fieldKey =>
       widget.mode == AllocationFieldMode.education ? 'education' : 'profession';
@@ -132,40 +135,64 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
 
   void _onScroll() {
     if (!_scrollCtrl.hasClients || _loading || _loadingMore || !_hasMore) return;
-    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 220) {
+    final pos = _scrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '$_fieldKey:$_selectedPart:${_searchCtrl.text}:${_page + 1}:$_cursorName:$_cursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        ref.read(voterServiceProvider).prefetchMissingFieldNextPage(
+              field: _fieldKey,
+              partNo: _selectedPart,
+              searchTerm: _searchCtrl.text,
+              cursorName: _cursorName,
+              cursorId: _cursorId,
+              nextPage: _page + 1,
+              pageSize: 50,
+            );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 220) {
       _fetch(_page + 1);
     }
   }
 
-  Future<void> _fetch(int page) async {
+  Future<void> _fetch(int page, {bool forceRefresh = false}) async {
     final isFirst = page == 0;
     final epoch = ref.read(tenantEpochProvider);
     final gen = isFirst ? ++_gen : _gen;
     setState(() {
       if (isFirst) {
         _loading = true;
+        _cursorName = null;
+        _cursorId = null;
+        _lastPrefetchSig = null;
       } else {
         _loadingMore = true;
       }
     });
 
     try {
-      final rows = await ref.read(voterServiceProvider).getVotersMissingField(
+      final res = await ref.read(voterServiceProvider).getVotersMissingFieldPage(
             field: _fieldKey,
             partNo: _selectedPart,
             searchTerm: _searchCtrl.text,
+            cursorName: isFirst ? null : _cursorName,
+            cursorId: isFirst ? null : _cursorId,
             page: page,
             pageSize: 50,
+            forceRefresh: forceRefresh,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
         if (isFirst) {
-          _voters = rows;
+          _voters = res.items;
         } else {
-          _voters.addAll(rows);
+          _voters.addAll(res.items);
         }
         _page = page;
-        _hasMore = rows.length >= 50;
+        _cursorName = res.nextCursorText;
+        _cursorId = res.nextCursorId?.toString();
+        _hasMore = res.hasMore(50);
         _loading = false;
         _loadingMore = false;
       });
@@ -252,15 +279,13 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                DropdownButtonFormField<String>(
+                AppDropdownField<String>(
                   initialValue: _options.contains(_selectedValue) ? _selectedValue : null,
-                  decoration: InputDecoration(
-                    labelText: 'Assign $_labelTitle',
-                    prefixIcon: Icon(
-                      widget.mode == AllocationFieldMode.education
-                          ? Icons.school_rounded
-                          : Icons.work_rounded,
-                    ),
+                  labelText: 'Assign $_labelTitle',
+                  prefixIcon: Icon(
+                    widget.mode == AllocationFieldMode.education
+                        ? Icons.school_rounded
+                        : Icons.work_rounded,
                   ),
                   items: _options
                       .map((o) => DropdownMenuItem(value: o, child: Text(o)))
@@ -350,32 +375,30 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
               ),
               SizedBox(
                 width: 210,
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                        ? _selectedPart
-                        : 'all',
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(
-                        value: 'all',
-                        child: Text(l10n.group_allPartBooths(
-                          L10nFormat.number(context, _parts.length),
-                        )),
+                child: AppDropdown<String>(
+                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                      ? _selectedPart
+                      : 'all',
+                  prefixIcon: const Icon(Icons.ballot_outlined),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text(l10n.group_allPartBooths(
+                        L10nFormat.number(context, _parts.length),
+                      )),
+                    ),
+                    ..._parts.map(
+                      (p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(l10n.group_partBoothItem(p)),
                       ),
-                      ..._parts.map(
-                        (p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(l10n.group_partBoothItem(p)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() => _selectedPart = v);
-                      _fetch(0);
-                    },
-                  ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedPart = v);
+                    _fetch(0);
+                  },
                 ),
               ),
             ],

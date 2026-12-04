@@ -626,14 +626,36 @@ class AppListShimmer extends StatelessWidget {
   }
 }
 
+class _DropdownChevronBadge extends StatelessWidget {
+  const _DropdownChevronBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: AppTheme.brand50,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: const Icon(
+        Icons.keyboard_arrow_down_rounded,
+        color: AppTheme.primaryDark,
+        size: 18,
+      ),
+    );
+  }
+}
+
 /// Consistently themed dropdown form field matching AppTheme colors & borders.
 class AppDropdownField<T> extends StatelessWidget {
   final T? initialValue;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?>? onChanged;
   final FormFieldSetter<T>? onSaved;
+  final FormFieldValidator<T>? validator;
   final String? labelText;
   final Widget? hint;
+  final Widget? prefixIcon;
 
   const AppDropdownField({
     super.key,
@@ -641,8 +663,10 @@ class AppDropdownField<T> extends StatelessWidget {
     required this.items,
     required this.onChanged,
     this.onSaved,
+    this.validator,
     this.labelText,
     this.hint,
+    this.prefixIcon,
   });
 
   @override
@@ -650,22 +674,11 @@ class AppDropdownField<T> extends StatelessWidget {
     return DropdownButtonFormField<T>(
       initialValue: initialValue,
       isExpanded: true,
-      icon: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: AppTheme.brand50,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: const Icon(
-          Icons.keyboard_arrow_down_rounded,
-          color: AppTheme.primaryDark,
-          size: 18,
-        ),
-      ),
+      icon: const _DropdownChevronBadge(),
       dropdownColor: AppTheme.lightSurface,
       borderRadius: BorderRadius.circular(14),
       elevation: 4,
-      menuMaxHeight: 320,
+      menuMaxHeight: 340,
       style: GoogleFonts.inter(
         color: AppTheme.inkPrimary,
         fontSize: 14,
@@ -673,15 +686,21 @@ class AppDropdownField<T> extends StatelessWidget {
       ),
       decoration: InputDecoration(
         labelText: labelText,
+        prefixIcon: prefixIcon != null
+            ? IconTheme.merge(
+                data: const IconThemeData(color: AppTheme.primaryDark, size: 20),
+                child: prefixIcon!,
+              )
+            : null,
         filled: true,
         fillColor: AppTheme.surfaceSubtle,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.brand100),
+          borderSide: const BorderSide(color: AppTheme.brand200),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.brand100),
+          borderSide: const BorderSide(color: AppTheme.brand200),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -692,6 +711,85 @@ class AppDropdownField<T> extends StatelessWidget {
       items: items,
       onChanged: onChanged,
       onSaved: onSaved,
+      validator: validator,
+    );
+  }
+}
+
+/// Consistently themed compact dropdown for filter bars and toolbars.
+class AppDropdown<T> extends StatelessWidget {
+  final T? value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?>? onChanged;
+  final Widget? hint;
+  final Widget? prefixIcon;
+  final double height;
+  final Color backgroundColor;
+  final Color borderColor;
+  final double borderRadius;
+  final double menuMaxHeight;
+  final bool isExpanded;
+  final bool isDense;
+
+  const AppDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.hint,
+    this.prefixIcon,
+    this.height = 44,
+    this.backgroundColor = AppTheme.lightSurface,
+    this.borderColor = AppTheme.brand200,
+    this.borderRadius = 12,
+    this.menuMaxHeight = 340,
+    this.isExpanded = true,
+    this.isDense = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dropdown = DropdownButton<T>(
+      value: value,
+      hint: hint,
+      isExpanded: isExpanded,
+      isDense: isDense,
+      icon: const _DropdownChevronBadge(),
+      dropdownColor: AppTheme.lightSurface,
+      borderRadius: BorderRadius.circular(14),
+      elevation: 4,
+      menuMaxHeight: menuMaxHeight,
+      style: GoogleFonts.inter(
+        color: AppTheme.inkPrimary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+      ),
+      items: items,
+      onChanged: onChanged,
+    );
+
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: borderColor),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: Row(
+          children: [
+            if (prefixIcon != null) ...[
+              IconTheme.merge(
+                data: const IconThemeData(color: AppTheme.primaryDark, size: 17),
+                child: prefixIcon!,
+              ),
+              const SizedBox(width: 8),
+            ],
+            if (isExpanded) Expanded(child: dropdown) else Flexible(child: dropdown),
+          ],
+        ),
+      ),
     );
   }
 }

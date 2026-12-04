@@ -6,9 +6,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/advanced_filter_card.dart';
 import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -35,6 +37,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _searchCtrl = TextEditingController();
   final _ageFromCtrl = TextEditingController();
   final _ageToCtrl = TextEditingController();
+  final _firstNameCtrl = TextEditingController();
+  final _lastNameCtrl = TextEditingController();
+  final _cardNoCtrl = TextEditingController();
+  final _boothNoCtrl = TextEditingController();
+  final _srNoCtrl = TextEditingController();
+  final _casteCtrl = TextEditingController();
+  final _societyCtrl = TextEditingController();
+  final _nagarCtrl = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
 
@@ -42,9 +52,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
+  bool _showAdvancedFilters = false;
+  bool _exporting = false;
   String? _error;
   String _searchText = '';
   String _selectedGender = 'all';
+  String _selectedFavour = '';
+  AdvancedSearchFilters? _customFilters;
 
   final int _pageSize = 50;
   int _currentPage = 0;
@@ -70,6 +84,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         widget.searchType == 'name' || widget.searchType == 'alphabetical';
     return widget.voters == null &&
         widget.initialFilters == null &&
+        (_customFilters == null || _customFilters!.isEmpty) &&
         !needsSpecialFilter &&
         !_isAgeWise &&
         !isNameSearch &&
@@ -151,7 +166,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
       List<Map<String, dynamic>> data;
 
-      if (widget.initialFilters != null) {
+      if (_customFilters != null && !_customFilters!.isEmpty) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: _customFilters!.copyWith(
+            term: searchTerm.isEmpty ? null : searchTerm,
+          ),
+          pageSize: _pageSize,
+          page: page,
+        );
+      } else if (widget.initialFilters != null) {
         data = await _voterService.searchVotersAdvanced(
           filters: widget.initialFilters!.copyWith(
             term: searchTerm.isEmpty ? null : searchTerm,
@@ -273,9 +296,35 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _searchCtrl.dispose();
     _ageFromCtrl.dispose();
     _ageToCtrl.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _cardNoCtrl.dispose();
+    _boothNoCtrl.dispose();
+    _srNoCtrl.dispose();
+    _casteCtrl.dispose();
+    _societyCtrl.dispose();
+    _nagarCtrl.dispose();
     _scrollController.dispose();
     _debounce?.cancel();
     super.dispose();
+  }
+
+  Future<void> _exportCurrent() async {
+    setState(() => _exporting = true);
+    try {
+      final msg = await ExcelService.exportVoters(_voters);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppTheme.successColor),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export error: $e'), backgroundColor: AppTheme.errorColor),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   @override
@@ -309,6 +358,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             showBack: true,
             title: headerTitle,
             subtitle: l10n.search_subtitle,
+            actions: [
+              if (widget.voters == null && !_isAgeWise)
+                AppHeaderActionButton(
+                  icon: _showAdvancedFilters ? Icons.filter_alt_off_rounded : Icons.tune_rounded,
+                  tooltip: 'Multi-Field Filters',
+                  onTap: () => setState(() => _showAdvancedFilters = !_showAdvancedFilters),
+                ),
+              if (_voters.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                AppHeaderActionButton(
+                  icon: Icons.download_rounded,
+                  tooltip: l10n.common_export,
+                  onTap: _exporting ? () {} : _exportCurrent,
+                ),
+              ],
+            ],
             bottom: AppSearchBar(
               controller: _searchCtrl,
               hintText: l10n.search_placeholder,
@@ -317,6 +382,70 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onClear: () => _onSearch(''),
             ),
           ),
+
+          if (_showAdvancedFilters && widget.voters == null && !_isAgeWise)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTheme.pagePadding,
+                12,
+                AppTheme.pagePadding,
+                0,
+              ),
+              child: AdvancedFilterCard(
+                firstNameCtrl: _firstNameCtrl,
+                lastNameCtrl: _lastNameCtrl,
+                cardNoCtrl: _cardNoCtrl,
+                boothNoCtrl: _boothNoCtrl,
+                srNoCtrl: _srNoCtrl,
+                casteCtrl: _casteCtrl,
+                societyCtrl: _societyCtrl,
+                nagarCtrl: _nagarCtrl,
+                ageFromCtrl: _ageFromCtrl,
+                ageToCtrl: _ageToCtrl,
+                selectedGender: _selectedGender,
+                selectedFavour: _selectedFavour,
+                onGenderChanged: (v) => setState(() => _selectedGender = v),
+                onFavourChanged: (v) => setState(() => _selectedFavour = v),
+                onApply: () {
+                  FocusScope.of(context).unfocus();
+                  final built = AdvancedSearchFilters(
+                    firstName: _firstNameCtrl.text.trim().isEmpty ? null : _firstNameCtrl.text.trim(),
+                    lastName: _lastNameCtrl.text.trim().isEmpty ? null : _lastNameCtrl.text.trim(),
+                    cardNo: _cardNoCtrl.text.trim().isEmpty ? null : _cardNoCtrl.text.trim(),
+                    boothNo: _boothNoCtrl.text.trim().isEmpty ? null : _boothNoCtrl.text.trim(),
+                    srNo: _srNoCtrl.text.trim().isEmpty ? null : _srNoCtrl.text.trim(),
+                    caste: _casteCtrl.text.trim().isEmpty ? null : _casteCtrl.text.trim(),
+                    society: _societyCtrl.text.trim().isEmpty ? null : _societyCtrl.text.trim(),
+                    nagar: _nagarCtrl.text.trim().isEmpty ? null : _nagarCtrl.text.trim(),
+                    ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
+                    ageTo: int.tryParse(_ageToCtrl.text.trim()),
+                    gender: _selectedGender == 'all' ? null : _selectedGender,
+                    favour: _selectedFavour.isEmpty ? null : _selectedFavour,
+                  );
+                  setState(() => _customFilters = built);
+                  _fetchPage(0);
+                },
+                onReset: () {
+                  FocusScope.of(context).unfocus();
+                  _firstNameCtrl.clear();
+                  _lastNameCtrl.clear();
+                  _cardNoCtrl.clear();
+                  _boothNoCtrl.clear();
+                  _srNoCtrl.clear();
+                  _casteCtrl.clear();
+                  _societyCtrl.clear();
+                  _nagarCtrl.clear();
+                  _ageFromCtrl.clear();
+                  _ageToCtrl.clear();
+                  setState(() {
+                    _selectedGender = 'all';
+                    _selectedFavour = '';
+                    _customFilters = null;
+                  });
+                  _fetchPage(0);
+                },
+              ),
+            ),
 
           if (_isAgeWise)
             Padding(

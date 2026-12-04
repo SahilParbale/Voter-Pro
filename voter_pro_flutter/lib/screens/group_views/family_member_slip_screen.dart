@@ -3,6 +3,7 @@ import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/family_groups_browser.dart';
 
 class FamilyMemberSlipScreen extends StatelessWidget {
   const FamilyMemberSlipScreen({super.key});
@@ -10,11 +11,7 @@ class FamilyMemberSlipScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final body = AppEmptyState(
-      icon: Icons.receipt_rounded,
-      title: l10n.reports_familyMemberSlip,
-      subtitle: l10n.familyMemberSlip_comingSoon,
-    );
+    const body = FamilyGroupsBrowser(mode: FamilyBrowserMode.familyMemberSlip);
     if (DesktopResponsive.isDesktopMode(context)) return body;
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -25,7 +22,7 @@ class FamilyMemberSlipScreen extends StatelessWidget {
             title: l10n.reports_familyMemberSlip,
             subtitle: l10n.familyMemberSlip_subtitleShort,
           ),
-          Expanded(child: body),
+          const Expanded(child: body),
         ],
       ),
     );

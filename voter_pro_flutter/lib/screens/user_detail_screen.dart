@@ -5,10 +5,24 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
 
-class UserDetailScreen extends StatelessWidget {
+class UserDetailScreen extends StatefulWidget {
   final Map<String, dynamic> voter;
   const UserDetailScreen({super.key, required this.voter});
+
+  @override
+  State<UserDetailScreen> createState() => _UserDetailScreenState();
+}
+
+class _UserDetailScreenState extends State<UserDetailScreen> {
+  late Map<String, dynamic> _voter;
+
+  @override
+  void initState() {
+    super.initState();
+    _voter = Map<String, dynamic>.from(widget.voter);
+  }
 
   void _copyValue(BuildContext context, String label, String rawValue) {
     final l10n = AppLocalizations.of(context)!;
@@ -26,6 +40,7 @@ class UserDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final voter = _voter;
     final name = L10nFormat.voterName(context, voter);
     final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
     final voterId = L10nFormat.digits(context, rawVoterId);
@@ -137,6 +152,13 @@ class UserDetailScreen extends StatelessWidget {
                     28,
                   ),
                   children: [
+                VoterActionAndEditPanel(
+                  voter: voter,
+                  onVoterUpdated: (updated) {
+                    setState(() => _voter = updated);
+                  },
+                ),
+                const SizedBox(height: 14),
                 _SectionCard(
                   title: l10n.voter_personalInfo,
                   icon: Icons.person_outline_rounded,

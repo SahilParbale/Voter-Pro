@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemCacheEntry {
@@ -41,11 +42,13 @@ class CacheService {
   static const String _diskPrefix = 'vp_cache_v4:';
   static const int _maxMemEntries = 200;
   static const int _maxMemBytes = 15 * 1024 * 1024;
-  static const int _maxDiskKeys = 160;
+  static const int _maxDiskKeys = kIsWeb ? 48 : 160;
+  static const int _maxWebDiskEntryBytes = 32 * 1024;
 
   final LinkedHashMap<String, _MemCacheEntry> _memory = LinkedHashMap();
   final Map<String, Future<dynamic>> _inFlight = {};
   int _currentMemBytes = 0;
+  int _lastPruneMs = 0;
   SharedPreferences? _prefs;
   bool _cleanedLegacy = false;
 
@@ -190,27 +193,39 @@ class CacheService {
     final softExp = now + softTtl.inMilliseconds;
     final hardExp = now + (hardTtl >= softTtl ? hardTtl : softTtl).inMilliseconds;
 
+    String? encoded;
+    var approxBytes = 512;
+    if (persistToDisk) {
+      try {
+        encoded = jsonEncode({
+          'created_at': now,
+          'soft_exp': softExp,
+          'hard_exp': hardExp,
+          'val': value,
+        });
+        approxBytes = encoded.length * 2;
+      } catch (_) {}
+    } else {
+      approxBytes = _estimateBytes(value);
+    }
+
     final entry = _MemCacheEntry(
       value: value,
       createdAtMs: now,
       softExpiresAtMs: softExp,
       hardExpiresAtMs: hardExp,
-      approxBytes: _estimateBytes(value),
+      approxBytes: approxBytes,
     );
     _touchLru(key, entry);
 
-    if (!persistToDisk) return;
+    if (!persistToDisk || encoded == null) return;
+    // Avoid synchronous localStorage bloat / main-thread lag on Flutter Web for large lists.
+    if (kIsWeb && encoded.length > _maxWebDiskEntryBytes) return;
     final prefs = await _getPrefs();
     if (prefs == null) return;
 
     try {
       await _pruneDiskIfNeeded(prefs);
-      final encoded = jsonEncode({
-        'created_at': now,
-        'soft_exp': softExp,
-        'hard_exp': hardExp,
-        'val': value,
-      });
       await prefs.setString('$_diskPrefix$key', encoded);
     } catch (_) {}
   }
@@ -363,6 +378,11 @@ class CacheService {
     await invalidateByPrefix('tenant:$tenantId:search:');
     await invalidateByPrefix('tenant:$tenantId:duplicates:');
     await invalidateByPrefix('tenant:$tenantId:dashboard:');
+    await invalidateByPrefix('tenant:$tenantId:family_voting:');
+    await invalidateByPrefix('tenant:$tenantId:first_names:');
+    await invalidateByPrefix('tenant:$tenantId:missing:');
+    await invalidateByPrefix('tenant:$tenantId:mobile:');
+    await invalidateByPrefix('tenant:$tenantId:favour_counts:');
   }
 
   Future<void> clearAll() async {
@@ -376,10 +396,11 @@ class CacheService {
   }
 
   Future<void> _pruneDiskIfNeeded(SharedPreferences prefs) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _lastPruneMs < 60000) return;
     final cacheKeys = prefs.getKeys().where((k) => k.startsWith(_diskPrefix)).toList();
     if (cacheKeys.length < _maxDiskKeys) return;
-
-    final now = DateTime.now().millisecondsSinceEpoch;
+    _lastPruneMs = now;
     final entries = <MapEntry<String, int>>[];
     for (final fullKey in cacheKeys) {
       final raw = prefs.getString(fullKey);

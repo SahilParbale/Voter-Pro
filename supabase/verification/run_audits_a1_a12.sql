@@ -33,7 +33,7 @@ table_violations AS (
         r.rolname = 'authenticated' AND (
           pr.relname IN ('_internal_rebuild_locks', 'tenant_import_jobs', 'voter_import_staging')
           OR (pr.relname IN (
-                'voters', 'voter_group_summaries', 'voter_dashboard_stats',
+                'voters', 'voter_group_summaries', 'voter_dashboard_stats', 'voter_booth_stats',
                 'voter_duplicate_groups', 'voter_duplicate_group_members',
                 'tenant_version_state', 'tenant_audit_logs', 'platform_admins'
               ) AND p.priv <> 'SELECT')
@@ -55,7 +55,7 @@ column_violations AS (
         r.rolname = 'authenticated' AND (
           pr.relname IN ('_internal_rebuild_locks', 'tenant_import_jobs', 'voter_import_staging')
           OR (pr.relname IN (
-                'voters', 'voter_group_summaries', 'voter_dashboard_stats',
+                'voters', 'voter_group_summaries', 'voter_dashboard_stats', 'voter_booth_stats',
                 'voter_duplicate_groups', 'voter_duplicate_group_members',
                 'tenant_version_state', 'tenant_audit_logs', 'platform_admins'
               ) AND cp.priv <> 'SELECT')

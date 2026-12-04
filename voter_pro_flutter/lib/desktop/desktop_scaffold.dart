@@ -22,7 +22,7 @@ import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.
 import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/house_number_wise_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/house_num_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/last_name_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/nagar_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/profession_wise_screen.dart';
@@ -118,7 +118,7 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
       case 'address_wise':
         return const AddressWiseScreen();
       case 'house_num_wise':
-        return const HouseNumberWiseScreen();
+        return const HouseNumWiseScreen();
       case 'nagar_wise':
         return const NagarWiseScreen();
       case 'society_wise':

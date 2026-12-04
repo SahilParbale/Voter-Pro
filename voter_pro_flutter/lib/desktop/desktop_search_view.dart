@@ -6,11 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
+import 'package:voter_pro_flutter/widgets/advanced_filter_card.dart';
 import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
 
 /// Master-Detail split desktop search & voter profile view.
 class DesktopSearchView extends ConsumerStatefulWidget {
@@ -36,6 +39,14 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   final _searchCtrl = TextEditingController();
   final _ageFromCtrl = TextEditingController();
   final _ageToCtrl = TextEditingController();
+  final _firstNameCtrl = TextEditingController();
+  final _lastNameCtrl = TextEditingController();
+  final _cardNoCtrl = TextEditingController();
+  final _boothNoCtrl = TextEditingController();
+  final _srNoCtrl = TextEditingController();
+  final _casteCtrl = TextEditingController();
+  final _societyCtrl = TextEditingController();
+  final _nagarCtrl = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
 
@@ -44,9 +55,13 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = true;
+  bool _showAdvancedFilters = false;
+  bool _exporting = false;
   String? _error;
   String _searchText = '';
   String _selectedGender = 'all';
+  String _selectedFavour = '';
+  AdvancedSearchFilters? _customFilters;
 
   final int _pageSize = 50;
   int _currentPage = 0;
@@ -72,6 +87,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
         widget.searchType == 'name' || widget.searchType == 'alphabetical';
     return widget.voters == null &&
         widget.initialFilters == null &&
+        (_customFilters == null || _customFilters!.isEmpty) &&
         !needsSpecialFilter &&
         !_isAgeWise &&
         !isNameSearch &&
@@ -92,13 +108,57 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   }
 
   @override
+  void didUpdateWidget(covariant DesktopSearchView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchType != widget.searchType ||
+        oldWidget.initialFilters != widget.initialFilters ||
+        oldWidget.voters != widget.voters) {
+      if (widget.voters != null) {
+        setState(() {
+          _voters = widget.voters!;
+          _selectedVoter = _voters.isNotEmpty ? _voters.first : null;
+          _hasMore = false;
+        });
+      } else {
+        _fetchPage(0);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     _ageFromCtrl.dispose();
     _ageToCtrl.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _cardNoCtrl.dispose();
+    _boothNoCtrl.dispose();
+    _srNoCtrl.dispose();
+    _casteCtrl.dispose();
+    _societyCtrl.dispose();
+    _nagarCtrl.dispose();
     _scrollController.dispose();
     _debounce?.cancel();
     super.dispose();
+  }
+
+  Future<void> _exportCurrent() async {
+    setState(() => _exporting = true);
+    try {
+      final msg = await ExcelService.exportVoters(_voters);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg), backgroundColor: AppTheme.successColor),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Export error: $e'), backgroundColor: AppTheme.errorColor),
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   void _onScroll() {
@@ -164,7 +224,15 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
 
       List<Map<String, dynamic>> data;
 
-      if (widget.initialFilters != null) {
+      if (_customFilters != null && !_customFilters!.isEmpty) {
+        data = await _voterService.searchVotersAdvanced(
+          filters: _customFilters!.copyWith(
+            term: searchTerm.isEmpty ? null : searchTerm,
+          ),
+          pageSize: _pageSize,
+          page: page,
+        );
+      } else if (widget.initialFilters != null) {
         data = await _voterService.searchVotersAdvanced(
           filters: widget.initialFilters!.copyWith(
             term: searchTerm.isEmpty ? null : searchTerm,
@@ -322,13 +390,119 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppSearchBar(
-                        controller: _searchCtrl,
-                        hintText: l10n.search_placeholder,
-                        hasText: _searchText.isNotEmpty,
-                        onChanged: _onSearch,
-                        onClear: () => _onSearch(''),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppSearchBar(
+                              controller: _searchCtrl,
+                              hintText: l10n.search_placeholder,
+                              hasText: _searchText.isNotEmpty,
+                              onChanged: _onSearch,
+                              onClear: () => _onSearch(''),
+                            ),
+                          ),
+                          if (widget.voters == null && !_isAgeWise) ...[
+                            const SizedBox(width: 8),
+                            IconButton.outlined(
+                              tooltip: 'Multi-Field Filters',
+                              onPressed: () => setState(
+                                () => _showAdvancedFilters = !_showAdvancedFilters,
+                              ),
+                              icon: Icon(
+                                _showAdvancedFilters
+                                    ? Icons.filter_alt_off_rounded
+                                    : Icons.tune_rounded,
+                                size: 18,
+                              ),
+                            ),
+                          ],
+                          if (_voters.isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            IconButton.outlined(
+                              tooltip: l10n.common_export,
+                              onPressed: _exporting ? null : _exportCurrent,
+                              icon: _exporting
+                                  ? const SizedBox(
+                                      width: 15,
+                                      height: 15,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.download_rounded, size: 18),
+                            ),
+                          ],
+                        ],
                       ),
+                      if (_showAdvancedFilters && widget.voters == null && !_isAgeWise) ...[
+                        const SizedBox(height: 10),
+                        AdvancedFilterCard(
+                          firstNameCtrl: _firstNameCtrl,
+                          lastNameCtrl: _lastNameCtrl,
+                          cardNoCtrl: _cardNoCtrl,
+                          boothNoCtrl: _boothNoCtrl,
+                          srNoCtrl: _srNoCtrl,
+                          casteCtrl: _casteCtrl,
+                          societyCtrl: _societyCtrl,
+                          nagarCtrl: _nagarCtrl,
+                          ageFromCtrl: _ageFromCtrl,
+                          ageToCtrl: _ageToCtrl,
+                          selectedGender: _selectedGender,
+                          selectedFavour: _selectedFavour,
+                          onGenderChanged: (v) => setState(() => _selectedGender = v),
+                          onFavourChanged: (v) => setState(() => _selectedFavour = v),
+                          onApply: () {
+                            final built = AdvancedSearchFilters(
+                              firstName: _firstNameCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _firstNameCtrl.text.trim(),
+                              lastName: _lastNameCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _lastNameCtrl.text.trim(),
+                              cardNo: _cardNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _cardNoCtrl.text.trim(),
+                              boothNo: _boothNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _boothNoCtrl.text.trim(),
+                              srNo: _srNoCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _srNoCtrl.text.trim(),
+                              caste: _casteCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _casteCtrl.text.trim(),
+                              society: _societyCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _societyCtrl.text.trim(),
+                              nagar: _nagarCtrl.text.trim().isEmpty
+                                  ? null
+                                  : _nagarCtrl.text.trim(),
+                              ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
+                              ageTo: int.tryParse(_ageToCtrl.text.trim()),
+                              gender: _selectedGender == 'all' ? null : _selectedGender,
+                              favour: _selectedFavour.isEmpty ? null : _selectedFavour,
+                            );
+                            setState(() => _customFilters = built);
+                            _fetchPage(0);
+                          },
+                          onReset: () {
+                            _firstNameCtrl.clear();
+                            _lastNameCtrl.clear();
+                            _cardNoCtrl.clear();
+                            _boothNoCtrl.clear();
+                            _srNoCtrl.clear();
+                            _casteCtrl.clear();
+                            _societyCtrl.clear();
+                            _nagarCtrl.clear();
+                            _ageFromCtrl.clear();
+                            _ageToCtrl.clear();
+                            setState(() {
+                              _selectedGender = 'all';
+                              _selectedFavour = '';
+                              _customFilters = null;
+                            });
+                            _fetchPage(0);
+                          },
+                        ),
+                      ],
                       if (_isAgeWise) ...[
                         const SizedBox(height: 10),
                         AgeGenderFilterBar(
@@ -436,7 +610,16 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
                     subtitle: l10n.desktop_selectVoterSubtitle,
                   ),
                 )
-              : _DesktopVoterDetailPane(voter: _selectedVoter!);
+              : _DesktopVoterDetailPane(
+                  voter: _selectedVoter!,
+                  onVoterUpdated: (updated) {
+                    setState(() {
+                      _selectedVoter = updated;
+                      final idx = _voters.indexWhere((v) => v['id'] == updated['id']);
+                      if (idx >= 0) _voters[idx] = updated;
+                    });
+                  },
+                );
 
           if (isStacked) {
             return Column(
@@ -557,8 +740,12 @@ class _VoterRowTile extends StatelessWidget {
 
 class _DesktopVoterDetailPane extends StatelessWidget {
   final Map<String, dynamic> voter;
+  final ValueChanged<Map<String, dynamic>>? onVoterUpdated;
 
-  const _DesktopVoterDetailPane({required this.voter});
+  const _DesktopVoterDetailPane({
+    required this.voter,
+    this.onVoterUpdated,
+  });
 
   void _copy(BuildContext context, String label, String rawValue) {
     final l10n = AppLocalizations.of(context)!;
@@ -658,6 +845,11 @@ class _DesktopVoterDetailPane extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                VoterActionAndEditPanel(
+                  voter: voter,
+                  onVoterUpdated: onVoterUpdated,
+                ),
+                const SizedBox(height: 16),
                 _section(l10n.voter_personalInfo, Icons.person_outline_rounded, [
                   _row(l10n.voter_age, age),
                   _row(l10n.voter_gender, gender),

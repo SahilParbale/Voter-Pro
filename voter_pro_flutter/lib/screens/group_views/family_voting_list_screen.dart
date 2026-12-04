@@ -72,8 +72,11 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  int _currentPage = 0;
   int _generation = 0;
+  int? _cursorTotal;
+  String? _cursorPart;
+  String? _cursorHouse;
+  String? _lastPrefetchSig;
   String? _error;
   final Set<String> _busyIds = {};
 
@@ -126,8 +129,23 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
 
   void _onScroll() {
     if (!_scrollCtrl.hasClients || _isLoading || _isLoadingMore || !_hasMore) return;
-    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 240) {
-      _fetchGroups(_currentPage + 1);
+    final pos = _scrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '$_selectedPart:$_searchQuery:$_cursorTotal:$_cursorPart:$_cursorHouse';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        ref.read(voterServiceProvider).prefetchFamilyVotingNextPage(
+              partNo: _selectedPart,
+              searchQuery: _searchQuery,
+              cursorTotal: _cursorTotal,
+              cursorPart: _cursorPart,
+              cursorHouse: _cursorHouse,
+              pageSize: _pageSize,
+            );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 240) {
+      _fetchGroups(1);
     }
   }
 
@@ -140,16 +158,22 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
       if (isFirst) {
         _isLoading = true;
         _error = null;
+        _cursorTotal = null;
+        _cursorPart = null;
+        _cursorHouse = null;
+        _lastPrefetchSig = null;
       } else {
         _isLoadingMore = true;
       }
     });
 
     try {
-      final rows = await ref.read(voterServiceProvider).getFamilyVotingGroups(
+      final res = await ref.read(voterServiceProvider).getFamilyVotingGroupsPage(
             partNo: _selectedPart,
             searchQuery: _searchQuery,
-            page: page,
+            cursorTotal: isFirst ? null : _cursorTotal,
+            cursorPart: isFirst ? null : _cursorPart,
+            cursorHouse: isFirst ? null : _cursorHouse,
             pageSize: _pageSize,
             forceRefresh: forceRefresh,
           );
@@ -160,12 +184,14 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
       }
       setState(() {
         if (isFirst) {
-          _groups = rows;
+          _groups = res.items;
         } else {
-          _groups.addAll(rows);
+          _groups.addAll(res.items);
         }
-        _currentPage = page;
-        _hasMore = rows.length >= _pageSize;
+        _cursorTotal = res.nextCursorInt;
+        _cursorPart = res.nextCursorText;
+        _cursorHouse = res.nextCursorSubText;
+        _hasMore = res.hasMore(_pageSize);
         _isLoading = false;
         _isLoadingMore = false;
       });
@@ -309,41 +335,39 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
                       ),
                     ),
                     SizedBox(
-                      width: r.isDesktop ? 220 : double.infinity,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: AppTheme.lightBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.lightBorder),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: _selectedPart == 'all' || _partNumbers.contains(_selectedPart)
-                                ? _selectedPart
-                                : 'all',
-                            isExpanded: true,
-                            items: [
-                              DropdownMenuItem(
-                                value: 'all',
-                                child: Text(l10n.group_allPartBooths(
-                                  L10nFormat.number(context, _partNumbers.length),
-                                )),
+                      width: r.isDesktop ? 230 : double.infinity,
+                      child: AppDropdown<String>(
+                        value: _selectedPart == 'all' || _partNumbers.contains(_selectedPart)
+                            ? _selectedPart
+                            : 'all',
+                        prefixIcon: const Icon(Icons.ballot_outlined),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text(
+                              l10n.group_allPartBooths(
+                                L10nFormat.number(context, _partNumbers.length),
                               ),
-                              ..._partNumbers.map(
-                                (p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(l10n.group_partBoothItem(p)),
-                                ),
-                              ),
-                            ],
-                            onChanged: (val) {
-                              if (val == null) return;
-                              setState(() => _selectedPart = val);
-                              _fetchGroups(0);
-                            },
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
+                          ..._partNumbers.map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                l10n.group_partBoothItem(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() => _selectedPart = val);
+                          _fetchGroups(0);
+                        },
                       ),
                     ),
                   ],

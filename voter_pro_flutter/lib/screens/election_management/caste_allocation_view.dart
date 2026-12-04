@@ -43,7 +43,10 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
   final _lastNameCtrl = TextEditingController();
   final _firstNameCtrl = TextEditingController();
   final _customCasteCtrl = TextEditingController();
+  final _lastScrollCtrl = ScrollController();
+  final _firstScrollCtrl = ScrollController();
 
+  static const int _pageSize = 50;
   Timer? _lastDebounce;
   Timer? _firstDebounce;
   List<Map<String, dynamic>> _lastNames = [];
@@ -52,13 +55,28 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
   final Set<String> _selectedFirstNames = {};
   String _selectedCaste = '';
   bool _loadingLast = true;
+  bool _loadingLastMore = false;
+  bool _hasMoreLast = true;
+  int? _lastCursorCount;
+  int? _lastCursorId;
+  int _lastPage = 0;
+  String? _lastPrefetchSig;
+
   bool _loadingFirst = true;
+  bool _loadingFirstMore = false;
+  bool _hasMoreFirst = true;
+  int? _firstCursorCount;
+  int? _firstCursorId;
+  String? _firstPrefetchSig;
+
   bool _saving = false;
   int _gen = 0;
 
   @override
   void initState() {
     super.initState();
+    _lastScrollCtrl.addListener(_onLastScroll);
+    _firstScrollCtrl.addListener(_onFirstScroll);
     _loadAll();
   }
 
@@ -66,57 +84,158 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
   void dispose() {
     _lastDebounce?.cancel();
     _firstDebounce?.cancel();
+    _lastScrollCtrl.removeListener(_onLastScroll);
+    _firstScrollCtrl.removeListener(_onFirstScroll);
+    _lastScrollCtrl.dispose();
+    _firstScrollCtrl.dispose();
     _lastNameCtrl.dispose();
     _firstNameCtrl.dispose();
     _customCasteCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadAll() async {
-    await Future.wait([_loadLastNames(), _loadFirstNames()]);
+  void _onLastScroll() {
+    if (!_lastScrollCtrl.hasClients || _loadingLast || _loadingLastMore || !_hasMoreLast) {
+      return;
+    }
+    final pos = _lastScrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '${_lastNameCtrl.text}:${_lastPage + 1}:$_lastCursorCount:$_lastCursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        ref.read(voterServiceProvider).prefetchGroupSummariesNextPage(
+              groupType: 'last_name',
+              partNo: 'ALL',
+              searchQuery: _lastNameCtrl.text.trim(),
+              nextPage: _lastPage + 1,
+              pageSize: _pageSize,
+              cursorCount: _lastCursorCount,
+              cursorId: _lastCursorId,
+            );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 140) {
+      _loadLastNames(page: _lastPage + 1);
+    }
   }
 
-  Future<void> _loadLastNames() async {
+  void _onFirstScroll() {
+    if (!_firstScrollCtrl.hasClients ||
+        _loadingFirst ||
+        _loadingFirstMore ||
+        !_hasMoreFirst) {
+      return;
+    }
+    final pos = _firstScrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '${_firstNameCtrl.text}:$_firstCursorCount:$_firstCursorId';
+      if (_firstPrefetchSig != sig) {
+        _firstPrefetchSig = sig;
+        ref.read(voterServiceProvider).prefetchFirstNameCountsNextPage(
+              search: _firstNameCtrl.text.trim(),
+              cursorCount: _firstCursorCount,
+              cursorId: _firstCursorId,
+              limit: _pageSize,
+            );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 140) {
+      _loadFirstNames(loadMore: true);
+    }
+  }
+
+  Future<void> _loadAll() async {
+    await Future.wait([_loadLastNames(page: 0), _loadFirstNames()]);
+  }
+
+  Future<void> _loadLastNames({int page = 0}) async {
+    final isFirst = page == 0;
     final epoch = ref.read(tenantEpochProvider);
     final gen = _gen;
-    setState(() => _loadingLast = true);
+    setState(() {
+      if (isFirst) {
+        _loadingLast = true;
+        _lastCursorCount = null;
+        _lastCursorId = null;
+        _lastPrefetchSig = null;
+      } else {
+        _loadingLastMore = true;
+      }
+    });
     try {
       final res = await ref.read(voterServiceProvider).getGroupSummariesPage(
             groupType: 'last_name',
             partNo: 'ALL',
             searchQuery: _lastNameCtrl.text.trim(),
-            page: 0,
-            pageSize: 80,
+            page: page,
+            pageSize: _pageSize,
+            cursorCount: isFirst ? null : _lastCursorCount,
+            cursorId: isFirst ? null : _lastCursorId,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
-        _lastNames = res.items;
+        if (isFirst) {
+          _lastNames = res.items;
+        } else {
+          _lastNames.addAll(res.items);
+        }
+        _lastPage = page;
+        _lastCursorCount = res.nextCursorCount;
+        _lastCursorId = res.nextCursorId;
+        _hasMoreLast = res.items.length >= _pageSize && res.nextCursorId != null;
         _loadingLast = false;
+        _loadingLastMore = false;
       });
     } catch (_) {
       if (mounted && gen == _gen && epoch == ref.read(tenantEpochProvider)) {
-        setState(() => _loadingLast = false);
+        setState(() {
+          _loadingLast = false;
+          _loadingLastMore = false;
+        });
       }
     }
   }
 
-  Future<void> _loadFirstNames() async {
+  Future<void> _loadFirstNames({bool loadMore = false}) async {
+    final isFirst = !loadMore;
     final epoch = ref.read(tenantEpochProvider);
     final gen = _gen;
-    setState(() => _loadingFirst = true);
+    setState(() {
+      if (isFirst) {
+        _loadingFirst = true;
+        _firstCursorCount = null;
+        _firstCursorId = null;
+        _firstPrefetchSig = null;
+      } else {
+        _loadingFirstMore = true;
+      }
+    });
     try {
-      final rows = await ref.read(voterServiceProvider).getFirstNameCounts(
+      final res = await ref.read(voterServiceProvider).getFirstNameCountsPage(
             search: _firstNameCtrl.text.trim(),
-            limit: 80,
+            cursorCount: isFirst ? null : _firstCursorCount,
+            cursorId: isFirst ? null : _firstCursorId,
+            limit: _pageSize,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
-        _firstNames = rows;
+        if (isFirst) {
+          _firstNames = res.items;
+        } else {
+          _firstNames.addAll(res.items);
+        }
+        _firstCursorCount = res.nextCursorInt;
+        _firstCursorId = (res.nextCursorId as num?)?.toInt();
+        _hasMoreFirst = res.hasMore(_pageSize);
         _loadingFirst = false;
+        _loadingFirstMore = false;
       });
     } catch (_) {
       if (mounted && gen == _gen && epoch == ref.read(tenantEpochProvider)) {
-        setState(() => _loadingFirst = false);
+        setState(() {
+          _loadingFirst = false;
+          _loadingFirstMore = false;
+        });
       }
     }
   }
@@ -212,12 +331,10 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
+                AppDropdownField<String>(
                   initialValue: _casteOptions.contains(_selectedCaste) ? _selectedCaste : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Select Caste',
-                    prefixIcon: Icon(Icons.groups_rounded),
-                  ),
+                  labelText: 'Select Caste',
+                  prefixIcon: const Icon(Icons.groups_rounded),
                   items: _casteOptions
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
@@ -260,8 +377,10 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
             final lastCard = _NamePickerCard(
               title: 'Select Surnames (Last Names)',
               controller: _lastNameCtrl,
+              scrollController: _lastScrollCtrl,
               hint: 'Search surname...',
               loading: _loadingLast,
+              loadingMore: _loadingLastMore,
               items: _lastNames
                   .map((e) => MapEntry(
                         (e['item_key'] ?? '').toString(),
@@ -272,7 +391,7 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
               selected: _selectedLastNames,
               onSearchChanged: () {
                 _lastDebounce?.cancel();
-                _lastDebounce = Timer(const Duration(milliseconds: 300), _loadLastNames);
+                _lastDebounce = Timer(const Duration(milliseconds: 300), () => _loadLastNames(page: 0));
               },
               onToggle: (key, checked) {
                 setState(() {
@@ -288,8 +407,10 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
             final firstCard = _NamePickerCard(
               title: 'Select First Names',
               controller: _firstNameCtrl,
+              scrollController: _firstScrollCtrl,
               hint: 'Search first name...',
               loading: _loadingFirst,
+              loadingMore: _loadingFirstMore,
               items: _firstNames
                   .map((e) => MapEntry(
                         (e['first_name'] ?? '').toString(),
@@ -300,7 +421,7 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
               selected: _selectedFirstNames,
               onSearchChanged: () {
                 _firstDebounce?.cancel();
-                _firstDebounce = Timer(const Duration(milliseconds: 300), _loadFirstNames);
+                _firstDebounce = Timer(const Duration(milliseconds: 300), () => _loadFirstNames());
               },
               onToggle: (key, checked) {
                 setState(() {
@@ -340,8 +461,10 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
 class _NamePickerCard extends StatelessWidget {
   final String title;
   final TextEditingController controller;
+  final ScrollController scrollController;
   final String hint;
   final bool loading;
+  final bool loadingMore;
   final List<MapEntry<String, int>> items;
   final Set<String> selected;
   final VoidCallback onSearchChanged;
@@ -350,8 +473,10 @@ class _NamePickerCard extends StatelessWidget {
   const _NamePickerCard({
     required this.title,
     required this.controller,
+    required this.scrollController,
     required this.hint,
     required this.loading,
+    required this.loadingMore,
     required this.items,
     required this.selected,
     required this.onSearchChanged,
@@ -392,8 +517,15 @@ class _NamePickerCard extends StatelessWidget {
                 : items.isEmpty
                     ? const Center(child: Text('No matching names'))
                     : ListView.builder(
-                        itemCount: items.length,
+                        controller: scrollController,
+                        itemCount: items.length + (loadingMore ? 1 : 0),
                         itemBuilder: (context, idx) {
+                          if (idx >= items.length) {
+                            return const Padding(
+                              padding: EdgeInsets.all(10),
+                              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                            );
+                          }
                           final entry = items[idx];
                           final isChecked = selected.contains(entry.key);
                           return CheckboxListTile(

@@ -229,13 +229,21 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                 value: active.tenantId,
                 isExpanded: true,
                 isDense: true,
-                icon: const Icon(
-                  Icons.unfold_more_rounded,
-                  size: 16,
-                  color: AppTheme.primaryDark,
+                icon: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brand100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(
+                    Icons.unfold_more_rounded,
+                    size: 15,
+                    color: AppTheme.primaryDark,
+                  ),
                 ),
-                dropdownColor: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                dropdownColor: AppTheme.lightSurface,
+                elevation: 4,
+                borderRadius: BorderRadius.circular(14),
                 items: available.map((t) {
                   return DropdownMenuItem<String>(
                     value: t.tenantId,

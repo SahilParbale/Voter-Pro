@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
@@ -20,10 +19,12 @@ class SendMessageView extends ConsumerStatefulWidget {
 }
 
 class _SendMessageViewState extends ConsumerState<SendMessageView> {
+  static const int _pageSize = 50;
   final _msgCtrl = TextEditingController(
     text: 'Namaskar {name}, Booth {booth}, Sr #{srno} ({epic}). Please cast your valuable vote.',
   );
   final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
   Timer? _debounce;
 
   List<String> _parts = [];
@@ -32,24 +33,56 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
   List<Map<String, dynamic>> _voters = [];
   final Set<String> _selectedIds = {};
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
+  int _page = 0;
+  int? _cursorSlno;
+  String? _cursorId;
+  String? _lastPrefetchSig;
   int _gen = 0;
 
   @override
   void initState() {
     super.initState();
+    _scrollCtrl.addListener(_onScroll);
     _init();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollCtrl.removeListener(_onScroll);
+    _scrollCtrl.dispose();
     _msgCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _init() async {
-    await Future.wait([_loadParts(), _fetchVoters()]);
+    await Future.wait([_loadParts(), _fetchVoters(0)]);
+  }
+
+  void _onScroll() {
+    if (!_scrollCtrl.hasClients || _loading || _loadingMore || !_hasMore) return;
+    final pos = _scrollCtrl.position;
+    if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
+      final sig = '$_onlyWithMobile:$_selectedPart:${_searchCtrl.text}:${_page + 1}:$_cursorSlno:$_cursorId';
+      if (_lastPrefetchSig != sig) {
+        _lastPrefetchSig = sig;
+        ref.read(voterServiceProvider).prefetchMobileVotersNextPage(
+              partNo: _selectedPart,
+              searchTerm: _searchCtrl.text,
+              onlyWithMobile: _onlyWithMobile,
+              cursorSlno: _cursorSlno,
+              cursorId: _cursorId,
+              nextPage: _page + 1,
+              pageSize: _pageSize,
+            );
+      }
+    }
+    if (pos.pixels >= pos.maxScrollExtent - 200) {
+      _fetchVoters(_page + 1);
+    }
   }
 
   Future<void> _loadParts() async {
@@ -65,38 +98,50 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
     } catch (_) {}
   }
 
-  Future<void> _fetchVoters() async {
+  Future<void> _fetchVoters([int page = 0]) async {
+    final isFirst = page == 0;
     final epoch = ref.read(tenantEpochProvider);
-    final gen = ++_gen;
-    setState(() => _loading = true);
+    final gen = isFirst ? ++_gen : _gen;
+    setState(() {
+      if (isFirst) {
+        _loading = true;
+        _cursorSlno = null;
+        _cursorId = null;
+        _lastPrefetchSig = null;
+      } else {
+        _loadingMore = true;
+      }
+    });
     try {
-      final term = _searchCtrl.text.trim();
-      final svc = ref.read(voterServiceProvider);
-      final rows = (_onlyWithMobile && term.isEmpty && _selectedPart == 'all')
-          ? await svc.getSpecialVotersPage(filterType: 'mobile', page: 0, pageSize: 50)
-          : await svc.searchVotersAdvanced(
-              filters: AdvancedSearchFilters(
-                term: term.isEmpty ? null : term,
-                boothNo: _selectedPart == 'all' ? null : _selectedPart,
-              ),
-              page: 0,
-              pageSize: 50,
-            );
-
-      final filtered = _onlyWithMobile
-          ? rows
-              .where((v) => (v['mobile_number']?.toString().trim() ?? '').isNotEmpty)
-              .toList()
-          : rows;
-
+      final res = await ref.read(voterServiceProvider).getMobileVotersPage(
+            partNo: _selectedPart,
+            searchTerm: _searchCtrl.text,
+            onlyWithMobile: _onlyWithMobile,
+            cursorSlno: isFirst ? null : _cursorSlno,
+            cursorId: isFirst ? null : _cursorId,
+            page: page,
+            pageSize: _pageSize,
+          );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
-        _voters = filtered;
+        if (isFirst) {
+          _voters = res.items;
+        } else {
+          _voters.addAll(res.items);
+        }
+        _page = page;
+        _cursorSlno = res.nextCursorInt;
+        _cursorId = res.nextCursorId?.toString();
+        _hasMore = res.hasMore(_pageSize);
         _loading = false;
+        _loadingMore = false;
       });
     } catch (_) {
       if (mounted && gen == _gen && epoch == ref.read(tenantEpochProvider)) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+        });
       }
     }
   }
@@ -253,32 +298,30 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
               ),
               SizedBox(
                 width: 200,
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                        ? _selectedPart
-                        : 'all',
-                    isExpanded: true,
-                    items: [
-                      DropdownMenuItem(
-                        value: 'all',
-                        child: Text(l10n.group_allPartBooths(
-                          L10nFormat.number(context, _parts.length),
-                        )),
+                child: AppDropdown<String>(
+                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                      ? _selectedPart
+                      : 'all',
+                  prefixIcon: const Icon(Icons.ballot_outlined),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Text(l10n.group_allPartBooths(
+                        L10nFormat.number(context, _parts.length),
+                      )),
+                    ),
+                    ..._parts.map(
+                      (p) => DropdownMenuItem(
+                        value: p,
+                        child: Text(l10n.group_partBoothItem(p)),
                       ),
-                      ..._parts.map(
-                        (p) => DropdownMenuItem(
-                          value: p,
-                          child: Text(l10n.group_partBoothItem(p)),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() => _selectedPart = v);
-                      _fetchVoters();
-                    },
-                  ),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() => _selectedPart = v);
+                    _fetchVoters();
+                  },
                 ),
               ),
               FilterChip(
@@ -303,9 +346,16 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
                       subtitle: 'Adjust filters or uncheck "Only With Mobile".',
                     )
                   : ListView.separated(
-                      itemCount: _voters.length,
+                      controller: _scrollCtrl,
+                      itemCount: _voters.length + (_loadingMore ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, idx) {
+                        if (idx >= _voters.length) {
+                          return const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
                         final v = _voters[idx];
                         final vid = v['id'].toString();
                         final checked = _selectedIds.contains(vid);

@@ -18,17 +18,22 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
 
+  static const int _pageSize = 30;
   List<Map<String, dynamic>> _problems = [];
   String _statusFilter = 'All';
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = true;
   bool _saving = false;
   int _gen = 0;
+  String? _cursorCreatedAt;
+  String? _cursorId;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _fetchProblems();
+    _fetchProblems(loadMore: false);
   }
 
   @override
@@ -39,25 +44,46 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
     super.dispose();
   }
 
-  Future<void> _fetchProblems() async {
+  Future<void> _fetchProblems({bool loadMore = false}) async {
+    final isFirst = !loadMore;
     final epoch = ref.read(tenantEpochProvider);
-    final gen = ++_gen;
+    final gen = isFirst ? ++_gen : _gen;
     setState(() {
-      _loading = true;
-      _error = null;
+      if (isFirst) {
+        _loading = true;
+        _error = null;
+        _cursorCreatedAt = null;
+        _cursorId = null;
+      } else {
+        _loadingMore = true;
+      }
     });
     try {
-      final rows = await ref.read(voterServiceProvider).getPrabhagProblems();
+      final res = await ref.read(voterServiceProvider).getPrabhagProblemsPage(
+            status: _statusFilter,
+            cursorCreatedAt: isFirst ? null : _cursorCreatedAt,
+            cursorId: isFirst ? null : _cursorId,
+            pageSize: _pageSize,
+          );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
-        _problems = rows;
+        if (isFirst) {
+          _problems = res.items;
+        } else {
+          _problems.addAll(res.items);
+        }
+        _cursorCreatedAt = res.nextCursorText;
+        _cursorId = res.nextCursorId?.toString();
+        _hasMore = res.hasMore(_pageSize);
         _loading = false;
+        _loadingMore = false;
       });
     } catch (e) {
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
         _error = e.toString();
         _loading = false;
+        _loadingMore = false;
       });
     }
   }
@@ -209,9 +235,7 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
     });
 
     final canEdit = ref.watch(activeTenantProvider)?.canEditSurvey ?? true;
-    final visible = _statusFilter == 'All'
-        ? _problems
-        : _problems.where((p) => p['status']?.toString() == _statusFilter).toList();
+    final visible = _problems;
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -292,7 +316,10 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
             return ChoiceChip(
               label: Text(status),
               selected: _statusFilter == status,
-              onSelected: (_) => setState(() => _statusFilter = status),
+              onSelected: (_) {
+                setState(() => _statusFilter = status);
+                _fetchProblems(loadMore: false);
+              },
             );
           }).toList(),
         ),
@@ -375,6 +402,19 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
               ),
             );
           }),
+        if (_hasMore && !_loading && _problems.isNotEmpty)
+          Center(
+            child: OutlinedButton(
+              onPressed: _loadingMore ? null : () => _fetchProblems(loadMore: true),
+              child: _loadingMore
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Load More Problems'),
+            ),
+          ),
       ],
     );
   }
