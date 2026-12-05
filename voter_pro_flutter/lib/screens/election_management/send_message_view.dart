@@ -217,198 +217,222 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
 
     final l10n = AppLocalizations.of(context)!;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Campaign Message Composer',
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.inkPrimary,
+    return CustomScrollView(
+      controller: _scrollCtrl,
+      slivers: [
+        SliverToBoxAdapter(
+          child: AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Campaign Message Composer',
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.inkPrimary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Available placeholders: {name}, {booth}, {srno}, {epic}',
-                style: GoogleFonts.inter(fontSize: 12, color: AppTheme.inkMuted),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _msgCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Message Content',
+                const SizedBox(height: 6),
+                Text(
+                  'Available placeholders: {name}, {booth}, {srno}, {epic}',
+                  style: GoogleFonts.inter(fontSize: 12, color: AppTheme.inkMuted),
                 ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: _selectedIds.isEmpty ? null : () => _shareSelected(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.successColor,
-                      foregroundColor: Colors.white,
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _msgCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Message Content',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _selectedIds.isEmpty ? null : () => _shareSelected(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.successColor,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.share_rounded, size: 18),
+                      label: Text('Share to ${_selectedIds.length} Selected'),
                     ),
-                    icon: const Icon(Icons.share_rounded, size: 18),
-                    label: Text('Share to ${_selectedIds.length} Selected'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _selectedIds.isEmpty
-                        ? null
-                        : () => _shareSelected(copyOnly: true),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Copy Text'),
-                  ),
-                ],
-              ),
-            ],
+                    OutlinedButton.icon(
+                      onPressed: _selectedIds.isEmpty
+                          ? null
+                          : () => _shareSelected(copyOnly: true),
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Copy Text'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 12),
-        AppCard(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 260,
-                child: AppSearchBar(
-                  controller: _searchCtrl,
-                  hintText: l10n.search_placeholder,
-                  hasText: _searchCtrl.text.isNotEmpty,
-                  onChanged: (_) {
-                    _debounce?.cancel();
-                    _debounce = Timer(const Duration(milliseconds: 350), _fetchVoters);
-                  },
-                  onClear: () {
-                    _searchCtrl.clear();
-                    _fetchVoters();
-                  },
-                ),
-              ),
-              SizedBox(
-                width: 200,
-                child: AppDropdown<String>(
-                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                      ? _selectedPart
-                      : 'all',
-                  prefixIcon: const Icon(Icons.ballot_outlined),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text(l10n.group_allPartBooths(
-                        L10nFormat.number(context, _parts.length),
-                      )),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        SliverToBoxAdapter(
+          child: AppCard(
+            padding: const EdgeInsets.all(12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 560;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: wide ? 260 : constraints.maxWidth,
+                      child: AppSearchBar(
+                        controller: _searchCtrl,
+                        hintText: l10n.search_placeholder,
+                        hasText: _searchCtrl.text.isNotEmpty,
+                        onChanged: (_) {
+                          _debounce?.cancel();
+                          _debounce = Timer(const Duration(milliseconds: 350), _fetchVoters);
+                        },
+                        onClear: () {
+                          _searchCtrl.clear();
+                          _fetchVoters();
+                        },
+                      ),
                     ),
-                    ..._parts.map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: Text(l10n.group_partBoothItem(p)),
+                    SizedBox(
+                      width: wide ? 210 : constraints.maxWidth,
+                      child: AppDropdown<String>(
+                        value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                            ? _selectedPart
+                            : 'all',
+                        prefixIcon: const Icon(Icons.ballot_outlined),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text(
+                              l10n.group_allPartBooths(
+                                L10nFormat.number(context, _parts.length),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          ..._parts.map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                l10n.group_partBoothItem(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() => _selectedPart = v);
+                          _fetchVoters();
+                        },
+                      ),
+                    ),
+                    FilterChip(
+                      label: const Text('Only With Mobile'),
+                      selected: _onlyWithMobile,
+                      onSelected: (v) {
+                        setState(() => _onlyWithMobile = v);
+                        _fetchVoters();
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        if (_loading)
+          const SliverToBoxAdapter(
+            child: AppListShimmer(itemCount: 4, cardHeight: 76),
+          )
+        else if (_voters.isEmpty)
+          const SliverToBoxAdapter(
+            child: AppEmptyState(
+              icon: Icons.mark_chat_unread_outlined,
+              title: 'No Matching Voters',
+              subtitle: 'Adjust filters or uncheck "Only With Mobile".',
+            ),
+          )
+        else
+          SliverList.separated(
+            itemCount: _voters.length + (_loadingMore ? 1 : 0),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, idx) {
+              if (idx >= _voters.length) {
+                return const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final v = _voters[idx];
+              final vid = v['id'].toString();
+              final checked = _selectedIds.contains(vid);
+              final mob = v['mobile_number']?.toString().trim() ?? '';
+              return AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                onTap: () => setState(() {
+                  if (checked) {
+                    _selectedIds.remove(vid);
+                  } else {
+                    _selectedIds.add(vid);
+                  }
+                }),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: checked,
+                      activeColor: AppTheme.primaryDark,
+                      onChanged: (val) => setState(() {
+                        if (val == true) {
+                          _selectedIds.add(vid);
+                        } else {
+                          _selectedIds.remove(vid);
+                        }
+                      }),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10nFormat.voterName(context, v),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            'Part ${v['part_no'] ?? '-'} • ${mob.isEmpty ? "No mobile" : mob}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: AppTheme.inkMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => _selectedPart = v);
-                    _fetchVoters();
-                  },
                 ),
-              ),
-              FilterChip(
-                label: const Text('Only With Mobile'),
-                selected: _onlyWithMobile,
-                onSelected: (v) {
-                  setState(() => _onlyWithMobile = v);
-                  _fetchVoters();
-                },
-              ),
-            ],
+              );
+            },
           ),
-        ),
-        const SizedBox(height: 10),
-        Expanded(
-          child: _loading
-              ? const AppListShimmer(itemCount: 4, cardHeight: 76)
-              : _voters.isEmpty
-                  ? const AppEmptyState(
-                      icon: Icons.mark_chat_unread_outlined,
-                      title: 'No Matching Voters',
-                      subtitle: 'Adjust filters or uncheck "Only With Mobile".',
-                    )
-                  : ListView.separated(
-                      controller: _scrollCtrl,
-                      itemCount: _voters.length + (_loadingMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, idx) {
-                        if (idx >= _voters.length) {
-                          return const Padding(
-                            padding: EdgeInsets.all(14),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        final v = _voters[idx];
-                        final vid = v['id'].toString();
-                        final checked = _selectedIds.contains(vid);
-                        final mob = v['mobile_number']?.toString().trim() ?? '';
-                        return AppCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          onTap: () => setState(() {
-                            if (checked) {
-                              _selectedIds.remove(vid);
-                            } else {
-                              _selectedIds.add(vid);
-                            }
-                          }),
-                          child: Row(
-                            children: [
-                              Checkbox(
-                                value: checked,
-                                activeColor: AppTheme.primaryDark,
-                                onChanged: (val) => setState(() {
-                                  if (val == true) {
-                                    _selectedIds.add(vid);
-                                  } else {
-                                    _selectedIds.remove(vid);
-                                  }
-                                }),
-                              ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      L10nFormat.voterName(context, v),
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Part ${v['part_no'] ?? '-'} • ${mob.isEmpty ? "No mobile" : mob}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: AppTheme.inkMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
       ],
     );
   }

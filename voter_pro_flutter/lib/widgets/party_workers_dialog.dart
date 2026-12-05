@@ -161,46 +161,59 @@ class _PartyWorkersDialogState extends ConsumerState<_PartyWorkersDialog> {
           ),
         ],
       ),
-      content: SizedBox(
-        width: 480,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (canEdit) ...[
-                TextField(
-                  controller: _nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Worker Name *',
-                    isDense: true,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (canEdit) ...[
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Worker Name *',
+                      isDense: true,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
+                  const SizedBox(height: 8),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final mobileField = TextField(
                         controller: _mobileCtrl,
                         keyboardType: TextInputType.phone,
                         decoration: const InputDecoration(
                           labelText: 'Mobile *',
                           isDense: true,
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
+                      );
+                      final areaField = TextField(
                         controller: _areaCtrl,
                         decoration: const InputDecoration(
                           labelText: 'Allocation Area / Booth',
                           isDense: true,
                         ),
-                      ),
-                    ),
-                  ],
-                ),
+                      );
+                      if (constraints.maxWidth < 340) {
+                        return Column(
+                          children: [
+                            mobileField,
+                            const SizedBox(height: 8),
+                            areaField,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: mobileField),
+                          const SizedBox(width: 8),
+                          Expanded(child: areaField),
+                        ],
+                      );
+                    },
+                  ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _addrCtrl,
@@ -309,6 +322,7 @@ class _PartyWorkersDialogState extends ConsumerState<_PartyWorkersDialog> {
             ],
           ),
         ),
+      ),
       ),
       actions: [
         ElevatedButton(

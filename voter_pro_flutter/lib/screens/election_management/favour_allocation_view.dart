@@ -203,238 +203,280 @@ class _FavourAllocationViewState extends ConsumerState<FavourAllocationView> {
     final l10n = AppLocalizations.of(context)!;
     final canEdit = ref.watch(activeTenantProvider)?.canEditSurvey ?? true;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppCard(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(
-                    value: false,
-                    icon: Icon(Icons.pie_chart_outline_rounded, size: 17),
-                    label: Text('Favour Summary'),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    icon: Icon(Icons.thumbs_up_down_outlined, size: 17),
-                    label: Text('Bulk Assign'),
-                  ),
-                ],
-                selected: {_assignMode},
-                onSelectionChanged: (s) => setState(() => _assignMode = s.first),
-              ),
-              SizedBox(
-                width: 210,
-                child: AppDropdown<String>(
-                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                      ? _selectedPart
-                      : 'all',
-                  prefixIcon: const Icon(Icons.ballot_outlined),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text(l10n.group_allPartBooths(
-                        L10nFormat.number(context, _parts.length),
-                      )),
-                    ),
-                    ..._parts.map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: Text(l10n.group_partBoothItem(p)),
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: AppCard(
+            padding: const EdgeInsets.all(12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 540;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: wide ? null : constraints.maxWidth,
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(
+                            value: false,
+                            icon: Icon(Icons.pie_chart_outline_rounded, size: 17),
+                            label: Text('Summary', overflow: TextOverflow.ellipsis),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            icon: Icon(Icons.thumbs_up_down_outlined, size: 17),
+                            label: Text('Bulk Assign', overflow: TextOverflow.ellipsis),
+                          ),
+                        ],
+                        selected: {_assignMode},
+                        onSelectionChanged: (s) => setState(() => _assignMode = s.first),
                       ),
                     ),
-                  ],
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => _selectedPart = v);
-                    _loadCounts();
-                    _loadVoters();
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (!_assignMode)
-          Expanded(
-            child: _loading
-                ? const AppListShimmer(itemCount: 5, cardHeight: 74)
-                : _counts.isEmpty
-                    ? const AppEmptyState(
-                        icon: Icons.thumbs_up_down_outlined,
-                        title: 'No Favour Data',
-                        subtitle: 'Use Bulk Assign to tag voter leanings.',
-                      )
-                    : ListView.separated(
-                        itemCount: _counts.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, idx) {
-                          final item = _counts[idx];
-                          final name = item['favor_status']?.toString() ?? 'Unassigned';
-                          final count = (item['voter_count'] as num?)?.toInt() ?? 0;
-                          return AppCard(
-                            onTap: name == 'Unassigned' ? null : () => _openFavourVoters(name),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    name,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.inkPrimary,
-                                    ),
-                                  ),
-                                ),
-                                AppStatusPill(
-                                  label: L10nFormat.number(context, count),
-                                  color: name == 'voted'
-                                      ? AppTheme.successColor
-                                      : AppTheme.primaryDark,
-                                ),
-                              ],
+                    SizedBox(
+                      width: wide ? 220 : constraints.maxWidth,
+                      child: AppDropdown<String>(
+                        value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                            ? _selectedPart
+                            : 'all',
+                        prefixIcon: const Icon(Icons.ballot_outlined),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text(
+                              l10n.group_allPartBooths(
+                                L10nFormat.number(context, _parts.length),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          );
+                          ),
+                          ..._parts.map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                l10n.group_partBoothItem(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() => _selectedPart = v);
+                          _loadCounts();
+                          _loadVoters();
                         },
                       ),
-          )
-        else ...[
-          if (canEdit)
-            AppCard(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppDropdownField<String>(
-                    initialValue: _favourOptions.contains(_selectedFavour) ? _selectedFavour : null,
-                    labelText: 'Select Party / Favour Status',
-                    prefixIcon: const Icon(Icons.flag_outlined),
-                    items: _favourOptions
-                        .map((f) => DropdownMenuItem(value: f, child: Text(f)))
-                        .toList(),
-                    onChanged: (v) => setState(() => _selectedFavour = v ?? ''),
-                  ),
-                  if (_selectedFavour == 'Other') ...[
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _customFavourCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Custom Favour Status',
-                      ),
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    children: [
-                      SizedBox(
-                        width: 280,
-                        child: AppSearchBar(
-                          controller: _searchCtrl,
-                          hintText: l10n.search_placeholder,
-                          hasText: _searchCtrl.text.isNotEmpty,
-                          onChanged: (_) {
-                            _debounce?.cancel();
-                            _debounce = Timer(const Duration(milliseconds: 350), _loadVoters);
-                          },
-                          onClear: () {
-                            _searchCtrl.clear();
-                            _loadVoters();
-                          },
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: _saving || _selectedIds.isEmpty ? null : _saveFavour,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryDark,
-                          foregroundColor: Colors.white,
-                        ),
-                        icon: _saving
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.save_rounded, size: 18),
-                        label: Text('Assign (${_selectedIds.length})'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: ListView.separated(
-              itemCount: _voters.length,
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        if (!_assignMode)
+          if (_loading)
+            const SliverToBoxAdapter(
+              child: AppListShimmer(itemCount: 5, cardHeight: 74),
+            )
+          else if (_counts.isEmpty)
+            const SliverToBoxAdapter(
+              child: AppEmptyState(
+                icon: Icons.thumbs_up_down_outlined,
+                title: 'No Favour Data',
+                subtitle: 'Use Bulk Assign to tag voter leanings.',
+              ),
+            )
+          else
+            SliverList.separated(
+              itemCount: _counts.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, idx) {
-                final v = _voters[idx];
-                final vid = v['id'].toString();
-                final checked = _selectedIds.contains(vid);
+                final item = _counts[idx];
+                final name = item['favor_status']?.toString() ?? 'Unassigned';
+                final count = (item['voter_count'] as num?)?.toInt() ?? 0;
                 return AppCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  onTap: () => setState(() {
-                    if (checked) {
-                      _selectedIds.remove(vid);
-                    } else {
-                      _selectedIds.add(vid);
-                    }
-                  }),
+                  onTap: name == 'Unassigned' ? null : () => _openFavourVoters(name),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     children: [
-                      Checkbox(
-                        value: checked,
-                        activeColor: AppTheme.primaryDark,
-                        onChanged: (val) => setState(() {
-                          if (val == true) {
-                            _selectedIds.add(vid);
-                          } else {
-                            _selectedIds.remove(vid);
-                          }
-                        }),
-                      ),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              L10nFormat.voterName(context, v),
-                              style: GoogleFonts.inter(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                            Text(
-                              'Part ${v['part_no'] ?? '-'} • Favour: ${v['favor_status'] ?? 'None'}',
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                color: AppTheme.inkMuted,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.inkPrimary,
+                          ),
                         ),
+                      ),
+                      const SizedBox(width: 8),
+                      AppStatusPill(
+                        label: L10nFormat.number(context, count),
+                        color: name == 'voted'
+                            ? AppTheme.successColor
+                            : AppTheme.primaryDark,
                       ),
                     ],
                   ),
                 );
               },
+            )
+        else ...[
+          if (canEdit)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AppCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppDropdownField<String>(
+                        initialValue: _favourOptions.contains(_selectedFavour)
+                            ? _selectedFavour
+                            : null,
+                        labelText: 'Select Party / Favour Status',
+                        prefixIcon: const Icon(Icons.flag_outlined),
+                        items: _favourOptions
+                            .map((f) => DropdownMenuItem(value: f, child: Text(f)))
+                            .toList(),
+                        onChanged: (v) => setState(() => _selectedFavour = v ?? ''),
+                      ),
+                      if (_selectedFavour == 'Other') ...[
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _customFavourCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Custom Favour Status',
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 460;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: wide ? 280 : constraints.maxWidth,
+                                child: AppSearchBar(
+                                  controller: _searchCtrl,
+                                  hintText: l10n.search_placeholder,
+                                  hasText: _searchCtrl.text.isNotEmpty,
+                                  onChanged: (_) {
+                                    _debounce?.cancel();
+                                    _debounce = Timer(
+                                      const Duration(milliseconds: 350),
+                                      _loadVoters,
+                                    );
+                                  },
+                                  onClear: () {
+                                    _searchCtrl.clear();
+                                    _loadVoters();
+                                  },
+                                ),
+                              ),
+                              ElevatedButton.icon(
+                                onPressed:
+                                    _saving || _selectedIds.isEmpty ? null : _saveFavour,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryDark,
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: _saving
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.save_rounded, size: 18),
+                                label: Text('Assign (${_selectedIds.length})'),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
+          SliverList.separated(
+            itemCount: _voters.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, idx) {
+              final v = _voters[idx];
+              final vid = v['id'].toString();
+              final checked = _selectedIds.contains(vid);
+              return AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                onTap: () => setState(() {
+                  if (checked) {
+                    _selectedIds.remove(vid);
+                  } else {
+                    _selectedIds.add(vid);
+                  }
+                }),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: checked,
+                      activeColor: AppTheme.primaryDark,
+                      onChanged: (val) => setState(() {
+                        if (val == true) {
+                          _selectedIds.add(vid);
+                        } else {
+                          _selectedIds.remove(vid);
+                        }
+                      }),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10nFormat.voterName(context, v),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            'Part ${v['part_no'] ?? '-'} • Favour: ${v['favor_status'] ?? 'None'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: AppTheme.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
       ],
     );
   }

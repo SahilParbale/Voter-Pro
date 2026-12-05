@@ -163,10 +163,12 @@ class _SlipPrintPreviewDialogState
     final printer = ref.watch(printerServiceProvider);
     final canUseBluetooth =
         printer.isConnected && printer.paperSize != PrinterPaperSize.a4Grid;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final compactHeader = screenWidth < 520;
 
     return Dialog(
       backgroundColor: AppTheme.lightSurface,
-      insetPadding: const EdgeInsets.all(16),
+      insetPadding: EdgeInsets.all(screenWidth < 460 ? 8 : 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720, maxHeight: 780),
@@ -175,49 +177,85 @@ class _SlipPrintPreviewDialogState
           children: [
             // Header
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 12, 10),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brand50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.preview_rounded,
-                      color: AppTheme.primaryDark,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Print Preview (${widget.voters.length} slip${widget.voters.length == 1 ? '' : 's'})',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.inkPrimary,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.brand50,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.preview_rounded,
+                          color: AppTheme.primaryDark,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Print Preview (${widget.voters.length} slip${widget.voters.length == 1 ? '' : 's'})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.inkPrimary,
+                              ),
+                            ),
+                            Text(
+                              printer.slipHeader,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: AppTheme.inkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!compactHeader) ...[
+                        SizedBox(
+                          width: 158,
+                          child: AppDropdown<PrinterPaperSize>(
+                            value: printer.paperSize,
+                            height: 38,
+                            items: PrinterPaperSize.values
+                                .map(
+                                  (s) => DropdownMenuItem(
+                                    value: s,
+                                    child: Text(
+                                      s.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) printer.setPaperSize(v);
+                            },
                           ),
                         ),
-                        Text(
-                          printer.slipHeader,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: AppTheme.inkMuted,
-                          ),
-                        ),
+                        const SizedBox(width: 6),
                       ],
-                    ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
                   ),
-                  SizedBox(
-                    width: 158,
-                    child: AppDropdown<PrinterPaperSize>(
+                  if (compactHeader) ...[
+                    const SizedBox(height: 8),
+                    AppDropdown<PrinterPaperSize>(
                       value: printer.paperSize,
                       height: 38,
                       items: PrinterPaperSize.values
@@ -236,12 +274,7 @@ class _SlipPrintPreviewDialogState
                         if (v != null) printer.setPaperSize(v);
                       },
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(context),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -359,83 +392,97 @@ class _SlipPreviewCanvas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isA4 = paperSize == PrinterPaperSize.a4Grid;
-    final sheetWidth = switch (paperSize) {
-      PrinterPaperSize.thermal58 => 240.0,
-      PrinterPaperSize.thermal80 => 320.0,
-      PrinterPaperSize.a4Grid => 620.0,
-    };
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      child: Center(
-        child: Container(
-          width: sheetWidth,
-          padding: EdgeInsets.all(isA4 ? 18 : 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTheme.lightBorder),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.07),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxAvail = (constraints.maxWidth - 24).clamp(220.0, 620.0);
+        final sheetWidth = switch (paperSize) {
+          PrinterPaperSize.thermal58 => maxAvail < 240.0 ? maxAvail : 240.0,
+          PrinterPaperSize.thermal80 => maxAvail < 320.0 ? maxAvail : 320.0,
+          PrinterPaperSize.a4Grid => maxAvail,
+        };
+        final sheetPadding = isA4 ? (sheetWidth < 420 ? 12.0 : 18.0) : 12.0;
+        final a4Cols = sheetWidth >= 480 ? 2 : 1;
+        final a4CardWidth = a4Cols == 2
+            ? (sheetWidth - (sheetPadding * 2) - 12) / 2
+            : sheetWidth - (sheetPadding * 2);
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          child: Center(
+            child: Container(
+              width: sheetWidth,
+              padding: EdgeInsets.all(sheetPadding),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.lightBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.07),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: isA4
-              ? Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: voters
-                      .map(
-                        (v) => SizedBox(
-                          width: (sheetWidth - 36 - 12) / 2,
-                          child: _SlipPaperCard(
-                            voter: v,
-                            boothLookup: boothLookup,
-                            headerTitle: headerTitle,
-                            compact: false,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: voters.asMap().entries.map((entry) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _SlipPaperCard(
-                          voter: entry.value,
-                          boothLookup: boothLookup,
-                          headerTitle: headerTitle,
-                          compact: paperSize == PrinterPaperSize.thermal58,
-                        ),
-                        if (entry.key < voters.length - 1)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.content_cut_rounded,
-                                    size: 13, color: AppTheme.inkMuted),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Divider(
-                                    color: Colors.grey.shade400,
-                                    thickness: 1,
-                                  ),
-                                ),
-                              ],
+              child: isA4
+                  ? Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: voters
+                          .map(
+                            (v) => SizedBox(
+                              width: a4CardWidth,
+                              child: _SlipPaperCard(
+                                voter: v,
+                                boothLookup: boothLookup,
+                                headerTitle: headerTitle,
+                                compact: false,
+                              ),
                             ),
-                          ),
-                      ],
-                    );
-                  }).toList(),
-                ),
-        ),
-      ),
+                          )
+                          .toList(),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: voters.asMap().entries.map((entry) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _SlipPaperCard(
+                              voter: entry.value,
+                              boothLookup: boothLookup,
+                              headerTitle: headerTitle,
+                              compact: paperSize == PrinterPaperSize.thermal58,
+                            ),
+                            if (entry.key < voters.length - 1)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.content_cut_rounded,
+                                      size: 13,
+                                      color: AppTheme.inkMuted,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Divider(
+                                        color: Colors.grey.shade400,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -624,9 +671,11 @@ class _PrinterConnectionDialogState
           ),
         ],
       ),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -741,14 +790,17 @@ class _PrinterConnectionDialogState
               if (printer.supportsDirectBluetooth) ...[
                 const SizedBox(height: 16),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Paired Bluetooth Printers',
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.inkSecondary,
+                    Expanded(
+                      child: Text(
+                        'Paired Bluetooth Printers',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.inkSecondary,
+                        ),
                       ),
                     ),
                     TextButton.icon(
@@ -841,6 +893,7 @@ class _PrinterConnectionDialogState
               ],
             ],
           ),
+        ),
         ),
       ),
       actions: [

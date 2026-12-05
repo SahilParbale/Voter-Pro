@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -58,6 +59,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         : l10n.dashboard_officialUser;
     final voterCountAsync = ref.watch(voterCountProvider);
     final votedCountAsync = ref.watch(votedCountProvider);
+    final tenantState = ref.watch(tenantManagerProvider);
+    final activeTenant = tenantState.activeTenant;
+    final hasMultipleTenants = tenantState.availableTenants.length > 1;
     final initials = _initials(displayName);
 
     final actions = _getActions(l10n);
@@ -75,41 +79,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               children: [
                 // Top Utility Row
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 14),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  l10n.appName.toUpperCase(),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 0.8,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
                     // Language Chip
                     Material(
                       color: Colors.white.withValues(alpha: 0.16),
@@ -223,6 +194,80 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                   ],
                 ),
+                if (activeTenant != null) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: hasMultipleTenants
+                          ? () => _showTenantSelector(context, ref)
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.apartment_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                activeTenant.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.inter(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                activeTenant.role.toUpperCase(),
+                                style: GoogleFonts.inter(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (hasMultipleTenants) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.unfold_more_rounded,
+                                color: Colors.white,
+                                size: 17,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
             // Quick Search Launcher
@@ -440,6 +485,76 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       await ref.read(authProvider.notifier).logout();
       if (context.mounted) context.go(AppRoutes.login);
     }
+  }
+
+  void _showTenantSelector(BuildContext context, WidgetRef ref) {
+    final tenantState = ref.read(tenantManagerProvider);
+    final available = tenantState.availableTenants;
+    final activeId = tenantState.activeTenant?.tenantId;
+    if (available.isEmpty) return;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Switch Workspace'),
+        content: SizedBox(
+          width: 380,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: available.map((t) {
+                final selected = t.tenantId == activeId;
+                return ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  tileColor: selected ? AppTheme.brand50 : null,
+                  leading: Icon(
+                    Icons.apartment_rounded,
+                    color: selected ? AppTheme.primaryDark : AppTheme.inkMuted,
+                  ),
+                  title: Text(
+                    t.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontSize: 13.5,
+                      color: selected ? AppTheme.primaryDark : AppTheme.inkPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    t.role.toUpperCase(),
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.inkMuted,
+                    ),
+                  ),
+                  trailing: selected
+                      ? const Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor)
+                      : null,
+                  onTap: () async {
+                    Navigator.of(dialogContext).pop();
+                    if (t.tenantId == activeId) return;
+                    await ref.read(tenantManagerProvider.notifier).switchTenant(t.tenantId);
+                    ref.invalidate(voterCountProvider);
+                    ref.invalidate(votedCountProvider);
+                    ref.invalidate(voterStatisticsProvider);
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(AppLocalizations.of(context)!.common_cancel),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showLanguageSelector(
