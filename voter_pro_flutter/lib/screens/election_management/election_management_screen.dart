@@ -197,60 +197,67 @@ class _ElectionManagementScreenState
                       padding: const EdgeInsets.all(AppTheme.pagePadding),
                       child: _buildToolContent(activeTool),
                     )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(AppTheme.pagePadding),
-                      itemCount: tools.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.08,
-                      ),
-                      itemBuilder: (context, idx) {
-                        final meta = tools[idx];
-                        return AppCard(
-                          onTap: () => setState(() => _activeTool = meta.tool),
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: meta.color.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(meta.icon, color: meta.color, size: 22),
-                              ),
-                              Column(
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final w = constraints.maxWidth;
+                        final cols = w < 310 ? 1 : (w < 580 ? 2 : 3);
+                        final extent = w < 310 ? 132.0 : 154.0;
+                        return GridView.builder(
+                          padding: const EdgeInsets.all(AppTheme.pagePadding),
+                          itemCount: tools.length,
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: cols,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                            mainAxisExtent: extent,
+                          ),
+                          itemBuilder: (context, idx) {
+                            final meta = tools[idx];
+                            return AppCard(
+                              onTap: () => setState(() => _activeTool = meta.tool),
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    meta.title,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.inkPrimary,
-                                      height: 1.2,
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: meta.color.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
+                                    child: Icon(meta.icon, color: meta.color, size: 22),
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    meta.subtitle,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11.5,
-                                      color: AppTheme.inkMuted,
-                                    ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        meta.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.inkPrimary,
+                                          height: 1.2,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        meta.subtitle,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 11.5,
+                                          color: AppTheme.inkMuted,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         );
                       },
                     ),

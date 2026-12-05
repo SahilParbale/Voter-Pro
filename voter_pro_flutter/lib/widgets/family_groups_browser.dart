@@ -306,393 +306,407 @@ class _FamilyGroupsBrowserState extends ConsumerState<FamilyGroupsBrowser> {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
-        child: Column(
-          children: [
-            Padding(
+        child: CustomScrollView(
+          controller: _scrollCtrl,
+          slivers: [
+            SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 AppTheme.pagePadding,
                 14,
                 AppTheme.pagePadding,
-                0,
+                24,
               ),
-              child: AppCard(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: isDesktop ? 320 : double.infinity,
-                          child: AppSearchBar(
-                            controller: _searchCtrl,
-                            hintText: 'Search by house number, member name, EPIC...',
-                            hasText: _searchQuery.isNotEmpty,
-                            onChanged: (q) {
-                              _debounce?.cancel();
-                              _debounce = Timer(const Duration(milliseconds: 400), () {
-                                if (!mounted) return;
-                                setState(() => _searchQuery = q.trim());
-                                _fetchGroups(0);
-                              });
-                            },
-                            onClear: () {
-                              _searchCtrl.clear();
-                              setState(() => _searchQuery = '');
-                              _fetchGroups(0);
-                            },
-                          ),
-                        ),
-                        SizedBox(
-                          width: isDesktop ? 230 : double.infinity,
-                          child: AppDropdown<String>(
-                            value: _selectedPart == 'all' ||
-                                    _partNumbers.contains(_selectedPart)
-                                ? _selectedPart
-                                : 'all',
-                            prefixIcon: const Icon(Icons.ballot_outlined),
-                            items: [
-                              DropdownMenuItem(
-                                value: 'all',
-                                child: Text(
-                                  l10n.group_allPartBooths(
-                                    L10nFormat.number(context, _partNumbers.length),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              ..._partNumbers.map(
-                                (p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(
-                                    l10n.group_partBoothItem(p),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            onChanged: (val) {
-                              if (val == null) return;
-                              setState(() => _selectedPart = val);
-                              _fetchGroups(0);
-                            },
-                          ),
-                        ),
-                        if (_supportsSelection) const PrinterStatusButton(),
-                      ],
-                    ),
-                    if (_supportsSelection) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: AppCard(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          AppStatusPill(
-                            label: '${_selectedMembers.length} Selected',
-                            color: AppTheme.primaryDark,
-                            icon: Icons.check_circle_outline_rounded,
-                          ),
-                          ElevatedButton.icon(
-                            onPressed: (_selectedMembers.isEmpty || _printing)
-                                ? null
-                                : () => _printVoters(_selectedMembers.values.toList()),
-                            icon: _printing
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final wide = isDesktop && constraints.maxWidth >= 600;
+                              return Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: wide ? 320 : constraints.maxWidth,
+                                    child: AppSearchBar(
+                                      controller: _searchCtrl,
+                                      hintText: 'Search by house number, member name, EPIC...',
+                                      hasText: _searchQuery.isNotEmpty,
+                                      onChanged: (q) {
+                                        _debounce?.cancel();
+                                        _debounce = Timer(const Duration(milliseconds: 400), () {
+                                          if (!mounted) return;
+                                          setState(() => _searchQuery = q.trim());
+                                          _fetchGroups(0);
+                                        });
+                                      },
+                                      onClear: () {
+                                        _searchCtrl.clear();
+                                        setState(() => _searchQuery = '');
+                                        _fetchGroups(0);
+                                      },
                                     ),
-                                  )
-                                : const Icon(Icons.print_rounded, size: 17),
-                            label: Text('Print Slip (${_selectedMembers.length})'),
+                                  ),
+                                  SizedBox(
+                                    width: wide ? 230 : constraints.maxWidth,
+                                    child: AppDropdown<String>(
+                                      value: _selectedPart == 'all' ||
+                                              _partNumbers.contains(_selectedPart)
+                                          ? _selectedPart
+                                          : 'all',
+                                      prefixIcon: const Icon(Icons.ballot_outlined),
+                                      items: [
+                                        DropdownMenuItem(
+                                          value: 'all',
+                                          child: Text(
+                                            l10n.group_allPartBooths(
+                                              L10nFormat.number(context, _partNumbers.length),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        ..._partNumbers.map(
+                                          (p) => DropdownMenuItem(
+                                            value: p,
+                                            child: Text(
+                                              l10n.group_partBoothItem(p),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      onChanged: (val) {
+                                        if (val == null) return;
+                                        setState(() => _selectedPart = val);
+                                        _fetchGroups(0);
+                                      },
+                                    ),
+                                  ),
+                                  if (_supportsSelection) const PrinterStatusButton(),
+                                ],
+                              );
+                            },
                           ),
-                          OutlinedButton.icon(
-                            onPressed: _selectedMembers.isEmpty
-                                ? null
-                                : () => _shareVoters(_selectedMembers.values.toList()),
-                            icon: const Icon(Icons.chat_rounded, size: 17),
-                            label: const Text('Share WhatsApp'),
-                          ),
-                          if (_selectedMembers.isNotEmpty)
-                            TextButton(
-                              onPressed: () => setState(_selectedMembers.clear),
-                              child: const Text('Clear'),
+                          if (_supportsSelection) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                AppStatusPill(
+                                  label: '${_selectedMembers.length} Selected',
+                                  color: AppTheme.primaryDark,
+                                  icon: Icons.check_circle_outline_rounded,
+                                ),
+                                ElevatedButton.icon(
+                                  onPressed: (_selectedMembers.isEmpty || _printing)
+                                      ? null
+                                      : () => _printVoters(_selectedMembers.values.toList()),
+                                  icon: _printing
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Icon(Icons.print_rounded, size: 17),
+                                  label: Text('Print Slip (${_selectedMembers.length})'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _selectedMembers.isEmpty
+                                      ? null
+                                      : () => _shareVoters(_selectedMembers.values.toList()),
+                                  icon: const Icon(Icons.chat_rounded, size: 17),
+                                  label: const Text('Share WhatsApp'),
+                                ),
+                                if (_selectedMembers.isNotEmpty)
+                                  TextButton(
+                                    onPressed: () => setState(_selectedMembers.clear),
+                                    child: const Text('Clear'),
+                                  ),
+                              ],
                             ),
+                          ],
                         ],
                       ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: _isLoading
-                  ? const AppListShimmer(itemCount: 6, cardHeight: 110)
-                  : _error != null
-                      ? AppErrorState(
-                          message: _error!,
-                          onRetry: () => _fetchGroups(0, forceRefresh: true),
-                        )
-                      : _groups.isEmpty
-                          ? const AppEmptyState(
-                              icon: Icons.family_restroom_rounded,
-                              title: 'No families found',
-                              subtitle: 'Try another search query or booth filter.',
-                            )
-                          : ListView.separated(
-                              controller: _scrollCtrl,
-                              padding: const EdgeInsets.fromLTRB(
-                                AppTheme.pagePadding,
-                                0,
-                                AppTheme.pagePadding,
-                                24,
-                              ),
-                              itemCount: _groups.length + (_hasMore ? 1 : 0),
-                              separatorBuilder: (_, _) => const SizedBox(height: 10),
-                              itemBuilder: (ctx, idx) {
-                                if (idx == _groups.length) {
-                                  return const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 16),
-                                    child: Center(child: CircularProgressIndicator()),
-                                  );
-                                }
-                                final g = _groups[idx];
-                                final gKey = (g['group_key'] ?? idx.toString()).toString();
-                                final houseNo = (g['house_number'] ?? '-').toString();
-                                final partNo = (g['part_no'] ?? '-').toString();
-                                final address = (g['address'] ?? '').toString();
-                                final members = (g['members'] as List? ?? const [])
-                                    .map((e) => Map<String, dynamic>.from(e as Map))
-                                    .toList();
-                                final isExpanded = _expandedKeys.contains(gKey);
-                                final selectedCount = members
-                                    .where((m) =>
-                                        _selectedMembers.containsKey(m['id']?.toString()))
-                                    .length;
-                                final allGroupSelected =
-                                    members.isNotEmpty && selectedCount == members.length;
+                    ),
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                  if (_isLoading)
+                    const SliverToBoxAdapter(
+                      child: AppListShimmer(itemCount: 6, cardHeight: 110),
+                    )
+                  else if (_error != null)
+                    SliverToBoxAdapter(
+                      child: AppErrorState(
+                        message: _error!,
+                        onRetry: () => _fetchGroups(0, forceRefresh: true),
+                      ),
+                    )
+                  else if (_groups.isEmpty)
+                    const SliverToBoxAdapter(
+                      child: AppEmptyState(
+                        icon: Icons.family_restroom_rounded,
+                        title: 'No families found',
+                        subtitle: 'Try another search query or booth filter.',
+                      ),
+                    )
+                  else
+                    SliverList.separated(
+                      itemCount: _groups.length + (_hasMore ? 1 : 0),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (ctx, idx) {
+                        if (idx == _groups.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final g = _groups[idx];
+                        final gKey = (g['group_key'] ?? idx.toString()).toString();
+                        final houseNo = (g['house_number'] ?? '-').toString();
+                        final partNo = (g['part_no'] ?? '-').toString();
+                        final address = (g['address'] ?? '').toString();
+                        final members = (g['members'] as List? ?? const [])
+                            .map((e) => Map<String, dynamic>.from(e as Map))
+                            .toList();
+                        final isExpanded = _expandedKeys.contains(gKey);
+                        final selectedCount = members
+                            .where((m) =>
+                                _selectedMembers.containsKey(m['id']?.toString()))
+                            .length;
+                        final allGroupSelected =
+                            members.isNotEmpty && selectedCount == members.length;
 
-                                // Identify head (oldest male or first member)
-                                final headName = members.isNotEmpty
-                                    ? L10nFormat.voterName(context, members.first)
-                                    : 'House $houseNo';
+                        final headName = members.isNotEmpty
+                            ? L10nFormat.voterName(context, members.first)
+                            : 'House $houseNo';
 
-                                return AppCard(
-                                  borderColor: selectedCount > 0
-                                      ? AppTheme.primaryColor
-                                      : AppTheme.brand100,
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      InkWell(
+                        return AppCard(
+                          borderColor: selectedCount > 0
+                              ? AppTheme.primaryColor
+                              : AppTheme.brand100,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  setState(() {
+                                    if (_expandedKeys.contains(gKey)) {
+                                      _expandedKeys.remove(gKey);
+                                    } else {
+                                      _expandedKeys.add(gKey);
+                                    }
+                                  });
+                                },
+                                child: Row(
+                                  children: [
+                                    if (_supportsSelection)
+                                      Checkbox(
+                                        value: allGroupSelected
+                                            ? true
+                                            : (selectedCount > 0 ? null : false),
+                                        tristate: true,
+                                        onChanged: (_) => _toggleGroupAll(members),
+                                      ),
+                                    Container(
+                                      padding: const EdgeInsets.all(9),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.brand50,
                                         borderRadius: BorderRadius.circular(10),
-                                        onTap: () {
-                                          setState(() {
-                                            if (_expandedKeys.contains(gKey)) {
-                                              _expandedKeys.remove(gKey);
-                                            } else {
-                                              _expandedKeys.add(gKey);
-                                            }
-                                          });
-                                        },
-                                        child: Row(
-                                          children: [
-                                            if (_supportsSelection)
-                                              Checkbox(
-                                                value: allGroupSelected
-                                                    ? true
-                                                    : (selectedCount > 0 ? null : false),
-                                                tristate: true,
-                                                onChanged: (_) => _toggleGroupAll(members),
-                                              ),
-                                            Container(
-                                              padding: const EdgeInsets.all(9),
-                                              decoration: BoxDecoration(
-                                                color: AppTheme.brand50,
-                                                borderRadius: BorderRadius.circular(10),
-                                              ),
-                                              child: const Icon(
-                                                Icons.home_rounded,
-                                                color: AppTheme.primaryDark,
-                                                size: 20,
-                                              ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.home_rounded,
+                                        color: AppTheme.primaryDark,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'House ${L10nFormat.digits(context, houseNo)} • $headName',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 14.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.inkPrimary,
                                             ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    'House ${L10nFormat.digits(context, houseNo)} • $headName',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 14.5,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: AppTheme.inkPrimary,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    'Booth ${L10nFormat.digits(context, partNo)}'
-                                                    '${address.isNotEmpty ? ' • $address' : ''}',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 12,
-                                                      color: AppTheme.inkMuted,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            AppStatusPill(
-                                              label: '${members.length} members',
-                                              color: AppTheme.primaryDark,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Icon(
-                                              isExpanded
-                                                  ? Icons.keyboard_arrow_up_rounded
-                                                  : Icons.keyboard_arrow_down_rounded,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Booth ${L10nFormat.digits(context, partNo)}'
+                                            '${address.isNotEmpty ? ' • $address' : ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12,
                                               color: AppTheme.inkMuted,
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 6,
-                                        children: [
-                                          if (widget.mode == FamilyBrowserMode.familyWise)
-                                            OutlinedButton.icon(
-                                              onPressed: () => _openFamilyInSearch(g),
-                                              icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                                              label: const Text('View Members'),
-                                            ),
-                                          OutlinedButton.icon(
-                                            onPressed: _printing
-                                                ? null
-                                                : () => _printVoters(members),
-                                            icon: const Icon(Icons.print_outlined, size: 15),
-                                            label: const Text('Print Family'),
-                                          ),
-                                          OutlinedButton.icon(
-                                            onPressed: () => _shareVoters(members),
-                                            icon: const Icon(Icons.share_rounded, size: 15),
-                                            label: const Text('Share WhatsApp'),
                                           ),
                                         ],
                                       ),
-                                      if (isExpanded) ...[
-                                        const Divider(height: 16),
-                                        ...members.map((m) {
-                                          final mId = m['id']?.toString() ?? '';
-                                          final selected = _selectedMembers.containsKey(mId);
-                                          final mName = L10nFormat.voterName(context, m);
-                                          final sr = L10nFormat.digits(
-                                            context,
-                                            (m['slnoinpart'] ?? '-').toString(),
-                                          );
-                                          final age = L10nFormat.digits(
-                                            context,
-                                            (m['age'] ?? '-').toString(),
-                                          );
-                                          final epic = (m['epic_number'] ?? '').toString();
-                                          return InkWell(
-                                            borderRadius: BorderRadius.circular(10),
-                                            onTap: () {
-                                              if (_supportsSelection) {
-                                                _toggleMember(m);
-                                              } else if (DesktopResponsive.isDesktopMode(context)) {
-                                                ref.read(desktopNavProvider.notifier).setScreen(
-                                                      'search',
-                                                      voters: [m],
-                                                      title: mName,
-                                                    );
-                                              } else {
-                                                context.push(AppRoutes.userDetail, extra: m);
-                                              }
-                                            },
-                                            child: Container(
-                                              margin: const EdgeInsets.only(bottom: 6),
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: 10,
-                                                vertical: 8,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: selected
-                                                    ? AppTheme.brand50
-                                                    : AppTheme.surfaceSubtle,
-                                                borderRadius: BorderRadius.circular(10),
-                                                border: Border.all(
-                                                  color: selected
-                                                      ? AppTheme.primaryColor
-                                                      : AppTheme.lightBorder,
-                                                ),
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  if (_supportsSelection)
-                                                    Checkbox(
-                                                      value: selected,
-                                                      onChanged: (_) => _toggleMember(m),
-                                                    ),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        Text(
-                                                          mName,
-                                                          style: GoogleFonts.inter(
-                                                            fontSize: 13.5,
-                                                            fontWeight: FontWeight.w500,
-                                                          ),
-                                                        ),
-                                                        Text(
-                                                          'Sr $sr • Age $age'
-                                                          '${epic.isNotEmpty ? ' • $epic' : ''}',
-                                                          style: GoogleFonts.inter(
-                                                            fontSize: 11.5,
-                                                            color: AppTheme.inkMuted,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  IconButton(
-                                                    tooltip: 'Print single slip',
-                                                    icon: const Icon(
-                                                      Icons.print_outlined,
-                                                      size: 18,
-                                                      color: AppTheme.primaryDark,
-                                                    ),
-                                                    onPressed: _printing
-                                                        ? null
-                                                        : () => _printVoters([m]),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          );
-                                        }),
-                                      ],
-                                    ],
+                                    ),
+                                    const SizedBox(width: 6),
+                                    AppStatusPill(
+                                      label: '${members.length} members',
+                                      color: AppTheme.primaryDark,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      isExpanded
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.keyboard_arrow_down_rounded,
+                                      color: AppTheme.inkMuted,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  if (widget.mode == FamilyBrowserMode.familyWise)
+                                    OutlinedButton.icon(
+                                      onPressed: () => _openFamilyInSearch(g),
+                                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                                      label: const Text('View Members'),
+                                    ),
+                                  OutlinedButton.icon(
+                                    onPressed: _printing
+                                        ? null
+                                        : () => _printVoters(members),
+                                    icon: const Icon(Icons.print_outlined, size: 15),
+                                    label: const Text('Print Family'),
                                   ),
-                                );
-                              },
-                            ),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _shareVoters(members),
+                                    icon: const Icon(Icons.share_rounded, size: 15),
+                                    label: const Text('Share WhatsApp'),
+                                  ),
+                                ],
+                              ),
+                              if (isExpanded) ...[
+                                const Divider(height: 16),
+                                ...members.map((m) {
+                                  final mId = m['id']?.toString() ?? '';
+                                  final selected = _selectedMembers.containsKey(mId);
+                                  final mName = L10nFormat.voterName(context, m);
+                                  final sr = L10nFormat.digits(
+                                    context,
+                                    (m['slnoinpart'] ?? '-').toString(),
+                                  );
+                                  final age = L10nFormat.digits(
+                                    context,
+                                    (m['age'] ?? '-').toString(),
+                                  );
+                                  final epic = (m['epic_number'] ?? '').toString();
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () {
+                                      if (_supportsSelection) {
+                                        _toggleMember(m);
+                                      } else if (DesktopResponsive.isDesktopMode(context)) {
+                                        ref.read(desktopNavProvider.notifier).setScreen(
+                                              'search',
+                                              voters: [m],
+                                              title: mName,
+                                            );
+                                      } else {
+                                        context.push(AppRoutes.userDetail, extra: m);
+                                      }
+                                    },
+                                    child: Container(
+                                      margin: const EdgeInsets.only(bottom: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: selected
+                                            ? AppTheme.brand50
+                                            : AppTheme.surfaceSubtle,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: selected
+                                              ? AppTheme.primaryColor
+                                              : AppTheme.lightBorder,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          if (_supportsSelection)
+                                            Checkbox(
+                                              value: selected,
+                                              onChanged: (_) => _toggleMember(m),
+                                            ),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  mName,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  'Sr $sr • Age $age'
+                                                  '${epic.isNotEmpty ? ' • $epic' : ''}',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.inter(
+                                                    fontSize: 11.5,
+                                                    color: AppTheme.inkMuted,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Print single slip',
+                                            icon: const Icon(
+                                              Icons.print_outlined,
+                                              size: 18,
+                                              color: AppTheme.primaryDark,
+                                            ),
+                                            onPressed: _printing
+                                                ? null
+                                                : () => _printVoters([m]),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
             ),
           ],
         ),

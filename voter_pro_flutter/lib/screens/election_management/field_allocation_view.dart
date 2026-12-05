@@ -270,218 +270,249 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
     final l10n = AppLocalizations.of(context)!;
     final canEdit = ref.watch(activeTenantProvider)?.canEditSurvey ?? true;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return CustomScrollView(
+      controller: _scrollCtrl,
+      slivers: [
         if (canEdit)
-          AppCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppDropdownField<String>(
-                  initialValue: _options.contains(_selectedValue) ? _selectedValue : null,
-                  labelText: 'Assign $_labelTitle',
-                  prefixIcon: Icon(
-                    widget.mode == AllocationFieldMode.education
-                        ? Icons.school_rounded
-                        : Icons.work_rounded,
-                  ),
-                  items: _options
-                      .map((o) => DropdownMenuItem(value: o, child: Text(o)))
-                      .toList(),
-                  onChanged: (v) => setState(() => _selectedValue = v ?? ''),
-                ),
-                if (_selectedValue == 'Other') ...[
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _customValCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Custom $_labelTitle',
-                      hintText: 'Enter value...',
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: _voters.isEmpty
-                          ? null
-                          : () {
-                              setState(() {
-                                if (_selectedIds.length == _voters.length) {
-                                  _selectedIds.clear();
-                                } else {
-                                  _selectedIds
-                                    ..clear()
-                                    ..addAll(_voters.map((v) => v['id'].toString()));
-                                }
-                              });
-                            },
-                      icon: const Icon(Icons.select_all_rounded, size: 18),
-                      label: Text(
-                        _selectedIds.length == _voters.length && _voters.isNotEmpty
-                            ? 'Clear (${_selectedIds.length})'
-                            : 'Select Loaded (${_voters.length})',
+                    AppDropdownField<String>(
+                      initialValue:
+                          _options.contains(_selectedValue) ? _selectedValue : null,
+                      labelText: 'Assign $_labelTitle',
+                      prefixIcon: Icon(
+                        widget.mode == AllocationFieldMode.education
+                            ? Icons.school_rounded
+                            : Icons.work_rounded,
                       ),
+                      items: _options
+                          .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _selectedValue = v ?? ''),
                     ),
-                    ElevatedButton.icon(
-                      onPressed: _saving || _selectedIds.isEmpty ? null : _saveAllocation,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryDark,
-                        foregroundColor: Colors.white,
+                    if (_selectedValue == 'Other') ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _customValCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Custom $_labelTitle',
+                          hintText: 'Enter value...',
+                        ),
                       ),
-                      icon: _saving
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Icon(Icons.save_rounded, size: 18),
-                      label: Text('Save for Selected (${_selectedIds.length})'),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _voters.isEmpty
+                              ? null
+                              : () {
+                                  setState(() {
+                                    if (_selectedIds.length == _voters.length) {
+                                      _selectedIds.clear();
+                                    } else {
+                                      _selectedIds
+                                        ..clear()
+                                        ..addAll(
+                                          _voters.map((v) => v['id'].toString()),
+                                        );
+                                    }
+                                  });
+                                },
+                          icon: const Icon(Icons.select_all_rounded, size: 18),
+                          label: Text(
+                            _selectedIds.length == _voters.length && _voters.isNotEmpty
+                                ? 'Clear (${_selectedIds.length})'
+                                : 'Select Loaded (${_voters.length})',
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed:
+                              _saving || _selectedIds.isEmpty ? null : _saveAllocation,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryDark,
+                            foregroundColor: Colors.white,
+                          ),
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.save_rounded, size: 18),
+                          label: Text('Save for Selected (${_selectedIds.length})'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        const SizedBox(height: 12),
-        AppCard(
-          padding: const EdgeInsets.all(12),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              SizedBox(
-                width: 300,
-                child: AppSearchBar(
-                  controller: _searchCtrl,
-                  hintText: 'Search voters missing $_labelTitle...',
-                  hasText: _searchCtrl.text.isNotEmpty,
-                  onChanged: (_) {
-                    _debounce?.cancel();
-                    _debounce = Timer(const Duration(milliseconds: 350), () {
-                      if (mounted) _fetch(0);
-                    });
-                  },
-                  onClear: () {
-                    _searchCtrl.clear();
-                    _fetch(0);
-                  },
-                ),
-              ),
-              SizedBox(
-                width: 210,
-                child: AppDropdown<String>(
-                  value: _selectedPart == 'all' || _parts.contains(_selectedPart)
-                      ? _selectedPart
-                      : 'all',
-                  prefixIcon: const Icon(Icons.ballot_outlined),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'all',
-                      child: Text(l10n.group_allPartBooths(
-                        L10nFormat.number(context, _parts.length),
-                      )),
+        SliverToBoxAdapter(
+          child: AppCard(
+            padding: const EdgeInsets.all(12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final wide = constraints.maxWidth >= 560;
+                return Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(
+                      width: wide ? 300 : constraints.maxWidth,
+                      child: AppSearchBar(
+                        controller: _searchCtrl,
+                        hintText: 'Search voters missing $_labelTitle...',
+                        hasText: _searchCtrl.text.isNotEmpty,
+                        onChanged: (_) {
+                          _debounce?.cancel();
+                          _debounce = Timer(const Duration(milliseconds: 350), () {
+                            if (mounted) _fetch(0);
+                          });
+                        },
+                        onClear: () {
+                          _searchCtrl.clear();
+                          _fetch(0);
+                        },
+                      ),
                     ),
-                    ..._parts.map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: Text(l10n.group_partBoothItem(p)),
+                    SizedBox(
+                      width: wide ? 220 : constraints.maxWidth,
+                      child: AppDropdown<String>(
+                        value: _selectedPart == 'all' || _parts.contains(_selectedPart)
+                            ? _selectedPart
+                            : 'all',
+                        prefixIcon: const Icon(Icons.ballot_outlined),
+                        items: [
+                          DropdownMenuItem(
+                            value: 'all',
+                            child: Text(
+                              l10n.group_allPartBooths(
+                                L10nFormat.number(context, _parts.length),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          ..._parts.map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: Text(
+                                l10n.group_partBoothItem(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v == null) return;
+                          setState(() => _selectedPart = v);
+                          _fetch(0);
+                        },
                       ),
                     ),
                   ],
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => _selectedPart = v);
-                    _fetch(0);
-                  },
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: _loading
-              ? const AppListShimmer(itemCount: 5, cardHeight: 82)
-              : _voters.isEmpty
-                  ? AppEmptyState(
-                      icon: Icons.verified_rounded,
-                      title: 'All Matching Voters Assigned',
-                      subtitle: 'No voters with missing $_labelTitle in this filter.',
-                    )
-                  : ListView.separated(
-                      controller: _scrollCtrl,
-                      itemCount: _voters.length + (_loadingMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, idx) {
-                        if (idx >= _voters.length) {
-                          return const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-                        final v = _voters[idx];
-                        final vid = v['id'].toString();
-                        final checked = _selectedIds.contains(vid);
-                        return AppCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          onTap: canEdit
-                              ? () => setState(() {
-                                    if (checked) {
-                                      _selectedIds.remove(vid);
-                                    } else {
-                                      _selectedIds.add(vid);
-                                    }
-                                  })
-                              : null,
-                          child: Row(
-                            children: [
-                              if (canEdit)
-                                Checkbox(
-                                  value: checked,
-                                  activeColor: AppTheme.primaryDark,
-                                  onChanged: (val) => setState(() {
-                                    if (val == true) {
-                                      _selectedIds.add(vid);
-                                    } else {
-                                      _selectedIds.remove(vid);
-                                    }
-                                  }),
-                                ),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      L10nFormat.voterName(context, v),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Part ${v['part_no'] ?? '-'} • Sr #${v['slnoinpart'] ?? '-'} • ${v['epic_number'] ?? '-'}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: AppTheme.inkMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        if (_loading)
+          const SliverToBoxAdapter(
+            child: AppListShimmer(itemCount: 5, cardHeight: 82),
+          )
+        else if (_voters.isEmpty)
+          SliverToBoxAdapter(
+            child: AppEmptyState(
+              icon: Icons.verified_rounded,
+              title: 'All Matching Voters Assigned',
+              subtitle: 'No voters with missing $_labelTitle in this filter.',
+            ),
+          )
+        else
+          SliverList.separated(
+            itemCount: _voters.length + (_loadingMore ? 1 : 0),
+            separatorBuilder: (_, _) => const SizedBox(height: 8),
+            itemBuilder: (context, idx) {
+              if (idx >= _voters.length) {
+                return const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final v = _voters[idx];
+              final vid = v['id'].toString();
+              final checked = _selectedIds.contains(vid);
+              return AppCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                onTap: canEdit
+                    ? () => setState(() {
+                          if (checked) {
+                            _selectedIds.remove(vid);
+                          } else {
+                            _selectedIds.add(vid);
+                          }
+                        })
+                    : null,
+                child: Row(
+                  children: [
+                    if (canEdit)
+                      Checkbox(
+                        value: checked,
+                        activeColor: AppTheme.primaryDark,
+                        onChanged: (val) => setState(() {
+                          if (val == true) {
+                            _selectedIds.add(vid);
+                          } else {
+                            _selectedIds.remove(vid);
+                          }
+                        }),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10nFormat.voterName(context, v),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
                           ),
-                        );
-                      },
+                          Text(
+                            'Part ${v['part_no'] ?? '-'} • Sr #${v['slnoinpart'] ?? '-'} • ${v['epic_number'] ?? '-'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: AppTheme.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-        ),
+                  ],
+                ),
+              );
+            },
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
       ],
     );
   }

@@ -140,60 +140,76 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: AppCard(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(isDesktop ? 14 : 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        _KpiChip(
-                          label: 'Total',
-                          value: _loadingStats ? '...' : L10nFormat.number(context, total),
-                          color: AppTheme.primaryDark,
-                        ),
-                        _KpiChip(
-                          label: 'Voted',
-                          value: _loadingStats ? '...' : L10nFormat.number(context, voted),
-                          color: AppTheme.successColor,
-                        ),
-                        _KpiChip(
-                          label: 'Pending',
-                          value: _loadingStats ? '...' : L10nFormat.number(context, pending),
-                          color: AppTheme.warningDark,
-                        ),
-                        _KpiChip(
-                          label: 'Turnout',
-                          value: _loadingStats ? '...' : '${pct.toStringAsFixed(1)}%',
-                          color: AppTheme.brand700,
-                        ),
-                      ],
-                    ),
-                    SizedBox(
-                      width: isDesktop ? 230 : double.infinity,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = isDesktop && constraints.maxWidth >= 680;
+                    final kpiRow = SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _KpiChip(
+                            label: 'Total',
+                            value: _loadingStats
+                                ? '...'
+                                : L10nFormat.number(context, total),
+                            color: AppTheme.primaryDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _KpiChip(
+                            label: 'Voted',
+                            value: _loadingStats
+                                ? '...'
+                                : L10nFormat.number(context, voted),
+                            color: AppTheme.successColor,
+                          ),
+                          const SizedBox(width: 8),
+                          _KpiChip(
+                            label: 'Pending',
+                            value: _loadingStats
+                                ? '...'
+                                : L10nFormat.number(context, pending),
+                            color: AppTheme.warningDark,
+                          ),
+                          const SizedBox(width: 8),
+                          _KpiChip(
+                            label: 'Turnout',
+                            value: _loadingStats ? '...' : '${pct.toStringAsFixed(1)}%',
+                            color: AppTheme.brand700,
+                          ),
+                        ],
+                      ),
+                    );
+                    final partDropdown = SizedBox(
+                      width: wide ? 230 : constraints.maxWidth,
                       child: AppDropdown<String>(
                         value: _selectedPart == 'all' || _parts.contains(_selectedPart)
                             ? _selectedPart
                             : 'all',
+                        height: isDesktop ? 44 : 40,
                         prefixIcon: const Icon(Icons.ballot_outlined),
                         items: [
                           DropdownMenuItem(
                             value: 'all',
-                            child: Text(l10n.group_allPartBooths(
-                              L10nFormat.number(context, _parts.length),
-                            )),
+                            child: Text(
+                              l10n.group_allPartBooths(
+                                L10nFormat.number(context, _parts.length),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           ..._parts.map(
                             (p) => DropdownMenuItem(
                               value: p,
-                              child: Text(l10n.group_partBoothItem(p)),
+                              child: Text(
+                                l10n.group_partBoothItem(p),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                         ],
@@ -203,8 +219,26 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
                           _loadStats();
                         },
                       ),
-                    ),
-                  ],
+                    );
+
+                    if (wide) {
+                      return Row(
+                        children: [
+                          Expanded(child: kpiRow),
+                          const SizedBox(width: 12),
+                          partDropdown,
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        kpiRow,
+                        const SizedBox(height: 8),
+                        partDropdown,
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
                 ClipRRect(
@@ -512,212 +546,232 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
     final r = DesktopResponsive.of(context);
     final canEdit = ref.watch(activeTenantProvider)?.canEditSurvey ?? true;
 
-    return Padding(
-      padding: EdgeInsets.all(r.isDesktop ? r.contentPadding : AppTheme.pagePadding),
+    return RefreshIndicator(
+      color: AppTheme.primaryDark,
+      onRefresh: () => _fetch(0, forceRefresh: true),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  SizedBox(
-                    width: r.isDesktop ? 360 : double.infinity,
-                    child: AppSearchBar(
-                      controller: _searchCtrl,
-                      hintText: l10n.search_placeholder,
-                      hasText: _searchCtrl.text.isNotEmpty,
-                      onChanged: (_) {
-                        setState(() {});
-                        _debounce?.cancel();
-                        _debounce = Timer(const Duration(milliseconds: 350), () {
-                          if (mounted) _fetch(0);
-                        });
-                      },
-                      onClear: () {
-                        _searchCtrl.clear();
-                        setState(() {});
-                        _fetch(0);
-                      },
-                    ),
-                  ),
-                  if (canEdit && _voters.isNotEmpty) ...[
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          if (_selectedIds.length == _voters.length) {
-                            _selectedIds.clear();
-                          } else {
-                            _selectedIds
-                              ..clear()
-                              ..addAll(_voters.map((v) => v['id'].toString()));
-                          }
-                        });
-                      },
-                      icon: Icon(
-                        _selectedIds.length == _voters.length
-                            ? Icons.deselect_rounded
-                            : Icons.select_all_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        _selectedIds.length == _voters.length
-                            ? 'Clear (${_selectedIds.length})'
-                            : 'Select Loaded (${_voters.length})',
-                      ),
-                    ),
-                    if (_selectedIds.isNotEmpty)
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              widget.voted ? AppTheme.warningDark : AppTheme.successColor,
-                          foregroundColor: Colors.white,
+          child: CustomScrollView(
+            controller: _scrollCtrl,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
+                  r.isDesktop ? r.contentPadding : 10,
+                  r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
+                  24,
+                ),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: r.isDesktop && constraints.maxWidth >= 560
+                              ? 360
+                              : constraints.maxWidth,
+                          child: AppSearchBar(
+                            controller: _searchCtrl,
+                            hintText: l10n.search_placeholder,
+                            hasText: _searchCtrl.text.isNotEmpty,
+                            onChanged: (_) {
+                              setState(() {});
+                              _debounce?.cancel();
+                              _debounce = Timer(const Duration(milliseconds: 350), () {
+                                if (mounted) _fetch(0);
+                              });
+                            },
+                            onClear: () {
+                              _searchCtrl.clear();
+                              setState(() {});
+                              _fetch(0);
+                            },
+                          ),
                         ),
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => _applyBulkVote(_selectedIds.toList(), !widget.voted),
-                        icon: _isSubmitting
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : Icon(
+                        if (canEdit && _voters.isNotEmpty) ...[
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                if (_selectedIds.length == _voters.length) {
+                                  _selectedIds.clear();
+                                } else {
+                                  _selectedIds
+                                    ..clear()
+                                    ..addAll(_voters.map((v) => v['id'].toString()));
+                                }
+                              });
+                            },
+                            icon: Icon(
+                              _selectedIds.length == _voters.length
+                                  ? Icons.deselect_rounded
+                                  : Icons.select_all_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _selectedIds.length == _voters.length
+                                  ? 'Clear (${_selectedIds.length})'
+                                  : 'Select Loaded (${_voters.length})',
+                            ),
+                          ),
+                          if (_selectedIds.isNotEmpty)
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor:
+                                    widget.voted ? AppTheme.warningDark : AppTheme.successColor,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => _applyBulkVote(_selectedIds.toList(), !widget.voted),
+                              icon: _isSubmitting
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Icon(
+                                      widget.voted
+                                          ? Icons.undo_rounded
+                                          : Icons.how_to_vote_rounded,
+                                      size: 18,
+                                    ),
+                              label: Text(
                                 widget.voted
-                                    ? Icons.undo_rounded
-                                    : Icons.how_to_vote_rounded,
-                                size: 18,
+                                    ? 'Mark Pending (${_selectedIds.length})'
+                                    : 'Mark Voted (${_selectedIds.length})',
                               ),
-                        label: Text(
-                          widget.voted
-                              ? 'Mark Pending (${_selectedIds.length})'
-                              : 'Mark Voted (${_selectedIds.length})',
-                        ),
-                      ),
-                  ],
-                ],
+                            ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: _isLoading
-                    ? const AppListShimmer(itemCount: 6, cardHeight: 90)
-                    : (_error != null && _voters.isEmpty)
-                        ? AppErrorState(
-                            message: _error!,
-                            retryLabel: l10n.common_retry,
-                            onRetry: () => _fetch(0, forceRefresh: true),
-                          )
-                        : _voters.isEmpty
-                            ? AppEmptyState(
-                                icon: widget.voted
-                                    ? Icons.how_to_vote_outlined
-                                    : Icons.task_alt_rounded,
-                                title: widget.voted
-                                    ? 'No Voted Records Found'
-                                    : 'No Pending Voters Found',
-                                subtitle: 'Adjust booth or search filter to view records.',
-                              )
-                            : RefreshIndicator(
-                                color: AppTheme.primaryDark,
-                                onRefresh: () => _fetch(0, forceRefresh: true),
-                                child: ListView.separated(
-                                  controller: _scrollCtrl,
-                                  itemCount: _voters.length + (_isLoadingMore ? 1 : 0),
-                                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                  itemBuilder: (context, idx) {
-                                    if (idx >= _voters.length) {
-                                      return const Padding(
-                                        padding: EdgeInsets.all(16),
-                                        child: Center(child: CircularProgressIndicator()),
-                                      );
-                                    }
-                                    final v = _voters[idx];
-                                    final vid = v['id'].toString();
-                                    final selected = _selectedIds.contains(vid);
-                                    final name = L10nFormat.voterName(context, v);
-                                    final epic = v['epic_number']?.toString() ?? '-';
-                                    final part = v['part_no']?.toString() ?? '-';
-                                    final sr = v['slnoinpart']?.toString() ?? '-';
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              if (_isLoading)
+                const SliverToBoxAdapter(
+                  child: AppListShimmer(itemCount: 6, cardHeight: 90),
+                )
+              else if (_error != null && _voters.isEmpty)
+                SliverToBoxAdapter(
+                  child: AppErrorState(
+                    message: _error!,
+                    retryLabel: l10n.common_retry,
+                    onRetry: () => _fetch(0, forceRefresh: true),
+                  ),
+                )
+              else if (_voters.isEmpty)
+                SliverToBoxAdapter(
+                  child: AppEmptyState(
+                    icon: widget.voted
+                        ? Icons.how_to_vote_outlined
+                        : Icons.task_alt_rounded,
+                    title: widget.voted
+                        ? 'No Voted Records Found'
+                        : 'No Pending Voters Found',
+                    subtitle: 'Adjust booth or search filter to view records.',
+                  ),
+                )
+              else
+                SliverList.separated(
+                  itemCount: _voters.length + (_isLoadingMore ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, idx) {
+                    if (idx >= _voters.length) {
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final v = _voters[idx];
+                    final vid = v['id'].toString();
+                    final selected = _selectedIds.contains(vid);
+                    final name = L10nFormat.voterName(context, v);
+                    final epic = v['epic_number']?.toString() ?? '-';
+                    final part = v['part_no']?.toString() ?? '-';
+                    final sr = v['slnoinpart']?.toString() ?? '-';
 
-                                    return AppCard(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 10,
-                                      ),
-                                      onTap: () => _openVoter(v),
-                                      child: Row(
-                                        children: [
-                                          if (canEdit)
-                                            Checkbox(
-                                              value: selected,
-                                              activeColor: AppTheme.primaryDark,
-                                              onChanged: (checked) {
-                                                setState(() {
-                                                  if (checked == true) {
-                                                    _selectedIds.add(vid);
-                                                  } else {
-                                                    _selectedIds.remove(vid);
-                                                  }
-                                                });
-                                              },
-                                            ),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  name,
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 14.5,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: AppTheme.inkPrimary,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  'Part $part • Sr #$sr • $epic • Age ${v['age'] ?? '-'}',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 12,
-                                                    color: AppTheme.inkMuted,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          if (canEdit)
-                                            IconButton(
-                                              tooltip: widget.voted
-                                                  ? 'Mark Pending'
-                                                  : 'Mark Voted',
-                                              onPressed: _isSubmitting
-                                                  ? null
-                                                  : () => _applyBulkVote([vid], !widget.voted),
-                                              icon: Icon(
-                                                widget.voted
-                                                    ? Icons.check_circle_rounded
-                                                    : Icons.radio_button_unchecked_rounded,
-                                                color: widget.voted
-                                                    ? AppTheme.successColor
-                                                    : AppTheme.inkMuted,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    );
-                                  },
+                    return AppCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      onTap: () => _openVoter(v),
+                      child: Row(
+                        children: [
+                          if (canEdit)
+                            Checkbox(
+                              value: selected,
+                              activeColor: AppTheme.primaryDark,
+                              onChanged: (checked) {
+                                setState(() {
+                                  if (checked == true) {
+                                    _selectedIds.add(vid);
+                                  } else {
+                                    _selectedIds.remove(vid);
+                                  }
+                                });
+                              },
+                            ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.inkPrimary,
+                                  ),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Part $part • Sr #$sr • $epic • Age ${v['age'] ?? '-'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: AppTheme.inkMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (canEdit)
+                            IconButton(
+                              tooltip: widget.voted ? 'Mark Pending' : 'Mark Voted',
+                              onPressed: _isSubmitting
+                                  ? null
+                                  : () => _applyBulkVote([vid], !widget.voted),
+                              icon: Icon(
+                                widget.voted
+                                    ? Icons.check_circle_rounded
+                                    : Icons.radio_button_unchecked_rounded,
+                                color: widget.voted
+                                    ? AppTheme.successColor
+                                    : AppTheme.inkMuted,
                               ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                  ],
+                ),
               ),
             ],
           ),

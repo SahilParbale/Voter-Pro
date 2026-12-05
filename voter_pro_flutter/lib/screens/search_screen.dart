@@ -383,173 +383,197 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
           ),
 
-          if (_showAdvancedFilters && widget.voters == null && !_isAgeWise)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                12,
-                AppTheme.pagePadding,
-                0,
-              ),
-              child: AdvancedFilterCard(
-                firstNameCtrl: _firstNameCtrl,
-                lastNameCtrl: _lastNameCtrl,
-                cardNoCtrl: _cardNoCtrl,
-                boothNoCtrl: _boothNoCtrl,
-                srNoCtrl: _srNoCtrl,
-                casteCtrl: _casteCtrl,
-                societyCtrl: _societyCtrl,
-                nagarCtrl: _nagarCtrl,
-                ageFromCtrl: _ageFromCtrl,
-                ageToCtrl: _ageToCtrl,
-                selectedGender: _selectedGender,
-                selectedFavour: _selectedFavour,
-                onGenderChanged: (v) => setState(() => _selectedGender = v),
-                onFavourChanged: (v) => setState(() => _selectedFavour = v),
-                onApply: () {
-                  FocusScope.of(context).unfocus();
-                  final built = AdvancedSearchFilters(
-                    firstName: _firstNameCtrl.text.trim().isEmpty ? null : _firstNameCtrl.text.trim(),
-                    lastName: _lastNameCtrl.text.trim().isEmpty ? null : _lastNameCtrl.text.trim(),
-                    cardNo: _cardNoCtrl.text.trim().isEmpty ? null : _cardNoCtrl.text.trim(),
-                    boothNo: _boothNoCtrl.text.trim().isEmpty ? null : _boothNoCtrl.text.trim(),
-                    srNo: _srNoCtrl.text.trim().isEmpty ? null : _srNoCtrl.text.trim(),
-                    caste: _casteCtrl.text.trim().isEmpty ? null : _casteCtrl.text.trim(),
-                    society: _societyCtrl.text.trim().isEmpty ? null : _societyCtrl.text.trim(),
-                    nagar: _nagarCtrl.text.trim().isEmpty ? null : _nagarCtrl.text.trim(),
-                    ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
-                    ageTo: int.tryParse(_ageToCtrl.text.trim()),
-                    gender: _selectedGender == 'all' ? null : _selectedGender,
-                    favour: _selectedFavour.isEmpty ? null : _selectedFavour,
-                  );
-                  setState(() => _customFilters = built);
-                  _fetchPage(0);
-                },
-                onReset: () {
-                  FocusScope.of(context).unfocus();
-                  _firstNameCtrl.clear();
-                  _lastNameCtrl.clear();
-                  _cardNoCtrl.clear();
-                  _boothNoCtrl.clear();
-                  _srNoCtrl.clear();
-                  _casteCtrl.clear();
-                  _societyCtrl.clear();
-                  _nagarCtrl.clear();
-                  _ageFromCtrl.clear();
-                  _ageToCtrl.clear();
-                  setState(() {
-                    _selectedGender = 'all';
-                    _selectedFavour = '';
-                    _customFilters = null;
-                  });
-                  _fetchPage(0);
-                },
-              ),
-            ),
-
-          if (_isAgeWise)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.pagePadding,
-                12,
-                AppTheme.pagePadding,
-                0,
-              ),
-              child: AgeGenderFilterBar(
-                ageFromController: _ageFromCtrl,
-                ageToController: _ageToCtrl,
-                selectedGender: _selectedGender,
-                onGenderChanged: (val) {
-                  setState(() => _selectedGender = val);
-                  _fetchPage(0);
-                },
-                onApply: () {
-                  FocusScope.of(context).unfocus();
-                  _fetchPage(0);
-                },
-                onReset: () {
-                  FocusScope.of(context).unfocus();
-                  _ageFromCtrl.clear();
-                  _ageToCtrl.clear();
-                  setState(() => _selectedGender = 'all');
-                  _fetchPage(0);
-                },
-              ),
-            ),
-
-          // Count Bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppTheme.pagePadding, 14, AppTheme.pagePadding, 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                AppStatusPill(
-                  label: l10n.search_showingRecords(countLabel),
-                  color: AppTheme.primaryDark,
-                  icon: Icons.badge_outlined,
-                ),
-                if (_isLoading && _voters.isNotEmpty)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppTheme.primaryDark,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Results List
           Expanded(
-            child: _isLoading && _voters.isEmpty
-                ? const AppListShimmer(itemCount: 6, cardHeight: 112)
-                : _error != null
-                    ? AppErrorState(
-                        message: l10n.search_unableToLoad(_error!),
-                        retryLabel: l10n.common_retry,
-                        onRetry: () => _fetchPage(0),
-                      )
-                    : _voters.isEmpty
-                        ? AppEmptyState(
-                            icon: Icons.person_search_rounded,
-                            title: l10n.search_noResults,
-                            subtitle: l10n.search_emptySubtitle,
-                          )
-                        : Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 820),
-                              child: ListView.separated(
-                                controller: _scrollController,
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppTheme.pagePadding,
-                                  4,
-                                  AppTheme.pagePadding,
-                                  24,
-                                ),
-                                itemCount: _voters.length + (_hasMore ? 1 : 0),
-                                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                                itemBuilder: (ctx, i) {
-                                  if (i == _voters.length) {
-                                    return const Padding(
-                                      padding: EdgeInsets.symmetric(vertical: 20),
-                                      child: Center(
-                                        child: CircularProgressIndicator(color: AppTheme.primaryDark),
-                                      ),
-                                    );
-                                  }
-                                  return _VoterCard(
-                                    voter: _voters[i],
-                                    onTap: () => context.push(
-                                      AppRoutes.userDetail,
-                                      extra: _voters[i],
-                                    ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pagePadding,
+                        12,
+                        AppTheme.pagePadding,
+                        24,
+                      ),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          if (_showAdvancedFilters && widget.voters == null && !_isAgeWise) ...[
+                            SliverToBoxAdapter(
+                              child: AdvancedFilterCard(
+                                firstNameCtrl: _firstNameCtrl,
+                                lastNameCtrl: _lastNameCtrl,
+                                cardNoCtrl: _cardNoCtrl,
+                                boothNoCtrl: _boothNoCtrl,
+                                srNoCtrl: _srNoCtrl,
+                                casteCtrl: _casteCtrl,
+                                societyCtrl: _societyCtrl,
+                                nagarCtrl: _nagarCtrl,
+                                ageFromCtrl: _ageFromCtrl,
+                                ageToCtrl: _ageToCtrl,
+                                selectedGender: _selectedGender,
+                                selectedFavour: _selectedFavour,
+                                onGenderChanged: (v) => setState(() => _selectedGender = v),
+                                onFavourChanged: (v) => setState(() => _selectedFavour = v),
+                                onApply: () {
+                                  FocusScope.of(context).unfocus();
+                                  final built = AdvancedSearchFilters(
+                                    firstName: _firstNameCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _firstNameCtrl.text.trim(),
+                                    lastName: _lastNameCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _lastNameCtrl.text.trim(),
+                                    cardNo: _cardNoCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _cardNoCtrl.text.trim(),
+                                    boothNo: _boothNoCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _boothNoCtrl.text.trim(),
+                                    srNo: _srNoCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _srNoCtrl.text.trim(),
+                                    caste: _casteCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _casteCtrl.text.trim(),
+                                    society: _societyCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _societyCtrl.text.trim(),
+                                    nagar: _nagarCtrl.text.trim().isEmpty
+                                        ? null
+                                        : _nagarCtrl.text.trim(),
+                                    ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
+                                    ageTo: int.tryParse(_ageToCtrl.text.trim()),
+                                    gender: _selectedGender == 'all' ? null : _selectedGender,
+                                    favour: _selectedFavour.isEmpty ? null : _selectedFavour,
                                   );
+                                  setState(() => _customFilters = built);
+                                  _fetchPage(0);
+                                },
+                                onReset: () {
+                                  FocusScope.of(context).unfocus();
+                                  _firstNameCtrl.clear();
+                                  _lastNameCtrl.clear();
+                                  _cardNoCtrl.clear();
+                                  _boothNoCtrl.clear();
+                                  _srNoCtrl.clear();
+                                  _casteCtrl.clear();
+                                  _societyCtrl.clear();
+                                  _nagarCtrl.clear();
+                                  _ageFromCtrl.clear();
+                                  _ageToCtrl.clear();
+                                  setState(() {
+                                    _selectedGender = 'all';
+                                    _selectedFavour = '';
+                                    _customFilters = null;
+                                  });
+                                  _fetchPage(0);
                                 },
                               ),
                             ),
+                            const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                          ],
+                          if (_isAgeWise) ...[
+                            SliverToBoxAdapter(
+                              child: AgeGenderFilterBar(
+                                ageFromController: _ageFromCtrl,
+                                ageToController: _ageToCtrl,
+                                selectedGender: _selectedGender,
+                                onGenderChanged: (val) {
+                                  setState(() => _selectedGender = val);
+                                  _fetchPage(0);
+                                },
+                                onApply: () {
+                                  FocusScope.of(context).unfocus();
+                                  _fetchPage(0);
+                                },
+                                onReset: () {
+                                  FocusScope.of(context).unfocus();
+                                  _ageFromCtrl.clear();
+                                  _ageToCtrl.clear();
+                                  setState(() => _selectedGender = 'all');
+                                  _fetchPage(0);
+                                },
+                              ),
+                            ),
+                            const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                          ],
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  AppStatusPill(
+                                    label: l10n.search_showingRecords(countLabel),
+                                    color: AppTheme.primaryDark,
+                                    icon: Icons.badge_outlined,
+                                  ),
+                                  if (_isLoading && _voters.isNotEmpty)
+                                    const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppTheme.primaryDark,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
+                          if (_isLoading && _voters.isEmpty)
+                            const SliverToBoxAdapter(
+                              child: AppListShimmer(itemCount: 6, cardHeight: 112),
+                            )
+                          else if (_error != null)
+                            SliverToBoxAdapter(
+                              child: AppErrorState(
+                                message: l10n.search_unableToLoad(_error!),
+                                retryLabel: l10n.common_retry,
+                                onRetry: () => _fetchPage(0),
+                              ),
+                            )
+                          else if (_voters.isEmpty)
+                            SliverToBoxAdapter(
+                              child: AppEmptyState(
+                                icon: Icons.person_search_rounded,
+                                title: l10n.search_noResults,
+                                subtitle: l10n.search_emptySubtitle,
+                              ),
+                            )
+                          else
+                            SliverList.separated(
+                              itemCount: _voters.length + (_hasMore ? 1 : 0),
+                              separatorBuilder: (_, _) => const SizedBox(height: 10),
+                              itemBuilder: (ctx, i) {
+                                if (i == _voters.length) {
+                                  return const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 20),
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        color: AppTheme.primaryDark,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return _VoterCard(
+                                  voter: _voters[i],
+                                  onTap: () => context.push(
+                                    AppRoutes.userDetail,
+                                    extra: _voters[i],
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

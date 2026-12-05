@@ -481,58 +481,65 @@ class _VoterActionAndEditPanelState
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _casteCtrl,
-                        decoration: const InputDecoration(labelText: 'Caste'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _workerCtrl,
-                        decoration: const InputDecoration(labelText: 'Visited By / Worker'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _nagarCtrl,
-                        decoration: const InputDecoration(labelText: 'Nagar'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _societyCtrl,
-                        decoration: const InputDecoration(labelText: 'Society'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _educationCtrl,
-                        decoration: const InputDecoration(labelText: 'Education'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _professionCtrl,
-                        decoration: const InputDecoration(labelText: 'Profession'),
-                      ),
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final twoCol = constraints.maxWidth >= 340;
+                    Widget pair(Widget a, Widget b) {
+                      if (!twoCol) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [a, const SizedBox(height: 10), b],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: a),
+                          const SizedBox(width: 10),
+                          Expanded(child: b),
+                        ],
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        pair(
+                          TextField(
+                            controller: _casteCtrl,
+                            decoration: const InputDecoration(labelText: 'Caste'),
+                          ),
+                          TextField(
+                            controller: _workerCtrl,
+                            decoration: const InputDecoration(
+                              labelText: 'Visited By / Worker',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        pair(
+                          TextField(
+                            controller: _nagarCtrl,
+                            decoration: const InputDecoration(labelText: 'Nagar'),
+                          ),
+                          TextField(
+                            controller: _societyCtrl,
+                            decoration: const InputDecoration(labelText: 'Society'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        pair(
+                          TextField(
+                            controller: _educationCtrl,
+                            decoration: const InputDecoration(labelText: 'Education'),
+                          ),
+                          TextField(
+                            controller: _professionCtrl,
+                            decoration: const InputDecoration(labelText: 'Profession'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
                 AppDropdownField<String>(

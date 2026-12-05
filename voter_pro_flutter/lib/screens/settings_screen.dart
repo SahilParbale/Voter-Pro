@@ -207,10 +207,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Widget _buildGeneralTab(AppLocalizations l10n, {bool isDesktop = false}) {
     final currentLocale = ref.watch(languageProvider);
     final currentTheme = ref.watch(themeProvider);
+    final tenantState = ref.watch(tenantManagerProvider);
+    final activeTenant = tenantState.activeTenant;
+    final availableTenants = tenantState.availableTenants;
 
     return ListView(
       padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
+        if (activeTenant != null)
+          _SettingsGroup(
+            title: 'Active Workspace',
+            icon: Icons.apartment_rounded,
+            children: [
+              if (availableTenants.length > 1) ...[
+                _fieldLabel('Constituency / Workspace'),
+                const SizedBox(height: 8),
+                _buildDropdown<String>(
+                  value: activeTenant.tenantId,
+                  items: availableTenants
+                      .map(
+                        (t) => DropdownMenuItem<String>(
+                          value: t.tenantId,
+                          child: Text(
+                            '${t.name} (${t.role.toUpperCase()})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (nextId) async {
+                    if (nextId == null || nextId == activeTenant.tenantId) return;
+                    await ref.read(tenantManagerProvider.notifier).switchTenant(nextId);
+                    ref.invalidate(voterCountProvider);
+                    ref.invalidate(votedCountProvider);
+                    ref.invalidate(voterStatisticsProvider);
+                    if (isDesktop) {
+                      ref.read(desktopNavProvider.notifier).resetToDashboard();
+                    }
+                  },
+                ),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        activeTenant.name,
+                        style: GoogleFonts.inter(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.inkPrimary,
+                        ),
+                      ),
+                    ),
+                    AppStatusPill(
+                      label: activeTenant.role.toUpperCase(),
+                      color: AppTheme.primaryDark,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         _SettingsGroup(
           title: l10n.settings_generalTitle,
           icon: Icons.tune_rounded,

@@ -74,130 +74,82 @@ class AdvancedFilterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.tune_rounded, size: 17, color: AppTheme.primaryDark),
-              const SizedBox(width: 8),
-              Text(
-                'Multi-Field Filters',
-                style: GoogleFonts.inter(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.inkPrimary,
-                ),
-              ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 460;
+          final twoCol = constraints.maxWidth >= 300;
+
+          Widget pairOrStack(Widget left, Widget right) {
+            if (!twoCol) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [left, const SizedBox(height: 8), right],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: left),
+                const SizedBox(width: 8),
+                Expanded(child: right),
+              ],
+            );
+          }
+
+          final firstNameField = TextField(
+            controller: firstNameCtrl,
+            decoration: const InputDecoration(labelText: 'First Name', isDense: true),
+          );
+          final lastNameField = TextField(
+            controller: lastNameCtrl,
+            decoration: const InputDecoration(labelText: 'Last Name', isDense: true),
+          );
+          final cardField = TextField(
+            controller: cardNoCtrl,
+            decoration: const InputDecoration(labelText: 'EPIC / Card No', isDense: true),
+          );
+          final boothField = TextField(
+            controller: boothNoCtrl,
+            decoration: const InputDecoration(labelText: 'Booth', isDense: true),
+          );
+          final srField = TextField(
+            controller: srNoCtrl,
+            decoration: const InputDecoration(labelText: 'Sr. No', isDense: true),
+          );
+          final casteField = TextField(
+            controller: casteCtrl,
+            decoration: const InputDecoration(labelText: 'Caste', isDense: true),
+          );
+          final nagarField = TextField(
+            controller: nagarCtrl,
+            decoration: const InputDecoration(labelText: 'Nagar', isDense: true),
+          );
+          final societyField = TextField(
+            controller: societyCtrl,
+            decoration: const InputDecoration(labelText: 'Society', isDense: true),
+          );
+          final ageFromField = TextField(
+            controller: ageFromCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Age From', isDense: true),
+          );
+          final ageToField = TextField(
+            controller: ageToCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Age To', isDense: true),
+          );
+          final genderField = AppDropdown<String>(
+            value: selectedGender,
+            height: 44,
+            items: const [
+              DropdownMenuItem(value: 'all', child: Text('All Genders')),
+              DropdownMenuItem(value: 'M', child: Text('Male')),
+              DropdownMenuItem(value: 'F', child: Text('Female')),
             ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: firstNameCtrl,
-                  decoration: const InputDecoration(labelText: 'First Name', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: lastNameCtrl,
-                  decoration: const InputDecoration(labelText: 'Last Name', isDense: true),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  controller: cardNoCtrl,
-                  decoration: const InputDecoration(labelText: 'EPIC / Card No', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: boothNoCtrl,
-                  decoration: const InputDecoration(labelText: 'Booth', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: srNoCtrl,
-                  decoration: const InputDecoration(labelText: 'Sr. No', isDense: true),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: casteCtrl,
-                  decoration: const InputDecoration(labelText: 'Caste', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: nagarCtrl,
-                  decoration: const InputDecoration(labelText: 'Nagar', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: societyCtrl,
-                  decoration: const InputDecoration(labelText: 'Society', isDense: true),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: ageFromCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Age From', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextField(
-                  controller: ageToCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Age To', isDense: true),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: AppDropdown<String>(
-                  value: selectedGender,
-                  height: 44,
-                  items: const [
-                    DropdownMenuItem(value: 'all', child: Text('All Genders')),
-                    DropdownMenuItem(value: 'M', child: Text('Male')),
-                    DropdownMenuItem(value: 'F', child: Text('Female')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) onGenderChanged(v);
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          AppDropdown<String>(
+            onChanged: (v) {
+              if (v != null) onGenderChanged(v);
+            },
+          );
+          final favourField = AppDropdown<String>(
             value: _favourOptions.contains(selectedFavour) ? selectedFavour : '',
             height: 44,
             prefixIcon: const Icon(Icons.flag_outlined),
@@ -205,28 +157,107 @@ class AdvancedFilterCard extends StatelessWidget {
                 .map(
                   (f) => DropdownMenuItem(
                     value: f,
-                    child: Text(f.isEmpty ? 'All Favour Statuses' : f),
+                    child: Text(
+                      f.isEmpty ? 'All Favour Statuses' : f,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 )
                 .toList(),
             onChanged: (v) {
               if (v != null) onFavourChanged(v);
             },
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              OutlinedButton(onPressed: onReset, child: const Text('Reset')),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                onPressed: onApply,
-                icon: const Icon(Icons.search_rounded, size: 17),
-                label: const Text('Apply Filters'),
+              Row(
+                children: [
+                  const Icon(Icons.tune_rounded, size: 17, color: AppTheme.primaryDark),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Multi-Field Filters',
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              pairOrStack(firstNameField, lastNameField),
+              const SizedBox(height: 8),
+              if (isWide)
+                Row(
+                  children: [
+                    Expanded(flex: 2, child: cardField),
+                    const SizedBox(width: 8),
+                    Expanded(child: boothField),
+                    const SizedBox(width: 8),
+                    Expanded(child: srField),
+                  ],
+                )
+              else ...[
+                cardField,
+                const SizedBox(height: 8),
+                pairOrStack(boothField, srField),
+              ],
+              const SizedBox(height: 8),
+              if (isWide)
+                Row(
+                  children: [
+                    Expanded(child: casteField),
+                    const SizedBox(width: 8),
+                    Expanded(child: nagarField),
+                    const SizedBox(width: 8),
+                    Expanded(child: societyField),
+                  ],
+                )
+              else ...[
+                pairOrStack(casteField, nagarField),
+                const SizedBox(height: 8),
+                societyField,
+              ],
+              const SizedBox(height: 8),
+              if (isWide)
+                Row(
+                  children: [
+                    Expanded(child: ageFromField),
+                    const SizedBox(width: 8),
+                    Expanded(child: ageToField),
+                    const SizedBox(width: 8),
+                    Expanded(flex: 2, child: genderField),
+                  ],
+                )
+              else ...[
+                pairOrStack(ageFromField, ageToField),
+                const SizedBox(height: 8),
+                genderField,
+              ],
+              const SizedBox(height: 8),
+              favourField,
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.end,
+                children: [
+                  OutlinedButton(onPressed: onReset, child: const Text('Reset')),
+                  ElevatedButton.icon(
+                    onPressed: onApply,
+                    icon: const Icon(Icons.search_rounded, size: 17),
+                    label: const Text('Apply Filters'),
+                  ),
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
