@@ -250,8 +250,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                                   value: L10nFormat.number(context, _totalBooths),
                                   color: AppTheme.successColor,
                                 );
-                                if (constraints.maxWidth < 330) {
+                                if (constraints.maxWidth < 240) {
                                   return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
                                       totalCard,
                                       const SizedBox(height: 12),
@@ -259,12 +260,15 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                                     ],
                                   );
                                 }
-                                return Row(
-                                  children: [
-                                    Expanded(child: totalCard),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: boothsCard),
-                                  ],
+                                return IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(child: totalCard),
+                                      const SizedBox(width: 12),
+                                      Expanded(child: boothsCard),
+                                    ],
+                                  ),
                                 );
                               },
                             ),

@@ -373,8 +373,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             onTap: () => ref.read(mainNavProvider.notifier).state = 1,
                           );
 
-                          if (constraints.maxWidth < 330) {
+                          if (constraints.maxWidth < 240) {
                             return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 totalCard,
                                 const SizedBox(height: 12),
@@ -382,12 +383,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               ],
                             );
                           }
-                          return Row(
-                            children: [
-                              Expanded(child: totalCard),
-                              const SizedBox(width: 12),
-                              Expanded(child: votedCard),
-                            ],
+                          return IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: totalCard),
+                                const SizedBox(width: 12),
+                                Expanded(child: votedCard),
+                              ],
+                            ),
                           );
                         },
                       ),
