@@ -68,6 +68,7 @@ flutter:
   generate: true
 
   assets:
+    - .env
     - assets/images/
 
 flutter_gen:

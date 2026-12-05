@@ -197,12 +197,9 @@ packages:
     dependency: transitive
     description:
       name: equatable
-      sha256: "3e0141505477fd8ad55d6eb4e7776d3fe8430be8e497ccb1521370c3f21a3e2b"
+      sha256: "3bce007a596ff8b3119c45d68aaef631272537c03d30e5d4534dd24bf4c5eaa2"
       url: "https://pub.dev"
     source: hosted
-<<<<<<< HEAD
-    version: "2.0.8"
-=======
     version: "2.1.0"
   esc_pos_utils_plus:
     dependency: "direct main"
@@ -212,7 +209,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.4"
->>>>>>> 6ffc05f668eb38c00b4e29b630a2d8671732ed0d
   excel:
     dependency: "direct main"
     description:
@@ -416,10 +412,7 @@ packages:
       sha256: "9a62a50b50b769a737bc0a8ff381f333529df3ab746b2f6b02e83760231455ba"
       url: "https://pub.dev"
     source: hosted
-<<<<<<< HEAD
     version: "2.0.2"
-=======
-    version: "2.2.0"
   html:
     dependency: transitive
     description:
@@ -428,7 +421,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.15.7"
->>>>>>> 6ffc05f668eb38c00b4e29b630a2d8671732ed0d
   http:
     dependency: transitive
     description:
