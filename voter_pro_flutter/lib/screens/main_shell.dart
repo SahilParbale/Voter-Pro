@@ -21,7 +21,8 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   PageController? _pageController;
-  bool _isAnimatingToPage = false;
+  final List<int> _tabHistory = [0];
+  bool _isNavigatingBack = false;
 
   final List<Widget> _pages = const [
     _KeepAlivePage(child: DashboardScreen()),
@@ -38,6 +39,10 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   void initState() {
     super.initState();
+    final initial = ref.read(mainNavProvider);
+    if (initial != 0) {
+      _tabHistory.add(initial);
+    }
     _ensureController();
   }
 
@@ -47,21 +52,33 @@ class _MainShellState extends ConsumerState<MainShell> {
     super.dispose();
   }
 
-  Future<void> _slideToPage(int targetIndex) async {
+  void _switchToPage(int targetIndex) {
     final controller = _ensureController();
     if (!controller.hasClients) return;
     final currentPage = controller.page?.round() ?? 0;
     if (currentPage == targetIndex) return;
+    controller.jumpToPage(targetIndex);
+  }
 
-    _isAnimatingToPage = true;
-    try {
-      await controller.animateToPage(
-        targetIndex,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
-    } finally {
-      _isAnimatingToPage = false;
+  void _handleBackNavigation() {
+    if (_tabHistory.length > 1) {
+      _tabHistory.removeLast();
+      final previousTab = _tabHistory.last;
+      _isNavigatingBack = true;
+      ref.read(mainNavProvider.notifier).state = previousTab;
+      _isNavigatingBack = false;
+      setState(() {});
+      return;
+    }
+
+    if (ref.read(mainNavProvider) != 0) {
+      _tabHistory
+        ..clear()
+        ..add(0);
+      _isNavigatingBack = true;
+      ref.read(mainNavProvider.notifier).state = 0;
+      _isNavigatingBack = false;
+      setState(() {});
     }
   }
 
@@ -71,10 +88,22 @@ class _MainShellState extends ConsumerState<MainShell> {
     final controller = _ensureController();
     final l10n = AppLocalizations.of(context)!;
 
-    // Sync programmatic tab changes (e.g. from Dashboard quick actions) to PageView
+    // Sync programmatic tab changes (e.g. from Dashboard quick actions) cleanly without swipe
     ref.listen<int>(mainNavProvider, (previous, next) {
+      if (!_isNavigatingBack) {
+        if (next == 0) {
+          _tabHistory
+            ..clear()
+            ..add(0);
+        } else if (_tabHistory.isEmpty || _tabHistory.last != next) {
+          _tabHistory.add(next);
+          if (_tabHistory.length > 20) {
+            _tabHistory.removeAt(0);
+          }
+        }
+      }
       if (previous != next) {
-        _slideToPage(next);
+        _switchToPage(next);
       }
     });
 
@@ -106,21 +135,21 @@ class _MainShellState extends ConsumerState<MainShell> {
       ),
     ];
 
-    return Scaffold(
-      backgroundColor: AppTheme.lightBg,
-      body: PageView(
-        controller: controller,
-        // Strictly bounded left-to-right and right-to-left (never loops)
-        physics: const ClampingScrollPhysics(),
-        onPageChanged: (index) {
-          if (_isAnimatingToPage) return;
-          if (ref.read(mainNavProvider) != index) {
-            HapticFeedback.selectionClick();
-            ref.read(mainNavProvider.notifier).state = index;
-          }
-        },
-        children: _pages,
-      ),
+    final canPopApp = currentIndex == 0 && _tabHistory.length <= 1;
+
+    return PopScope(
+      canPop: canPopApp,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackNavigation();
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.lightBg,
+        body: PageView(
+          controller: controller,
+          physics: const NeverScrollableScrollPhysics(),
+          children: _pages,
+        ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppTheme.lightSurface,
@@ -196,6 +225,7 @@ class _MainShellState extends ConsumerState<MainShell> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

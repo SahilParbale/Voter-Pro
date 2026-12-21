@@ -147,7 +147,7 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
               cursorName: _cursorName,
               cursorId: _cursorId,
               nextPage: _page + 1,
-              pageSize: 50,
+              pageSize: _searchCtrl.text.trim().isNotEmpty ? 20 : 50,
             );
       }
     }
@@ -171,6 +171,7 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
       }
     });
 
+    final effectivePageSize = _searchCtrl.text.trim().isNotEmpty ? 20 : 50;
     try {
       final res = await ref.read(voterServiceProvider).getVotersMissingFieldPage(
             field: _fieldKey,
@@ -179,7 +180,7 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
             cursorName: isFirst ? null : _cursorName,
             cursorId: isFirst ? null : _cursorId,
             page: page,
-            pageSize: 50,
+            pageSize: effectivePageSize,
             forceRefresh: forceRefresh,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
@@ -192,7 +193,7 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
         _page = page;
         _cursorName = res.nextCursorText;
         _cursorId = res.nextCursorId?.toString();
-        _hasMore = res.hasMore(50);
+        _hasMore = res.hasMore(effectivePageSize);
         _loading = false;
         _loadingMore = false;
       });
@@ -377,13 +378,20 @@ class _FieldAllocationViewState extends ConsumerState<FieldAllocationView> {
                         hintText: 'Search voters missing $_labelTitle...',
                         hasText: _searchCtrl.text.isNotEmpty,
                         onChanged: (_) {
+                          setState(() {});
                           _debounce?.cancel();
-                          _debounce = Timer(const Duration(milliseconds: 350), () {
+                          _debounce = Timer(const Duration(milliseconds: 500), () {
                             if (mounted) _fetch(0);
                           });
                         },
+                        onSubmitted: (_) {
+                          _debounce?.cancel();
+                          if (mounted) _fetch(0);
+                        },
                         onClear: () {
+                          _debounce?.cancel();
                           _searchCtrl.clear();
+                          setState(() {});
                           _fetch(0);
                         },
                       ),

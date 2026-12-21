@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
-import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 

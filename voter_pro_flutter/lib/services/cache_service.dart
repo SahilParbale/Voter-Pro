@@ -63,7 +63,7 @@ class CacheService {
       'tenant:$tenantId:dashboard:stats';
 
   static String searchKey(String tenantId, String queryHash) =>
-      'tenant:$tenantId:search:$queryHash';
+      'tenant:$tenantId:search:v4:$queryHash';
 
   static String duplicatesKey(String tenantId, String cursor) =>
       'tenant:$tenantId:duplicates:$cursor';

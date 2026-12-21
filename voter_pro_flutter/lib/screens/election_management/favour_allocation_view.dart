@@ -113,7 +113,7 @@ class _FavourAllocationViewState extends ConsumerState<FavourAllocationView> {
           term: term.isEmpty ? null : term,
           boothNo: _selectedPart == 'all' ? null : _selectedPart,
         ),
-        pageSize: 50,
+        pageSize: term.isEmpty ? 50 : 20,
         page: 0,
       );
       if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
@@ -376,14 +376,21 @@ class _FavourAllocationViewState extends ConsumerState<FavourAllocationView> {
                                   hintText: l10n.search_placeholder,
                                   hasText: _searchCtrl.text.isNotEmpty,
                                   onChanged: (_) {
+                                    setState(() {});
                                     _debounce?.cancel();
                                     _debounce = Timer(
-                                      const Duration(milliseconds: 350),
+                                      const Duration(milliseconds: 500),
                                       _loadVoters,
                                     );
                                   },
+                                  onSubmitted: (_) {
+                                    _debounce?.cancel();
+                                    _loadVoters();
+                                  },
                                   onClear: () {
+                                    _debounce?.cancel();
                                     _searchCtrl.clear();
+                                    setState(() {});
                                     _loadVoters();
                                   },
                                 ),

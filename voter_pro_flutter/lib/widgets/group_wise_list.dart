@@ -256,9 +256,15 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
   void _filterGroups(String query) {
     setState(() => _searchQuery = query);
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 260), () {
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
       if (mounted) _fetchGroups();
     });
+  }
+
+  void _submitGroupSearch(String query) {
+    _searchDebounce?.cancel();
+    setState(() => _searchQuery = query);
+    if (mounted) _fetchGroups();
   }
 
   String _localizedGroupLabel(Map<String, dynamic> group, AppLocalizations l10n) {
@@ -516,6 +522,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                               hintText: widget.searchHint,
                               hasText: _searchQuery.isNotEmpty,
                               onChanged: _filterGroups,
+                              onSubmitted: _submitGroupSearch,
                               onClear: () {
                                 _searchCtrl.clear();
                                 _searchDebounce?.cancel();
@@ -638,6 +645,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
                   TextField(
                     controller: _searchCtrl,
                     onChanged: _filterGroups,
+                    onSubmitted: _submitGroupSearch,
                     style: GoogleFonts.inter(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w500,

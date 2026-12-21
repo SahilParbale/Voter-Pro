@@ -9,7 +9,6 @@ import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
-import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/printer_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
@@ -52,7 +51,7 @@ class _FamilyGroupsBrowserState extends ConsumerState<FamilyGroupsBrowser> {
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
-  bool _printing = false;
+  final bool _printing = false;
   int _generation = 0;
   int? _cursorTotal;
   String? _cursorPart;
@@ -340,13 +339,20 @@ class _FamilyGroupsBrowserState extends ConsumerState<FamilyGroupsBrowser> {
                                       hasText: _searchQuery.isNotEmpty,
                                       onChanged: (q) {
                                         _debounce?.cancel();
-                                        _debounce = Timer(const Duration(milliseconds: 400), () {
+                                        _debounce = Timer(const Duration(milliseconds: 500), () {
                                           if (!mounted) return;
                                           setState(() => _searchQuery = q.trim());
                                           _fetchGroups(0);
                                         });
                                       },
+                                      onSubmitted: (q) {
+                                        _debounce?.cancel();
+                                        if (!mounted) return;
+                                        setState(() => _searchQuery = q.trim());
+                                        _fetchGroups(0);
+                                      },
                                       onClear: () {
+                                        _debounce?.cancel();
                                         _searchCtrl.clear();
                                         setState(() => _searchQuery = '');
                                         _fetchGroups(0);

@@ -42,26 +42,26 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final voter = _voter;
     final name = L10nFormat.voterName(context, voter);
-    final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
+    final rawVoterId = (voter['voter_id'] ?? voter['epic_number'] ?? '').toString();
     final voterId = L10nFormat.digits(context, rawVoterId);
-    final rawMobile = voter['mobile_no'] as String? ?? voter['mobile_number'] as String? ?? '';
+    final rawMobile = (voter['mobile_no'] ?? voter['mobile_number'] ?? '').toString();
     final mobile = L10nFormat.digits(context, rawMobile);
     final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
-    final rawGender = voter['gender'] as String? ?? '';
+    final rawGender = (voter['gender'] ?? '').toString();
     final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
     final address = L10nFormat.voterAddress(context, voter);
     final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
     final serialNo = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '');
     final caste = L10nFormat.digits(
       context,
-      voter['caste_name'] as String? ?? voter['caste'] as String? ?? '',
+      (voter['caste_name'] ?? voter['caste'] ?? '').toString(),
     );
-    final education = L10nFormat.digits(context, voter['education'] as String? ?? '');
-    final profession = L10nFormat.digits(context, voter['profession'] as String? ?? '');
+    final education = L10nFormat.digits(context, (voter['education'] ?? '').toString());
+    final profession = L10nFormat.digits(context, (voter['profession'] ?? '').toString());
     final boothAddr = L10nFormat.voterBoothAddress(context, voter);
-    final houseNo = L10nFormat.digits(context, voter['house_number'] as String? ?? '');
-    final nagar = L10nFormat.digits(context, voter['nagar'] as String? ?? '');
-    final society = L10nFormat.digits(context, voter['society'] as String? ?? '');
+    final houseNo = L10nFormat.digits(context, (voter['house_number'] ?? '').toString());
+    final nagar = L10nFormat.digits(context, (voter['nagar'] ?? '').toString());
+    final society = L10nFormat.digits(context, (voter['society'] ?? '').toString());
     final isFemale = rawGender.toUpperCase().startsWith('F');
 
     return Scaffold(

@@ -338,11 +338,17 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
                                     onChanged: (v) {
                                       setState(() => _searchQuery = v);
                                       _debounce?.cancel();
-                                      _debounce = Timer(const Duration(milliseconds: 350), () {
+                                      _debounce = Timer(const Duration(milliseconds: 500), () {
                                         if (mounted) _fetchGroups(0);
                                       });
                                     },
+                                    onSubmitted: (v) {
+                                      _debounce?.cancel();
+                                      setState(() => _searchQuery = v);
+                                      if (mounted) _fetchGroups(0);
+                                    },
                                     onClear: () {
+                                      _debounce?.cancel();
                                       _searchCtrl.clear();
                                       setState(() => _searchQuery = '');
                                       _fetchGroups(0);

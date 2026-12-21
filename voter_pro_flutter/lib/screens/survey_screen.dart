@@ -7,7 +7,6 @@ import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
-import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
@@ -182,6 +181,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerPr
                   child: _showForm
                       ? _buildSurveyForm(l10n, isDesktop: true)
                       : TabBarView(
+                          physics: const NeverScrollableScrollPhysics(),
                           controller: _tabController,
                           children: [
                             _buildNonVoterTab(l10n, isDesktop: true),
@@ -216,7 +216,14 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerPr
       );
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: !_showForm,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showForm) {
+          setState(() => _showForm = false);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppTheme.lightBg,
       body: Column(
         children: [
@@ -226,7 +233,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerPr
               if (_showForm) {
                 setState(() => _showForm = false);
               } else {
-                Navigator.of(context).pop();
+                navigateBackOrHome(context);
               }
             },
             title: _showForm ? l10n.survey_newVoterSurvey : l10n.dashboard_survey,
@@ -296,6 +303,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerPr
             child: _showForm
                 ? _buildSurveyForm(l10n)
                 : TabBarView(
+                    physics: const NeverScrollableScrollPhysics(),
                     controller: _tabController,
                     children: [
                       _buildNonVoterTab(l10n),
@@ -323,6 +331,7 @@ class _SurveyScreenState extends ConsumerState<SurveyScreen> with SingleTickerPr
                   ),
           ),
         ],
+      ),
       ),
     );
   }

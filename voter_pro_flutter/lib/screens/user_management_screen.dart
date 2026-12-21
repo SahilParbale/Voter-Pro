@@ -301,7 +301,8 @@ class _UserManagementScreenState extends ConsumerState<UserManagementScreen> {
     final filteredAdmins = _admins.where((admin) {
       final name = admin['name']?.toString().toLowerCase() ?? '';
       final mobile = admin['mobile_number']?.toString() ?? '';
-      final query = _searchQuery.toLowerCase();
+      final query =
+          L10nFormat.normalizeAsciiDigits(_searchQuery).trim().toLowerCase();
       return name.contains(query) || mobile.contains(query);
     }).toList();
 

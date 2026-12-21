@@ -132,6 +132,25 @@ class DesktopHeader extends ConsumerWidget {
                 flex: compactHeader ? 3 : 4,
                 child: Row(
                   children: [
+                    if (navState.activeKey != 'dashboard') ...[
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => ref.read(desktopNavProvider.notifier).goBack(),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppTheme.surfaceSubtle,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            side: const BorderSide(color: AppTheme.lightBorder),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 16,
+                          color: AppTheme.primaryDark,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(

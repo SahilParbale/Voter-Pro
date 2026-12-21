@@ -115,7 +115,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               searchType: extra?['searchType'] as String? ?? '',
               title: extra?['title'] as String?,
               voters: extra?['voters'] as List<Map<String, dynamic>>?,
-              initialFilters: extra?['filters'] as AdvancedSearchFilters?,
+              initialFilters:
+                  (extra?['filters'] ?? extra?['initialFilters'])
+                      as AdvancedSearchFilters?,
             ),
           );
         },
@@ -126,6 +128,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.userDetail,
+        redirect: (_, state) =>
+            state.extra is Map<String, dynamic> ? null : AppRoutes.home,
         pageBuilder: (_, state) {
           final voter = state.extra as Map<String, dynamic>;
           return _slidePage(state, UserDetailScreen(voter: voter));

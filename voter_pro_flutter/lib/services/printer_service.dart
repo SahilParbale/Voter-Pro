@@ -106,7 +106,7 @@ class PrinterService extends ChangeNotifier {
 
   Future<bool> _ensureBluetoothPermissions() async {
     if (!supportsDirectBluetooth) return false;
-    if (Platform.isAndroid) {
+    if (!kIsWeb && Platform.isAndroid) {
       final statuses = await [
         Permission.bluetoothConnect,
         Permission.bluetoothScan,

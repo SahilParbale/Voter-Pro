@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
@@ -81,10 +80,11 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
 
         final ageGroups = response['age_groups'] as Map<String, dynamic>? ?? {};
         int totalAgeVoters = 0;
-        ageGroups.forEach((_, v) => totalAgeVoters += (v as num).toInt());
+        ageGroups.forEach((_, v) =>
+            totalAgeVoters += (num.tryParse(v?.toString() ?? '') ?? 0).toInt());
 
         _ageData = ageGroups.entries.map((e) {
-          final count = (e.value as num).toInt();
+          final count = (num.tryParse(e.value?.toString() ?? '') ?? 0).toInt();
           return {
             'range': e.key,
             'count': count,
@@ -95,10 +95,11 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
 
         final genderGroups = response['gender_groups'] as Map<String, dynamic>? ?? {};
         int totalGenderVoters = 0;
-        genderGroups.forEach((_, v) => totalGenderVoters += (v as num).toInt());
+        genderGroups.forEach((_, v) =>
+            totalGenderVoters += (num.tryParse(v?.toString() ?? '') ?? 0).toInt());
 
         _genderData = genderGroups.entries.map((e) {
-          final count = (e.value as num).toInt();
+          final count = (num.tryParse(e.value?.toString() ?? '') ?? 0).toInt();
           return {
             'gender': e.key,
             'count': count,
@@ -275,6 +276,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen>
                           ),
                           Expanded(
                             child: TabBarView(
+                              physics: const NeverScrollableScrollPhysics(),
                               controller: _tabController,
                               children: [
                                 _buildAgeTab(l10n),

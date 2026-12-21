@@ -153,47 +153,56 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
     final navState = ref.watch(desktopNavProvider);
     final activeTenantId = ref.watch(activeTenantIdProvider);
     final tenantEpoch = ref.watch(tenantEpochProvider);
+    final canGoBack =
+        navState.activeKey != 'dashboard' || ref.read(desktopNavProvider.notifier).canGoBack;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): _openCommandPalette,
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openCommandPalette,
+    return PopScope(
+      canPop: !canGoBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        ref.read(desktopNavProvider.notifier).goBack();
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: AppTheme.lightBg,
-          body: Row(
-            children: [
-              DesktopSidebar(
-                isCollapsed: _isSidebarCollapsed,
-                onToggleCollapse: () {
-                  setState(() {
-                    _manualCollapse = true;
-                    _isSidebarCollapsed = !_isSidebarCollapsed;
-                  });
-                },
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    DesktopHeader(onOpenCommandPalette: _openCommandPalette),
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        switchInCurve: Curves.easeOut,
-                        child: KeyedSubtree(
-                          key: ValueKey(
-                            '$activeTenantId-$tenantEpoch-${navState.activeKey}-${navState.searchType}-${navState.title}',
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): _openCommandPalette,
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openCommandPalette,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: AppTheme.lightBg,
+            body: Row(
+              children: [
+                DesktopSidebar(
+                  isCollapsed: _isSidebarCollapsed,
+                  onToggleCollapse: () {
+                    setState(() {
+                      _manualCollapse = true;
+                      _isSidebarCollapsed = !_isSidebarCollapsed;
+                    });
+                  },
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      DesktopHeader(onOpenCommandPalette: _openCommandPalette),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          switchInCurve: Curves.easeOut,
+                          child: KeyedSubtree(
+                            key: ValueKey(
+                              '$activeTenantId-$tenantEpoch-${navState.activeKey}-${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}-${navState.initialFilters?.cacheKeySignature() ?? ''}',
+                            ),
+                            child: _buildActiveView(navState),
                           ),
-                          child: _buildActiveView(navState),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

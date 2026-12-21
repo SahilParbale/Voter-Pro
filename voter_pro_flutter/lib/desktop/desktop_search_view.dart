@@ -37,6 +37,9 @@ class DesktopSearchView extends ConsumerStatefulWidget {
 class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   VoterService get _voterService => ref.read(voterServiceProvider);
   final _searchCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  final _houseNoCtrl = TextEditingController();
+  final _ageRangeCtrl = TextEditingController();
   final _ageFromCtrl = TextEditingController();
   final _ageToCtrl = TextEditingController();
   final _firstNameCtrl = TextEditingController();
@@ -49,8 +52,12 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   final _nagarCtrl = TextEditingController();
   final _scrollController = ScrollController();
   Timer? _debounce;
+  Timer? _filterDebounce;
 
   List<Map<String, dynamic>> _voters = [];
+  List<Map<String, dynamic>> _addressSuggestions = const [];
+  List<Map<String, dynamic>> _houseNoSuggestions = const [];
+  List<Map<String, dynamic>> _casteSuggestions = const [];
   Map<String, dynamic>? _selectedVoter;
   bool _isLoading = false;
   bool _isLoadingMore = false;
@@ -64,6 +71,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   AdvancedSearchFilters? _customFilters;
 
   final int _pageSize = 50;
+  static const int _searchPageSize = 20;
   int _currentPage = 0;
   int? _cursorOrderVal;
   String? _cursorId;
@@ -103,8 +111,66 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
       _hasMore = false;
       if (_voters.isNotEmpty) _selectedVoter = _voters.first;
     } else {
+      _loadFilterSuggestions();
       _fetchPage(0);
     }
+  }
+
+  Future<void> _loadFilterSuggestions() async {
+    final epoch = ref.read(tenantEpochProvider);
+    try {
+      final results = await Future.wait([
+        _voterService.getFilterSuggestions(groupType: 'address'),
+        _voterService.getFilterSuggestions(groupType: 'house_number'),
+        _voterService.getFilterSuggestions(groupType: 'caste'),
+      ]);
+      if (!mounted || epoch != ref.read(tenantEpochProvider)) return;
+      setState(() {
+        _addressSuggestions = results[0];
+        _houseNoSuggestions = results[1];
+        _casteSuggestions = results[2];
+      });
+    } catch (_) {}
+  }
+
+  AdvancedSearchFilters _buildCustomFilters() {
+    final ages = AdvancedFilterCard.parseAgeRange(
+      _ageRangeCtrl.text,
+      rawFrom: _ageFromCtrl.text,
+      rawTo: _ageToCtrl.text,
+    );
+    String? opt(TextEditingController c) =>
+        c.text.trim().isEmpty ? null : c.text.trim();
+    return AdvancedSearchFilters(
+      address: opt(_addressCtrl),
+      houseNo: opt(_houseNoCtrl),
+      caste: opt(_casteCtrl),
+      firstName: opt(_firstNameCtrl),
+      lastName: opt(_lastNameCtrl),
+      cardNo: opt(_cardNoCtrl),
+      boothNo: opt(_boothNoCtrl),
+      srNo: opt(_srNoCtrl),
+      society: opt(_societyCtrl),
+      nagar: opt(_nagarCtrl),
+      ageFrom: ages.from,
+      ageTo: ages.to,
+      gender: _selectedGender == 'all' ? null : _selectedGender,
+      favour: _selectedFavour.isEmpty ? null : _selectedFavour,
+    );
+  }
+
+  void _applyCustomFiltersNow() {
+    _filterDebounce?.cancel();
+    final built = _buildCustomFilters();
+    setState(() => _customFilters = built.isEmpty ? null : built);
+    _fetchPage(0);
+  }
+
+  void _scheduleFilterApply() {
+    _filterDebounce?.cancel();
+    _filterDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) _applyCustomFiltersNow();
+    });
   }
 
   @override
@@ -112,7 +178,34 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.searchType != widget.searchType ||
         oldWidget.initialFilters != widget.initialFilters ||
-        oldWidget.voters != widget.voters) {
+        oldWidget.voters != widget.voters ||
+        oldWidget.title != widget.title) {
+      _debounce?.cancel();
+      _filterDebounce?.cancel();
+      _requestGeneration++;
+      _searchCtrl.clear();
+      _addressCtrl.clear();
+      _houseNoCtrl.clear();
+      _ageRangeCtrl.clear();
+      _ageFromCtrl.clear();
+      _ageToCtrl.clear();
+      _firstNameCtrl.clear();
+      _lastNameCtrl.clear();
+      _cardNoCtrl.clear();
+      _boothNoCtrl.clear();
+      _srNoCtrl.clear();
+      _casteCtrl.clear();
+      _societyCtrl.clear();
+      _nagarCtrl.clear();
+      _searchText = '';
+      _customFilters = null;
+      _selectedGender = 'all';
+      _selectedFavour = '';
+      _showAdvancedFilters = false;
+      _cursorOrderVal = null;
+      _cursorId = null;
+      _lastPrefetchSig = null;
+
       if (widget.voters != null) {
         setState(() {
           _voters = widget.voters!;
@@ -128,6 +221,9 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _addressCtrl.dispose();
+    _houseNoCtrl.dispose();
+    _ageRangeCtrl.dispose();
     _ageFromCtrl.dispose();
     _ageToCtrl.dispose();
     _firstNameCtrl.dispose();
@@ -140,6 +236,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
     _nagarCtrl.dispose();
     _scrollController.dispose();
     _debounce?.cancel();
+    _filterDebounce?.cancel();
     super.dispose();
   }
 
@@ -207,7 +304,9 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
 
     try {
       final rawSearchTerm = query ?? _searchCtrl.text;
-      final searchTerm = rawSearchTerm.replaceAll(',', '').trim();
+      final searchTerm = L10nFormat.normalizeAsciiDigits(rawSearchTerm)
+          .replaceAll(',', '')
+          .trim();
 
       final needsSpecialFilter = [
         'dead',
@@ -222,22 +321,46 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
       final isNameSearch =
           widget.searchType == 'name' || widget.searchType == 'alphabetical';
 
+      final hasActiveSearch =
+          searchTerm.isNotEmpty ||
+          (_customFilters != null && !_customFilters!.isEmpty) ||
+          widget.initialFilters != null;
+      final effectivePageSize = hasActiveSearch ? _searchPageSize : _pageSize;
+
       List<Map<String, dynamic>> data;
 
-      if (_customFilters != null && !_customFilters!.isEmpty) {
+      if ((_customFilters != null && !_customFilters!.isEmpty) ||
+          widget.initialFilters != null) {
+        final base = widget.initialFilters;
+        final custom = (_customFilters != null && !_customFilters!.isEmpty)
+            ? _customFilters!
+            : null;
+        final mergedFilters = custom == null
+            ? base!.copyWith(term: searchTerm.isEmpty ? null : searchTerm)
+            : AdvancedSearchFilters(
+                term: searchTerm.isEmpty ? base?.term : searchTerm,
+                firstName: custom.firstName ?? base?.firstName,
+                lastName: custom.lastName ?? base?.lastName,
+                middleName: custom.middleName ?? base?.middleName,
+                cardNo: custom.cardNo ?? base?.cardNo,
+                boothNo: custom.boothNo ?? base?.boothNo,
+                srNo: custom.srNo ?? base?.srNo,
+                houseNo: custom.houseNo ?? base?.houseNo,
+                ageFrom: custom.ageFrom ?? base?.ageFrom,
+                ageTo: custom.ageTo ?? base?.ageTo,
+                gender: custom.gender ?? base?.gender,
+                caste: custom.caste ?? base?.caste,
+                society: custom.society ?? base?.society,
+                nagar: custom.nagar ?? base?.nagar,
+                favour: custom.favour ?? base?.favour,
+                address: custom.address ?? base?.address,
+                groupColumn: base?.groupColumn,
+                groupValue: base?.groupValue,
+                groupIlike: base?.groupIlike ?? false,
+              );
         data = await _voterService.searchVotersAdvanced(
-          filters: _customFilters!.copyWith(
-            term: searchTerm.isEmpty ? null : searchTerm,
-          ),
-          pageSize: _pageSize,
-          page: page,
-        );
-      } else if (widget.initialFilters != null) {
-        data = await _voterService.searchVotersAdvanced(
-          filters: widget.initialFilters!.copyWith(
-            term: searchTerm.isEmpty ? null : searchTerm,
-          ),
-          pageSize: _pageSize,
+          filters: mergedFilters,
+          pageSize: effectivePageSize,
           page: page,
         );
       } else if (needsSpecialFilter) {
@@ -245,11 +368,15 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
           filterType: widget.searchType,
           searchTerm: searchTerm,
           page: page,
-          pageSize: _pageSize,
+          pageSize: effectivePageSize,
         );
       } else if (_isAgeWise) {
-        final ageFrom = int.tryParse(_ageFromCtrl.text.trim());
-        final ageTo = int.tryParse(_ageToCtrl.text.trim());
+        final ageFrom = int.tryParse(
+          L10nFormat.normalizeAsciiDigits(_ageFromCtrl.text).trim(),
+        );
+        final ageTo = int.tryParse(
+          L10nFormat.normalizeAsciiDigits(_ageToCtrl.text).trim(),
+        );
         data = await _voterService.searchVotersAdvanced(
           filters: AdvancedSearchFilters(
             term: searchTerm.isEmpty ? null : searchTerm,
@@ -257,21 +384,21 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
             ageTo: ageTo,
             gender: _selectedGender == 'all' ? null : _selectedGender,
           ),
-          pageSize: _pageSize,
+          pageSize: effectivePageSize,
           page: page,
           orderBy: 'age',
         );
       } else if (isNameSearch) {
         data = await _voterService.searchVotersAdvanced(
           filters: AdvancedSearchFilters(term: searchTerm),
-          pageSize: _pageSize,
+          pageSize: effectivePageSize,
           page: page,
           orderBy: 'applicant_full_name',
         );
       } else if (searchTerm.isNotEmpty) {
         data = await _voterService.searchVoters(
           searchTerm: searchTerm,
-          pageSize: _pageSize,
+          pageSize: effectivePageSize,
           page: page,
         );
       } else {
@@ -283,7 +410,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
         );
         if (data.isNotEmpty) {
           final last = data.last;
-          _cursorOrderVal = (last['slnoinpart'] as num?)?.toInt();
+          _cursorOrderVal = int.tryParse(last['slnoinpart']?.toString() ?? '');
           _cursorId = last['id']?.toString();
         }
       }
@@ -301,7 +428,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
           _voters.addAll(data);
         }
         _currentPage = page;
-        _hasMore = data.length == _pageSize;
+        _hasMore = data.length == effectivePageSize;
       });
     } catch (e) {
       if (mounted &&
@@ -326,21 +453,13 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
 
     if (widget.voters != null) {
       setState(() {
-        final q = query.toLowerCase();
+        final q = query.trim();
         if (q.isEmpty) {
           _voters = widget.voters!;
         } else {
-          _voters = widget.voters!.where((v) {
-            final name = ((v['applicant_full_name'] as String?) ??
-                    (v['applicant_full_name_l1'] as String?) ??
-                    '')
-                .toLowerCase();
-            final voterId =
-                (v['voter_id'] as String? ?? v['epic_number'] as String? ?? '').toLowerCase();
-            final mobile =
-                (v['mobile_no'] as String? ?? v['mobile_number'] as String? ?? '').toLowerCase();
-            return name.contains(q) || voterId.contains(q) || mobile.contains(q);
-          }).toList();
+          _voters = widget.voters!
+              .where((v) => VoterService.matchesLocalSearchQuery(v, q))
+              .toList();
         }
         _selectedVoter = _voters.isNotEmpty ? _voters.first : null;
       });
@@ -348,7 +467,7 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
     }
 
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), () {
+    _debounce = Timer(const Duration(milliseconds: 500), () {
       _fetchPage(0, query: query);
     });
   }
@@ -398,6 +517,15 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
                               hintText: l10n.search_placeholder,
                               hasText: _searchText.isNotEmpty,
                               onChanged: _onSearch,
+                              onSubmitted: (q) {
+                                _debounce?.cancel();
+                                setState(() => _searchText = q);
+                                if (widget.voters != null) {
+                                  _onSearch(q);
+                                } else {
+                                  _fetchPage(0, query: q);
+                                }
+                              },
                               onClear: () => _onSearch(''),
                             ),
                           ),
@@ -434,73 +562,62 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
                       ),
                       if (_showAdvancedFilters && widget.voters == null && !_isAgeWise) ...[
                         const SizedBox(height: 10),
-                        AdvancedFilterCard(
-                          firstNameCtrl: _firstNameCtrl,
-                          lastNameCtrl: _lastNameCtrl,
-                          cardNoCtrl: _cardNoCtrl,
-                          boothNoCtrl: _boothNoCtrl,
-                          srNoCtrl: _srNoCtrl,
-                          casteCtrl: _casteCtrl,
-                          societyCtrl: _societyCtrl,
-                          nagarCtrl: _nagarCtrl,
-                          ageFromCtrl: _ageFromCtrl,
-                          ageToCtrl: _ageToCtrl,
-                          selectedGender: _selectedGender,
-                          selectedFavour: _selectedFavour,
-                          onGenderChanged: (v) => setState(() => _selectedGender = v),
-                          onFavourChanged: (v) => setState(() => _selectedFavour = v),
-                          onApply: () {
-                            final built = AdvancedSearchFilters(
-                              firstName: _firstNameCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _firstNameCtrl.text.trim(),
-                              lastName: _lastNameCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _lastNameCtrl.text.trim(),
-                              cardNo: _cardNoCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _cardNoCtrl.text.trim(),
-                              boothNo: _boothNoCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _boothNoCtrl.text.trim(),
-                              srNo: _srNoCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _srNoCtrl.text.trim(),
-                              caste: _casteCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _casteCtrl.text.trim(),
-                              society: _societyCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _societyCtrl.text.trim(),
-                              nagar: _nagarCtrl.text.trim().isEmpty
-                                  ? null
-                                  : _nagarCtrl.text.trim(),
-                              ageFrom: int.tryParse(_ageFromCtrl.text.trim()),
-                              ageTo: int.tryParse(_ageToCtrl.text.trim()),
-                              gender: _selectedGender == 'all' ? null : _selectedGender,
-                              favour: _selectedFavour.isEmpty ? null : _selectedFavour,
-                            );
-                            setState(() => _customFilters = built);
-                            _fetchPage(0);
-                          },
-                          onReset: () {
-                            _firstNameCtrl.clear();
-                            _lastNameCtrl.clear();
-                            _cardNoCtrl.clear();
-                            _boothNoCtrl.clear();
-                            _srNoCtrl.clear();
-                            _casteCtrl.clear();
-                            _societyCtrl.clear();
-                            _nagarCtrl.clear();
-                            _ageFromCtrl.clear();
-                            _ageToCtrl.clear();
-                            setState(() {
-                              _selectedGender = 'all';
-                              _selectedFavour = '';
-                              _customFilters = null;
-                            });
-                            _fetchPage(0);
-                          },
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 280),
+                          child: SingleChildScrollView(
+                            child: AdvancedFilterCard(
+                              addressCtrl: _addressCtrl,
+                              houseNoCtrl: _houseNoCtrl,
+                              ageRangeCtrl: _ageRangeCtrl,
+                              casteCtrl: _casteCtrl,
+                              firstNameCtrl: _firstNameCtrl,
+                              lastNameCtrl: _lastNameCtrl,
+                              cardNoCtrl: _cardNoCtrl,
+                              boothNoCtrl: _boothNoCtrl,
+                              srNoCtrl: _srNoCtrl,
+                              societyCtrl: _societyCtrl,
+                              nagarCtrl: _nagarCtrl,
+                              ageFromCtrl: _ageFromCtrl,
+                              ageToCtrl: _ageToCtrl,
+                              selectedGender: _selectedGender,
+                              selectedFavour: _selectedFavour,
+                              addressSuggestions: _addressSuggestions,
+                              houseNoSuggestions: _houseNoSuggestions,
+                              casteSuggestions: _casteSuggestions,
+                              onGenderChanged: (v) {
+                                setState(() => _selectedGender = v);
+                                _applyCustomFiltersNow();
+                              },
+                              onFavourChanged: (v) {
+                                setState(() => _selectedFavour = v);
+                                _applyCustomFiltersNow();
+                              },
+                              onFilterInputChanged: _scheduleFilterApply,
+                              onApply: _applyCustomFiltersNow,
+                              onReset: () {
+                                _filterDebounce?.cancel();
+                                _addressCtrl.clear();
+                                _houseNoCtrl.clear();
+                                _ageRangeCtrl.clear();
+                                _firstNameCtrl.clear();
+                                _lastNameCtrl.clear();
+                                _cardNoCtrl.clear();
+                                _boothNoCtrl.clear();
+                                _srNoCtrl.clear();
+                                _casteCtrl.clear();
+                                _societyCtrl.clear();
+                                _nagarCtrl.clear();
+                                _ageFromCtrl.clear();
+                                _ageToCtrl.clear();
+                                setState(() {
+                                  _selectedGender = 'all';
+                                  _selectedFavour = '';
+                                  _customFilters = null;
+                                });
+                                _fetchPage(0);
+                              },
+                            ),
+                          ),
                         ),
                       ],
                       if (_isAgeWise) ...[
@@ -663,10 +780,10 @@ class _VoterRowTile extends StatelessWidget {
     final name = L10nFormat.voterName(context, voter);
     final voterId = L10nFormat.digits(
       context,
-      voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '',
+      (voter['voter_id'] ?? voter['epic_number'] ?? '').toString(),
     );
     final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
-    final rawGender = voter['gender'] as String? ?? '';
+    final rawGender = (voter['gender'] ?? '').toString();
     final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
     final isFemale = rawGender.toUpperCase().startsWith('F');
 
@@ -763,26 +880,26 @@ class _DesktopVoterDetailPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final name = L10nFormat.voterName(context, voter);
-    final rawVoterId = voter['voter_id'] as String? ?? voter['epic_number'] as String? ?? '';
+    final rawVoterId = (voter['voter_id'] ?? voter['epic_number'] ?? '').toString();
     final voterId = L10nFormat.digits(context, rawVoterId);
-    final rawMobile = voter['mobile_no'] as String? ?? voter['mobile_number'] as String? ?? '';
+    final rawMobile = (voter['mobile_no'] ?? voter['mobile_number'] ?? '').toString();
     final mobile = L10nFormat.digits(context, rawMobile);
     final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
-    final rawGender = voter['gender'] as String? ?? '';
+    final rawGender = (voter['gender'] ?? '').toString();
     final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
     final address = L10nFormat.voterAddress(context, voter);
     final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
     final serialNo = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '');
     final caste = L10nFormat.digits(
       context,
-      voter['caste_name'] as String? ?? voter['caste'] as String? ?? '',
+      (voter['caste_name'] ?? voter['caste'] ?? '').toString(),
     );
-    final education = L10nFormat.digits(context, voter['education'] as String? ?? '');
-    final profession = L10nFormat.digits(context, voter['profession'] as String? ?? '');
+    final education = L10nFormat.digits(context, (voter['education'] ?? '').toString());
+    final profession = L10nFormat.digits(context, (voter['profession'] ?? '').toString());
     final boothAddr = L10nFormat.voterBoothAddress(context, voter);
-    final houseNo = L10nFormat.digits(context, voter['house_number'] as String? ?? '');
-    final nagar = L10nFormat.digits(context, voter['nagar'] as String? ?? '');
-    final society = L10nFormat.digits(context, voter['society'] as String? ?? '');
+    final houseNo = L10nFormat.digits(context, (voter['house_number'] ?? '').toString());
+    final nagar = L10nFormat.digits(context, (voter['nagar'] ?? '').toString());
+    final society = L10nFormat.digits(context, (voter['society'] ?? '').toString());
     final isFemale = rawGender.toUpperCase().startsWith('F');
 
     return AppCard(

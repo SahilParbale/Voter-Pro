@@ -119,6 +119,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 const SizedBox(height: 16),
                 Expanded(
                   child: TabBarView(
+                    physics: const NeverScrollableScrollPhysics(),
                     controller: _tabController,
                     children: [
                       _buildGeneralTab(l10n, isDesktop: true),
@@ -190,6 +191,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
           Expanded(
             child: TabBarView(
+              physics: const NeverScrollableScrollPhysics(),
               controller: _tabController,
               children: [
                 _buildGeneralTab(l10n),

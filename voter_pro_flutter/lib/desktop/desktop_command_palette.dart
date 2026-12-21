@@ -44,7 +44,16 @@ class DesktopCommandPalette extends StatefulWidget {
 class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
   final _searchCtrl = TextEditingController();
   final _focusNode = FocusNode();
+  final _keyboardFocusNode = FocusNode();
   int _selectedIndex = 0;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _focusNode.dispose();
+    _keyboardFocusNode.dispose();
+    super.dispose();
+  }
 
   List<_CommandEntry> _buildEntries(BuildContext context, AppLocalizations l10n) {
     final ward27 = L10nFormat.digits(context, '27');
@@ -109,7 +118,7 @@ class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: KeyboardListener(
-        focusNode: FocusNode(),
+        focusNode: _keyboardFocusNode,
         onKeyEvent: (event) {
           if (event is KeyDownEvent) {
             if (event.logicalKey == LogicalKeyboardKey.arrowDown) {

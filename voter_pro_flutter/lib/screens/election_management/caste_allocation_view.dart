@@ -391,7 +391,11 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
               selected: _selectedLastNames,
               onSearchChanged: () {
                 _lastDebounce?.cancel();
-                _lastDebounce = Timer(const Duration(milliseconds: 300), () => _loadLastNames(page: 0));
+                _lastDebounce = Timer(const Duration(milliseconds: 500), () => _loadLastNames(page: 0));
+              },
+              onSubmitted: () {
+                _lastDebounce?.cancel();
+                _loadLastNames(page: 0);
               },
               onToggle: (key, checked) {
                 setState(() {
@@ -421,7 +425,11 @@ class _CasteAllocationViewState extends ConsumerState<CasteAllocationView> {
               selected: _selectedFirstNames,
               onSearchChanged: () {
                 _firstDebounce?.cancel();
-                _firstDebounce = Timer(const Duration(milliseconds: 300), () => _loadFirstNames());
+                _firstDebounce = Timer(const Duration(milliseconds: 500), () => _loadFirstNames());
+              },
+              onSubmitted: () {
+                _firstDebounce?.cancel();
+                _loadFirstNames();
               },
               onToggle: (key, checked) {
                 setState(() {
@@ -468,6 +476,7 @@ class _NamePickerCard extends StatelessWidget {
   final List<MapEntry<String, int>> items;
   final Set<String> selected;
   final VoidCallback onSearchChanged;
+  final VoidCallback onSubmitted;
   final void Function(String key, bool checked) onToggle;
 
   const _NamePickerCard({
@@ -480,6 +489,7 @@ class _NamePickerCard extends StatelessWidget {
     required this.items,
     required this.selected,
     required this.onSearchChanged,
+    required this.onSubmitted,
     required this.onToggle,
   });
 
@@ -504,9 +514,10 @@ class _NamePickerCard extends StatelessWidget {
             hintText: hint,
             hasText: controller.text.isNotEmpty,
             onChanged: (_) => onSearchChanged(),
+            onSubmitted: (_) => onSubmitted(),
             onClear: () {
               controller.clear();
-              onSearchChanged();
+              onSubmitted();
             },
           ),
           const SizedBox(height: 10),

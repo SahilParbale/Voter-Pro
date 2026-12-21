@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/constants.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 typedef QueryFilter = dynamic Function(dynamic query);
 
@@ -16,6 +17,7 @@ class AdvancedSearchFilters {
   final String? cardNo;
   final String? boothNo;
   final String? srNo;
+  final String? houseNo;
   final int? ageFrom;
   final int? ageTo;
   final String? gender;
@@ -36,6 +38,7 @@ class AdvancedSearchFilters {
     this.cardNo,
     this.boothNo,
     this.srNo,
+    this.houseNo,
     this.ageFrom,
     this.ageTo,
     this.gender,
@@ -58,6 +61,7 @@ class AdvancedSearchFilters {
       cardNo: cardNo,
       boothNo: boothNo,
       srNo: srNo,
+      houseNo: houseNo,
       ageFrom: ageFrom,
       ageTo: ageTo,
       gender: gender,
@@ -81,6 +85,7 @@ class AdvancedSearchFilters {
       cardNo ?? '',
       boothNo ?? '',
       srNo ?? '',
+      houseNo ?? '',
       ageFrom?.toString() ?? '',
       ageTo?.toString() ?? '',
       gender ?? '',
@@ -103,6 +108,7 @@ class AdvancedSearchFilters {
       (cardNo == null || cardNo!.isEmpty) &&
       (boothNo == null || boothNo!.isEmpty) &&
       (srNo == null || srNo!.isEmpty) &&
+      (houseNo == null || houseNo!.isEmpty) &&
       ageFrom == null &&
       ageTo == null &&
       (gender == null || gender!.isEmpty || gender == 'Both' || gender == 'all') &&
@@ -175,6 +181,8 @@ class CursorMapPage {
 class VoterService {
   static const String listColumns =
       'id,tenant_id,slnoinpart,epic_number,applicant_full_name,applicant_full_name_l1,'
+      'applicant_first_name,applicant_first_name_l1,'
+      'applicant_last_name,applicant_last_name_l1,'
       'relation_full_name,relation_full_name_l1,relation_type,house_number,'
       'age,gender,v_address,v_address_l1,booth_address,booth_address_l1,'
       'ac_no,part_no,mobile_number,party_worker,visited_by,caste,nagar,society,'
@@ -263,22 +271,70 @@ class VoterService {
         query = filters(query);
       }
       if (orderBy == 'slnoinpart' && ascending && cursorOrderVal != null && cursorId != null) {
-        query = query.or(
-          'slnoinpart.gt.$cursorOrderVal,and(slnoinpart.eq.$cursorOrderVal,id.gt.$cursorId)',
-        );
-        final response = await query
-            .order('slnoinpart', ascending: true)
-            .order('id', ascending: true)
-            .limit(pageSize);
-        return List<Map<String, dynamic>>.from(response);
+        try {
+          query = query.or(
+            'slnoinpart.gt.$cursorOrderVal,and(slnoinpart.eq.$cursorOrderVal,id.gt.$cursorId)',
+          );
+          final response = await query
+              .order('slnoinpart', ascending: true)
+              .order('id', ascending: true)
+              .limit(pageSize)
+              .timeout(const Duration(seconds: 4));
+          return List<Map<String, dynamic>>.from(response);
+        } on TimeoutException {
+          return _runPartitionedVoterQuery(
+            page: page,
+            pageSize: pageSize,
+            orderBy: orderBy,
+            ascending: ascending,
+            forcePartitioned: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) => filters != null ? filters(q) : q,
+          );
+        } on PostgrestException catch (e) {
+          if (!_isStatementTimeout(e)) rethrow;
+          return _runPartitionedVoterQuery(
+            page: page,
+            pageSize: pageSize,
+            orderBy: orderBy,
+            ascending: ascending,
+            forcePartitioned: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) => filters != null ? filters(q) : q,
+          );
+        }
       }
       final start = page * pageSize;
       final end = start + pageSize - 1;
-      final response = await query
-          .order(orderBy, ascending: ascending)
-          .order('id', ascending: true)
-          .range(start, end);
-      return List<Map<String, dynamic>>.from(response);
+      try {
+        final response = await query
+            .order(orderBy, ascending: ascending)
+            .order('id', ascending: true)
+            .range(start, end)
+            .timeout(const Duration(seconds: 4));
+        return List<Map<String, dynamic>>.from(response);
+      } on TimeoutException {
+        return _runPartitionedVoterQuery(
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderBy,
+          ascending: ascending,
+          forcePartitioned: true,
+          stopEarlyOnFirstPage: true,
+          applyFilters: (q) => filters != null ? filters(q) : q,
+        );
+      } on PostgrestException catch (e) {
+        if (!_isStatementTimeout(e)) rethrow;
+        return _runPartitionedVoterQuery(
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderBy,
+          ascending: ascending,
+          forcePartitioned: true,
+          stopEarlyOnFirstPage: true,
+          applyFilters: (q) => filters != null ? filters(q) : q,
+        );
+      }
     }
 
     if (filters != null) return runFetch();
@@ -310,14 +366,656 @@ class VoterService {
     } catch (_) {}
   }
 
+  static String _sanitizeFilterTerm(String raw, {bool keepComma = false}) {
+    var normalized = L10nFormat.normalizeAsciiDigits(raw);
+    normalized = normalized.replaceAll(
+      keepComma ? RegExp(r'[()"]+') : RegExp(r'[,()"]+'),
+      ' ',
+    );
+    return normalized.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  @visibleForTesting
+  static String sanitizeFilterTermForTest(String raw, {bool keepComma = false}) =>
+      _sanitizeFilterTerm(raw, keepComma: keepComma);
+
+  static String _quotePostgrestVal(String val) {
+    final escaped = val.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+    return '"$escaped"';
+  }
+
+  @visibleForTesting
+  static String quotePostgrestValForTest(String val) => _quotePostgrestVal(val);
+
+  static bool _isStatementTimeout(Object e) {
+    if (e is PostgrestException) {
+      return e.code == '57014' ||
+          e.message.toLowerCase().contains('statement timeout');
+    }
+    return e.toString().contains('57014');
+  }
+
+  @visibleForTesting
+  static int compareVoterRowsForTest(
+    Map<String, dynamic> a,
+    Map<String, dynamic> b,
+    String orderBy,
+    bool ascending,
+  ) =>
+      _compareVoterRows(a, b, orderBy, ascending);
+
+  static int _compareVoterRows(
+    Map<String, dynamic> a,
+    Map<String, dynamic> b,
+    String orderBy,
+    bool ascending,
+  ) {
+    int cmp;
+    if (orderBy == 'slnoinpart' || orderBy == 'age') {
+      final av = int.tryParse(a[orderBy]?.toString() ?? '');
+      final bv = int.tryParse(b[orderBy]?.toString() ?? '');
+      if (av == null && bv == null) {
+        cmp = 0;
+      } else if (av == null) {
+        cmp = 1;
+      } else if (bv == null) {
+        cmp = -1;
+      } else {
+        cmp = av.compareTo(bv);
+      }
+    } else {
+      final av = (a[orderBy]?.toString() ?? '').toLowerCase();
+      final bv = (b[orderBy]?.toString() ?? '').toLowerCase();
+      cmp = av.compareTo(bv);
+    }
+    if (!ascending) cmp = -cmp;
+    if (cmp != 0) return cmp;
+    return (a['id']?.toString() ?? '').compareTo(b['id']?.toString() ?? '');
+  }
+
+  Future<List<Map<String, dynamic>>> _runPartitionedVoterQuery({
+    required dynamic Function(dynamic query) applyFilters,
+    int page = 0,
+    int pageSize = 50,
+    String orderBy = 'slnoinpart',
+    bool ascending = true,
+    bool alreadySinglePart = false,
+    bool forcePartitioned = false,
+    bool omitDbOrderOnScan = false,
+    bool stopEarlyOnFirstPage = false,
+  }) async {
+    final start = page * pageSize;
+    final end = start + pageSize - 1;
+    final needed = (page + 1) * pageSize;
+
+    if (!forcePartitioned || alreadySinglePart) {
+      try {
+        final q = applyFilters(
+          _supabase.from(kVotersTable).select(listColumns).eq('tenant_id', tenantId),
+        );
+        if (omitDbOrderOnScan) {
+          final response = await q
+              .limit(needed)
+              .timeout(Duration(seconds: alreadySinglePart ? 7 : 4));
+          final rows = List<Map<String, dynamic>>.from(response);
+          final slice = start == 0
+              ? rows
+              : (start >= rows.length
+                  ? <Map<String, dynamic>>[]
+                  : rows.sublist(start, min(end + 1, rows.length)));
+          slice.sort((a, b) => _compareVoterRows(a, b, orderBy, ascending));
+          return slice;
+        }
+        final response = await q
+            .order(orderBy, ascending: ascending)
+            .order('id', ascending: true)
+            .range(start, end)
+            .timeout(Duration(seconds: alreadySinglePart ? 7 : 4));
+        return List<Map<String, dynamic>>.from(response);
+      } on TimeoutException {
+        if (alreadySinglePart && omitDbOrderOnScan) return const [];
+      } on PostgrestException catch (e) {
+        if (!_isStatementTimeout(e)) rethrow;
+        if (alreadySinglePart && omitDbOrderOnScan) return const [];
+      }
+      if (alreadySinglePart) {
+        // Fallback for a single large booth where `.order(...)` timed out:
+        // retry that same query unordered so Postgres returns immediately.
+        final q = applyFilters(
+          _supabase.from(kVotersTable).select(listColumns).eq('tenant_id', tenantId),
+        );
+        final response = await q.limit(needed);
+        final rows = List<Map<String, dynamic>>.from(response);
+        final slice = start == 0
+            ? rows
+            : (start >= rows.length
+                ? <Map<String, dynamic>>[]
+                : rows.sublist(start, min(end + 1, rows.length)));
+        slice.sort((a, b) => _compareVoterRows(a, b, orderBy, ascending));
+        return slice;
+      }
+    }
+
+    final rawParts = await getDistinctPartNumbers();
+    final parts = _normalizePartList(rawParts);
+    if (parts.isEmpty) return [];
+
+    // Smaller batches & gentler concurrency keep Supabase Postgres CPU well
+    // below the 8s statement_timeout, and any timed-out chunk recursively
+    // splits down to a single booth without DB `.order()`.
+    final batches = <List<String>>[];
+    const batchSize = 4;
+    for (var i = 0; i < parts.length; i += batchSize) {
+      batches.add(parts.sublist(i, min(i + batchSize, parts.length)));
+    }
+
+    Future<List<Map<String, dynamic>>> fetchChunk(
+      List<String> chunk, {
+      required bool unordered,
+    }) async {
+      final q = applyFilters(
+        _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId)
+            .inFilter('part_no', chunk),
+      );
+      try {
+        final resp = unordered
+            ? await q.limit(needed).timeout(const Duration(seconds: 5))
+            : await q
+                .order(orderBy, ascending: ascending)
+                .order('id', ascending: true)
+                .limit(needed)
+                .timeout(const Duration(seconds: 5));
+        return List<Map<String, dynamic>>.from(resp);
+      } on TimeoutException {
+        if (chunk.length > 1) {
+          final mid = chunk.length ~/ 2;
+          final left = await fetchChunk(chunk.sublist(0, mid), unordered: true);
+          if (stopEarlyOnFirstPage && page == 0 && left.length >= pageSize) {
+            return left;
+          }
+          final right = await fetchChunk(chunk.sublist(mid), unordered: true);
+          return [...left, ...right];
+        }
+        if (!unordered) {
+          return fetchChunk(chunk, unordered: true);
+        }
+        return const [];
+      } on PostgrestException catch (e) {
+        if (!_isStatementTimeout(e)) rethrow;
+        if (chunk.length > 1) {
+          final mid = chunk.length ~/ 2;
+          final left = await fetchChunk(chunk.sublist(0, mid), unordered: true);
+          if (stopEarlyOnFirstPage && page == 0 && left.length >= pageSize) {
+            return left;
+          }
+          final right = await fetchChunk(chunk.sublist(mid), unordered: true);
+          return [...left, ...right];
+        }
+        if (!unordered) {
+          return fetchChunk(chunk, unordered: true);
+        }
+        return const [];
+      }
+    }
+
+    final merged = <Map<String, dynamic>>[];
+    final seenIds = <String>{};
+
+    const maxConcurrency = 2;
+    for (var i = 0; i < batches.length; i += maxConcurrency) {
+      final wave = batches.sublist(i, min(i + maxConcurrency, batches.length));
+      final waveResults = await Future.wait(
+        wave.map((chunk) => fetchChunk(chunk, unordered: omitDbOrderOnScan)),
+      );
+      for (final rows in waveResults) {
+        for (final row in rows) {
+          final id = row['id']?.toString() ?? '';
+          if (id.isEmpty || seenIds.add(id)) {
+            merged.add(row);
+          }
+        }
+      }
+      if (stopEarlyOnFirstPage && page == 0 && merged.length >= pageSize) {
+        break;
+      }
+    }
+
+    if (omitDbOrderOnScan) {
+      if (start >= merged.length) return [];
+      final slice = merged.sublist(start, min(end + 1, merged.length));
+      slice.sort((a, b) => _compareVoterRows(a, b, orderBy, ascending));
+      return slice;
+    }
+    merged.sort((a, b) => _compareVoterRows(a, b, orderBy, ascending));
+    if (start >= merged.length) return [];
+    return merged.sublist(start, min(end + 1, merged.length));
+  }
+
+  static final RegExp _tokenSplitRe = RegExp(r'[\s,./()\-]+');
+
+  static bool _containsExactNameToken(String fieldValue, String word) {
+    final w = word.trim().toLowerCase();
+    if (w.isEmpty) return false;
+    final clean = fieldValue.trim().toLowerCase();
+    if (clean.isEmpty) return false;
+    final tokens = clean.split(_tokenSplitRe).where((t) => t.isNotEmpty);
+    return tokens.any((t) => t == w);
+  }
+
+  Future<({List<String> keys, List<String> enKeys, bool truncated})?> _resolveSummaryKeys(
+    String groupType,
+    String rawTerm, {
+    bool exactOnly = false,
+  }) async {
+    final clean = _sanitizeFilterTerm(rawTerm);
+    if (clean.isEmpty) return null;
+    try {
+      final cached = await _cache.getOrFetch<Map<String, dynamic>>(
+        key: 'tenant:$tenantId:summary_resolve:v2:${exactOnly ? 'eq' : 'sub'}:$groupType:${clean.toLowerCase()}',
+        softTtl: const Duration(minutes: 5),
+        hardTtl: const Duration(minutes: 30),
+        decode: (raw) => Map<String, dynamic>.from(raw as Map),
+        fetcher: () async {
+          final query = _supabase
+              .from('voter_group_summaries')
+              .select('item_key, item_label, item_label_en')
+              .eq('tenant_id', tenantId)
+              .eq('group_type', groupType)
+              .eq('part_no', 'ALL');
+          final orFilter = exactOnly
+              ? (() {
+                  final qExact = _quotePostgrestVal(clean);
+                  final qPrefix = _quotePostgrestVal('$clean *');
+                  return 'item_label.ilike.$qExact,item_label_en.ilike.$qExact,item_key.ilike.$qExact,'
+                      'item_label.ilike.$qPrefix,item_label_en.ilike.$qPrefix,item_key.ilike.$qPrefix';
+                })()
+              : (() {
+                  final qVal = _quotePostgrestVal('*$clean*');
+                  return 'item_label.ilike.$qVal,item_label_en.ilike.$qVal,item_key.ilike.$qVal';
+                })();
+          final rows = List<Map<String, dynamic>>.from(
+            await query.or(orFilter).limit(30),
+          );
+          final keys = <String>{};
+          final enKeys = <String>{};
+          for (final r in rows) {
+            final k = (r['item_key']?.toString() ?? '').trim();
+            final lbl = (r['item_label']?.toString() ?? '').trim();
+            final en = (r['item_label_en']?.toString() ?? '').trim();
+            if (exactOnly) {
+              final kMatch = _containsExactNameToken(k, clean) ||
+                  _containsExactNameToken(lbl, clean);
+              final enMatch = _containsExactNameToken(en, clean);
+              if (kMatch && k.isNotEmpty && k != 'Others') keys.add(k);
+              if (enMatch && en.isNotEmpty) enKeys.add(en);
+            } else {
+              if (k.isNotEmpty && k != 'Others') keys.add(k);
+              if (en.isNotEmpty) enKeys.add(en);
+            }
+          }
+          return {
+            'keys': keys.toList(),
+            'enKeys': enKeys.toList(),
+            'truncated': rows.length >= 30,
+          };
+        },
+      );
+      return (
+        keys: List<String>.from((cached['keys'] as List?) ?? const []),
+        enKeys: List<String>.from((cached['enKeys'] as List?) ?? const []),
+        truncated: cached['truncated'] == true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Fetches top precomputed filter autocomplete suggestions (`item_key`, `item_label`,
+  /// `item_label_en`, `voter_count`) for Nagarsevak-style instant filter dropdowns.
+  Future<List<Map<String, dynamic>>> getFilterSuggestions({
+    required String groupType,
+    int limit = 80,
+  }) async {
+    try {
+      return await _cache.getOrFetch<List<Map<String, dynamic>>>(
+        key: 'tenant:$tenantId:suggestions:$groupType:$limit',
+        softTtl: const Duration(minutes: 15),
+        hardTtl: const Duration(hours: 24),
+        decode: _decodeList,
+        fetcher: () async {
+          final rows = await _supabase
+              .from('voter_group_summaries')
+              .select('item_key, item_label, item_label_en, voter_count')
+              .eq('tenant_id', tenantId)
+              .eq('group_type', groupType)
+              .eq('part_no', 'ALL')
+              .neq('item_key', 'Others')
+              .order('voter_count', ascending: false)
+              .limit(limit);
+          return List<Map<String, dynamic>>.from(rows);
+        },
+      );
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static final RegExp _digitsOnlyRe = RegExp(r'^\d+$');
+  static final RegExp _exactEpicRe = RegExp(r'^[A-Za-z]{2,5}\d{4,}$');
+  static final RegExp _alnumWithDigitsRe = RegExp(r'^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]+$');
+
+  /// Builds a PostgREST `.or(...)` filter matching `Nagarsevak-Managment`'s
+  /// `ComplaintForm.tsx` query speed while enforcing strict whole-word name
+  /// boundaries and excluding middle/father names for first/last name queries:
+  /// - Digits (`^\d+$`): targets `mobile_number` substring + exact `part_no`,
+  ///   `house_number`, `slnoinpart`.
+  /// - Full EPIC IDs / alphanumeric IDs: targets `epic_number`.
+  /// - Name tokens: targets exact whole-word matches on `applicant_first_name`,
+  ///   `applicant_first_name_l1`, `applicant_last_name`, `applicant_last_name_l1`
+  ///   (plus full-name first token fallback when first name is null) so `"arun"`
+  ///   never matches `"varun"`, `"varuna"`, or a middle name like `"Suresh Arun Patil"`.
+  @visibleForTesting
+  static String buildTermOrClauseForTest(
+    String rawTerm, {
+    bool includeMiddleWords = false,
+  }) =>
+      _buildTermOrClause(
+        _sanitizeFilterTerm(rawTerm),
+        includeMiddleWords: includeMiddleWords,
+      );
+
+  static String _buildTermOrClause(
+    String sanitizedTerm, {
+    bool includeMiddleWords = false,
+  }) {
+    if (_digitsOnlyRe.hasMatch(sanitizedTerm)) {
+      final qSub = _quotePostgrestVal('*$sanitizedTerm*');
+      final qExact = _quotePostgrestVal(sanitizedTerm);
+      final clauses = <String>[
+        'mobile_number.ilike.$qSub',
+        'part_no.eq.$qExact',
+        'house_number.eq.$qExact',
+      ];
+      final asInt = int.tryParse(sanitizedTerm);
+      if (asInt != null) {
+        clauses.add('slnoinpart.eq.$asInt');
+      }
+      return clauses.join(',');
+    }
+    if (_exactEpicRe.hasMatch(sanitizedTerm)) {
+      final qEpic = _quotePostgrestVal(sanitizedTerm.toUpperCase());
+      return 'epic_number.eq.$qEpic';
+    }
+    if (_alnumWithDigitsRe.hasMatch(sanitizedTerm)) {
+      final qSub = _quotePostgrestVal('*$sanitizedTerm*');
+      return 'epic_number.ilike.$qSub';
+    }
+
+    final qExact = _quotePostgrestVal(sanitizedTerm);
+    final qPrefix = _quotePostgrestVal('$sanitizedTerm *');
+    if (includeMiddleWords) {
+      final qSuffix = _quotePostgrestVal('* $sanitizedTerm');
+      final qMid = _quotePostgrestVal('* $sanitizedTerm *');
+      return <String>[
+        'applicant_full_name.ilike.$qExact',
+        'applicant_full_name.ilike.$qPrefix',
+        'applicant_full_name.ilike.$qSuffix',
+        'applicant_full_name.ilike.$qMid',
+        'applicant_full_name_l1.ilike.$qExact',
+        'applicant_full_name_l1.ilike.$qPrefix',
+        'applicant_full_name_l1.ilike.$qSuffix',
+        'applicant_full_name_l1.ilike.$qMid',
+        'epic_number.ilike.$qExact',
+      ].join(',');
+    }
+
+    return <String>[
+      'applicant_first_name.ilike.$qExact',
+      'applicant_first_name.ilike.$qPrefix',
+      'applicant_first_name_l1.ilike.$qExact',
+      'applicant_first_name_l1.ilike.$qPrefix',
+      'applicant_last_name.ilike.$qExact',
+      'applicant_last_name_l1.ilike.$qExact',
+      'and(applicant_first_name.is.null,applicant_full_name.ilike.$qExact)',
+      'and(applicant_first_name.is.null,applicant_full_name.ilike.$qPrefix)',
+      'and(applicant_first_name_l1.is.null,applicant_full_name_l1.ilike.$qExact)',
+      'and(applicant_first_name_l1.is.null,applicant_full_name_l1.ilike.$qPrefix)',
+      'epic_number.ilike.$qExact',
+    ].join(',');
+  }
+
+  static dynamic _applyComplaintTermFilter(dynamic query, String sanitizedTerm) {
+    final words = sanitizedTerm
+        .split(' ')
+        .map((w) => w.trim())
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return query;
+    // If 3+ tokens are explicitly typed (First + Middle + Last), allow
+    // middle whole-word matching on intermediate tokens; for 1-2 tokens,
+    // restrict to first/last names only so middle/father names are excluded.
+    for (var i = 0; i < words.length; i++) {
+      final isMiddleToken = words.length >= 3 && i > 0 && i < words.length - 1;
+      query = query.or(
+        _buildTermOrClause(words[i], includeMiddleWords: isMiddleToken),
+      );
+    }
+    return query;
+  }
+
+  static bool _matchesVoterWord(
+    Map<String, dynamic> v,
+    String word, {
+    bool allowMiddleToken = false,
+  }) {
+    if (_digitsOnlyRe.hasMatch(word)) {
+      final mobile = (v['mobile_number']?.toString() ?? v['mobile_no']?.toString() ?? '').toLowerCase();
+      final part = (v['part_no']?.toString() ?? '').trim();
+      final house = (v['house_number']?.toString() ?? '').trim();
+      final sr = (v['slnoinpart']?.toString() ?? '').trim();
+      return mobile.contains(word) || part == word || house == word || sr == word;
+    }
+    if (_exactEpicRe.hasMatch(word) || _alnumWithDigitsRe.hasMatch(word)) {
+      final epic = (v['epic_number']?.toString() ?? v['voter_id']?.toString() ?? '').toLowerCase();
+      return epic.contains(word.toLowerCase());
+    }
+
+    final firstEn = (v['applicant_first_name']?.toString() ?? '').trim();
+    final firstL1 = (v['applicant_first_name_l1']?.toString() ?? '').trim();
+    final lastEn = (v['applicant_last_name']?.toString() ?? '').trim();
+    final lastL1 = (v['applicant_last_name_l1']?.toString() ?? '').trim();
+    final epic = (v['epic_number']?.toString() ?? v['voter_id']?.toString() ?? '').trim();
+
+    if (_containsExactNameToken(firstEn, word) ||
+        _containsExactNameToken(firstL1, word) ||
+        _containsExactNameToken(lastEn, word) ||
+        _containsExactNameToken(lastL1, word) ||
+        epic.toLowerCase() == word.toLowerCase()) {
+      return true;
+    }
+
+    final fullEn = (v['applicant_full_name']?.toString() ?? '').trim();
+    final fullL1 = (v['applicant_full_name_l1']?.toString() ?? '').trim();
+
+    if (allowMiddleToken) {
+      return _containsExactNameToken(fullEn, word) ||
+          _containsExactNameToken(fullL1, word);
+    }
+
+    // Legacy fallback: only if first/last columns aren't populated on the row,
+    // check ONLY the first token of full_name (never middle tokens).
+    if (firstEn.isEmpty && fullEn.isNotEmpty) {
+      final firstToken = fullEn.split(_tokenSplitRe).firstWhere(
+            (t) => t.isNotEmpty,
+            orElse: () => '',
+          );
+      if (firstToken.toLowerCase() == word.toLowerCase()) return true;
+    }
+    if (firstL1.isEmpty && fullL1.isNotEmpty) {
+      final firstToken = fullL1.split(_tokenSplitRe).firstWhere(
+            (t) => t.isNotEmpty,
+            orElse: () => '',
+          );
+      if (firstToken.toLowerCase() == word.toLowerCase()) return true;
+    }
+    return false;
+  }
+
+  /// Client-side matcher mirroring server search semantics for preloaded voter
+  /// lists (`widget.voters != null` in SearchScreen / DesktopSearchView):
+  /// whole-word exact matching (no substring `"varun"`/`"varuna"` for `"arun"`),
+  /// and no middle/father name matching for 1–2 word queries.
+  static bool matchesLocalSearchQuery(Map<String, dynamic> voter, String rawQuery) {
+    final clean = _sanitizeFilterTerm(rawQuery);
+    if (clean.isEmpty) return true;
+    final words = clean.split(' ').where((w) => w.trim().isNotEmpty).toList();
+    if (words.isEmpty) return true;
+    for (var i = 0; i < words.length; i++) {
+      final isMiddleToken = words.length >= 3 && i > 0 && i < words.length - 1;
+      if (!_matchesVoterWord(voter, words[i], allowMiddleToken: isMiddleToken)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<List<Map<String, dynamic>>> _tryMultiWordSummarySearch(
+    List<String> words, {
+    required int pageSize,
+    required String orderBy,
+    bool ascending = true,
+    String? boothNo,
+  }) async {
+    bool matchesAllWords(Map<String, dynamic> row) {
+      for (var i = 0; i < words.length; i++) {
+        final isMiddleToken = words.length >= 3 && i > 0 && i < words.length - 1;
+        if (!_matchesVoterWord(row, words[i], allowMiddleToken: isMiddleToken)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    Future<List<Map<String, dynamic>>> fetchNarrowed(
+      String summaryType,
+      String mrCol,
+      String enCol,
+      String token,
+    ) async {
+      final res = await _resolveSummaryKeys(
+        summaryType,
+        token,
+        exactOnly: true,
+      );
+      if (res == null || res.truncated) return const [];
+      final parts = <String>[
+        if (res.keys.isNotEmpty)
+          '$mrCol.in.(${res.keys.map(_quotePostgrestVal).join(',')})',
+        if (res.enKeys.isNotEmpty)
+          '$enCol.in.(${res.enKeys.map(_quotePostgrestVal).join(',')})',
+      ];
+      if (parts.isEmpty) return const [];
+      var q = _supabase
+          .from(kVotersTable)
+          .select(listColumns)
+          .eq('tenant_id', tenantId);
+      if (boothNo != null && boothNo.trim().isNotEmpty) {
+        q = q.eq('part_no', L10nFormat.normalizeAsciiDigits(boothNo).trim());
+      }
+      try {
+        final rows = List<Map<String, dynamic>>.from(
+          await q.or(parts.join(',')).limit(300).timeout(const Duration(seconds: 4)),
+        );
+        final filtered = rows.where(matchesAllWords).toList()
+          ..sort((a, b) => _compareVoterRows(a, b, orderBy, ascending));
+        return filtered.length > pageSize
+            ? filtered.sublist(0, pageSize)
+            : filtered;
+      } on TimeoutException {
+        return const [];
+      } on PostgrestException catch (e) {
+        if (!_isStatementTimeout(e)) rethrow;
+        return const [];
+      }
+    }
+
+    final byFirst = await fetchNarrowed(
+      'first_name',
+      'applicant_first_name',
+      'applicant_first_name_l1',
+      words.first,
+    );
+    if (byFirst.isNotEmpty) return byFirst;
+
+    return fetchNarrowed(
+      'last_name',
+      'applicant_last_name',
+      'applicant_last_name_l1',
+      words.last,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _tryFastExactTermSearch(
+    String sanitizedTerm, {
+    required int pageSize,
+    required String orderBy,
+  }) async {
+    try {
+      if (_digitsOnlyRe.hasMatch(sanitizedTerm) && sanitizedTerm.length <= 5) {
+        final qVal = _quotePostgrestVal(sanitizedTerm);
+        final clauses = <String>[
+          'part_no.eq.$qVal',
+          'house_number.eq.$qVal',
+          'mobile_number.eq.$qVal',
+        ];
+        final asInt = int.tryParse(sanitizedTerm);
+        if (asInt != null) {
+          clauses.add('slnoinpart.eq.$asInt');
+        }
+        final resp = await _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId)
+            .or(clauses.join(','))
+            .limit(pageSize)
+            .timeout(const Duration(seconds: 3));
+        final rows = List<Map<String, dynamic>>.from(resp);
+        rows.sort((a, b) => _compareVoterRows(a, b, orderBy, true));
+        return rows;
+      }
+
+      if (_exactEpicRe.hasMatch(sanitizedTerm)) {
+        final resp = await _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId)
+            .eq('epic_number', sanitizedTerm.toUpperCase())
+            .limit(pageSize)
+            .timeout(const Duration(seconds: 3));
+        final rows = List<Map<String, dynamic>>.from(resp);
+        rows.sort((a, b) => _compareVoterRows(a, b, orderBy, true));
+        return rows;
+      }
+    } on TimeoutException {
+      return const [];
+    } on PostgrestException catch (e) {
+      if (!_isStatementTimeout(e)) rethrow;
+    }
+
+    return const [];
+  }
+
   Future<List<Map<String, dynamic>>> searchVoters({
     required String searchTerm,
-    int pageSize = 50,
+    int pageSize = 20,
     int page = 0,
     String orderBy = 'slnoinpart',
     bool forceRefresh = false,
   }) async {
-    final safeSearchTerm = searchTerm.replaceAll(',', '').trim();
+    final safeSearchTerm = _sanitizeFilterTerm(searchTerm);
     if (safeSearchTerm.isEmpty) {
       return fetchPage(
         page: page,
@@ -337,22 +1035,36 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
-        final start = page * pageSize;
-        final end = start + pageSize - 1;
-        final response = await _supabase
-            .from(kVotersTable)
-            .select(listColumns)
-            .eq('tenant_id', tenantId)
-            .or(
-              'applicant_full_name.ilike.*$safeSearchTerm*,'
-              'applicant_full_name_l1.ilike.*$safeSearchTerm*,'
-              'epic_number.ilike.*$safeSearchTerm*,'
-              'mobile_number.ilike.*$safeSearchTerm*',
-            )
-            .order(orderBy, ascending: true)
-            .order('id', ascending: true)
-            .range(start, end);
-        return List<Map<String, dynamic>>.from(response);
+        if (page == 0) {
+          final exact = await _tryFastExactTermSearch(
+            safeSearchTerm,
+            pageSize: pageSize,
+            orderBy: orderBy,
+          );
+          if (exact.isNotEmpty) return exact;
+        }
+        final words = safeSearchTerm
+            .split(' ')
+            .where((w) => w.trim().isNotEmpty)
+            .toList();
+        if (page == 0 && words.length >= 2) {
+          final narrowed = await _tryMultiWordSummarySearch(
+            words,
+            pageSize: pageSize,
+            orderBy: orderBy,
+          );
+          if (narrowed.isNotEmpty) return narrowed;
+        }
+
+        return _runPartitionedVoterQuery(
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderBy,
+          forcePartitioned: false,
+          omitDbOrderOnScan: true,
+          stopEarlyOnFirstPage: true,
+          applyFilters: (q) => _applyComplaintTermFilter(q, safeSearchTerm),
+        );
       },
     );
   }
@@ -375,130 +1087,389 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
-        final start = page * pageSize;
-        final end = start + pageSize - 1;
+        final hasSinglePart =
+            (filters.boothNo != null && filters.boothNo!.trim().isNotEmpty) ||
+                (filters.groupColumn == 'part_no' &&
+                    filters.groupValue != null &&
+                    filters.groupValue != 'Others');
 
-        var query = _supabase.from(kVotersTable).select(listColumns).eq('tenant_id', tenantId);
-
-        if (filters.groupColumn != null &&
-            filters.groupColumn!.isNotEmpty &&
-            filters.groupValue != null) {
-          final col = filters.groupColumn!;
-          final val = filters.groupValue!;
-          if (val == 'Others') {
-            query = query.or('$col.is.null,$col.eq.');
-          } else if (filters.groupIlike) {
-            query = query.ilike(col, '%$val%');
-          } else if (col == 'v_address') {
-            final escaped = val.replaceAll('"', '\\"');
-            query = query.or('v_address.eq."$escaped",v_address_l1.eq."$escaped"');
+        // Pre-resolve indexed exact keys via precomputed `voter_group_summaries`
+        // & `getFavourCounts` so non-matching filters return `[]` in <0.5s
+        // instead of scanning 64k+ rows.
+        List<String>? resolvedFirstKeys;
+        List<String>? resolvedFirstEnKeys;
+        var needFirstIlike = false;
+        if (filters.firstName != null && filters.firstName!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys(
+            'first_name',
+            filters.firstName!,
+            exactOnly: true,
+          );
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedFirstKeys = res.keys;
+            resolvedFirstEnKeys = res.enKeys;
           } else {
-            query = query.eq(col, val);
+            needFirstIlike = true;
           }
         }
 
-        if (filters.term != null && filters.term!.isNotEmpty) {
-          final st = filters.term!.trim();
-          if (st.isNotEmpty) {
-            query = query.or(
-              'applicant_full_name.ilike.*$st*,'
-              'applicant_full_name_l1.ilike.*$st*,'
-              'epic_number.ilike.*$st*,'
-              'v_address.ilike.*$st*,'
-              'v_address_l1.ilike.*$st*,'
-              'part_no.ilike.*$st*',
+        List<String>? resolvedLastKeys;
+        List<String>? resolvedLastEnKeys;
+        var needLastIlike = false;
+        if (filters.lastName != null && filters.lastName!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys(
+            'last_name',
+            filters.lastName!,
+            exactOnly: true,
+          );
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedLastKeys = res.keys;
+            resolvedLastEnKeys = res.enKeys;
+          } else {
+            needLastIlike = true;
+          }
+        }
+
+        List<String>? resolvedCasteKeys;
+        var needCasteIlike = false;
+        if (filters.caste != null && filters.caste!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys('caste', filters.caste!);
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedCasteKeys = {...res.keys, ...res.enKeys}.toList();
+          } else {
+            needCasteIlike = true;
+          }
+        }
+
+        List<String>? resolvedSocietyKeys;
+        var needSocietyIlike = false;
+        if (filters.society != null && filters.society!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys('society', filters.society!);
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedSocietyKeys = {...res.keys, ...res.enKeys}.toList();
+          } else {
+            needSocietyIlike = true;
+          }
+        }
+
+        List<String>? resolvedNagarKeys;
+        var needNagarIlike = false;
+        if (filters.nagar != null && filters.nagar!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys('nagar', filters.nagar!);
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedNagarKeys = {...res.keys, ...res.enKeys}.toList();
+          } else {
+            needNagarIlike = true;
+          }
+        }
+
+        List<String>? resolvedAddrKeys;
+        List<String>? resolvedAddrEnKeys;
+        var needAddrIlike = false;
+        if (filters.address != null && filters.address!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys('address', filters.address!);
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedAddrKeys = res.keys;
+            resolvedAddrEnKeys = res.enKeys;
+          } else {
+            needAddrIlike = true;
+          }
+        }
+
+        List<String>? resolvedHouseKeys;
+        var needHouseIlike = false;
+        if (filters.houseNo != null && filters.houseNo!.trim().isNotEmpty) {
+          final res = await _resolveSummaryKeys('house_number', filters.houseNo!);
+          if (res != null && !res.truncated) {
+            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
+            resolvedHouseKeys = {...res.keys, ...res.enKeys}.toList();
+          } else {
+            needHouseIlike = true;
+          }
+        }
+
+        List<String>? resolvedFavourStatuses;
+        var isVotedFavour = false;
+        if (filters.favour != null && filters.favour!.trim().isNotEmpty) {
+          final low = filters.favour!.trim().toLowerCase();
+          if (low == 'voted') {
+            isVotedFavour = true;
+          } else {
+            final favCounts = await getFavourCounts(
+              partNo: filters.boothNo ?? 'all',
             );
+            final matched = <String>[];
+            for (final row in favCounts) {
+              final st = (row['favor_status']?.toString() ?? '').trim();
+              if (st.isEmpty || st == 'Unassigned') continue;
+              final stLow = st.toLowerCase();
+              final hits = switch (low) {
+                'neutral / swing' => stLow.contains('neutral'),
+                'favour (our party)' =>
+                  stLow.contains('favour') || stLow.contains('supporter'),
+                'undecided' =>
+                  stLow.contains('undecided') || stLow.contains('doubtful'),
+                _ => stLow.contains(low),
+              };
+              if (hits) matched.add(st);
+            }
+            if (matched.isEmpty) return [];
+            resolvedFavourStatuses = matched;
           }
         }
 
-        if (filters.lastName != null && filters.lastName!.isNotEmpty) {
-          final ln = filters.lastName!;
-          query = query.or(
-            'applicant_full_name.ilike.$ln%,applicant_full_name.ilike.% $ln%,'
-            'applicant_full_name_l1.ilike.$ln%,applicant_full_name_l1.ilike.% $ln%',
-          );
+        String buildInClause(String col, List<String> vals) {
+          final quoted = vals.map(_quotePostgrestVal).join(',');
+          return '$col.in.($quoted)';
         }
 
-        if (filters.firstName != null && filters.firstName!.isNotEmpty) {
-          final fn = filters.firstName!;
-          query = query.or(
-            'applicant_full_name.ilike.$fn %,applicant_full_name.ilike.$fn,'
-            'applicant_full_name_l1.ilike.$fn %,applicant_full_name_l1.ilike.$fn',
-          );
-        }
-
-        if (filters.middleName != null && filters.middleName!.isNotEmpty) {
-          final mn = filters.middleName!;
-          query = query.or(
-            'applicant_full_name.ilike.*$mn*,applicant_full_name_l1.ilike.*$mn*',
-          );
-        }
-
-        if (filters.cardNo != null && filters.cardNo!.isNotEmpty) {
-          query = query.ilike('epic_number', '%${filters.cardNo}%');
-        }
-
-        if (filters.boothNo != null && filters.boothNo!.isNotEmpty) {
-          query = query.eq('part_no', filters.boothNo!);
-        }
-
-        if (filters.srNo != null && filters.srNo!.isNotEmpty) {
-          final srParts = filters.srNo!
-              .split(',')
-              .map((s) => s.trim())
-              .where((s) => int.tryParse(s) != null)
-              .toList();
-          if (srParts.isNotEmpty) {
-            final conditions = srParts.map((sr) => 'slnoinpart.eq.$sr').join(',');
-            query = query.or(conditions);
+        dynamic applyAdvancedFilters(dynamic query) {
+          if (filters.groupColumn != null &&
+              filters.groupColumn!.isNotEmpty &&
+              filters.groupValue != null) {
+            final col = filters.groupColumn!;
+            final val = L10nFormat.normalizeAsciiDigits(filters.groupValue!).trim();
+            if (val == 'Others') {
+              query = query.or('$col.is.null,$col.eq.');
+            } else if (filters.groupIlike) {
+              query = query.ilike(col, '%$val%');
+            } else if (col == 'v_address') {
+              final qVal = _quotePostgrestVal(val);
+              query = query.or('v_address.eq.$qVal,v_address_l1.eq.$qVal');
+            } else if (col == 'booth_address') {
+              final qVal = _quotePostgrestVal(val);
+              query = query.or('booth_address.eq.$qVal,booth_address_l1.eq.$qVal');
+            } else if (col == 'applicant_last_name') {
+              final qVal = _quotePostgrestVal(val);
+              query = query.or(
+                'applicant_last_name.eq.$qVal,applicant_last_name_l1.eq.$qVal',
+              );
+            } else if (col == 'applicant_first_name') {
+              final qVal = _quotePostgrestVal(val);
+              query = query.or(
+                'applicant_first_name.eq.$qVal,applicant_first_name_l1.eq.$qVal',
+              );
+            } else {
+              query = query.eq(col, val);
+            }
           }
-        }
 
-        if (filters.ageFrom != null && filters.ageFrom! > 0) {
-          query = query.gte('age', filters.ageFrom!);
-        }
-        if (filters.ageTo != null && filters.ageTo! > 0) {
-          query = query.lte('age', filters.ageTo!);
-        }
-
-        if (filters.gender != null &&
-            filters.gender!.isNotEmpty &&
-            filters.gender != 'Both' &&
-            filters.gender != 'all') {
-          final g = filters.gender!.trim().toUpperCase();
-          if (g == 'M' || g == 'MALE') {
-            query = query.or('gender.eq.M,gender.eq.Male');
-          } else if (g == 'F' || g == 'FEMALE') {
-            query = query.or('gender.eq.F,gender.eq.Female');
-          } else if (g == 'O' || g == 'OTHER') {
-            query = query.or('gender.eq.O,gender.eq.Other,gender.eq.इतर');
-          } else {
-            query = query.eq('gender', filters.gender!);
+          if (filters.term != null && filters.term!.isNotEmpty) {
+            final st = _sanitizeFilterTerm(filters.term!);
+            if (st.isNotEmpty) {
+              query = _applyComplaintTermFilter(query, st);
+            }
           }
+
+          if (resolvedLastKeys != null || resolvedLastEnKeys != null) {
+            final parts = <String>[
+              if (resolvedLastKeys != null && resolvedLastKeys.isNotEmpty)
+                buildInClause('applicant_last_name', resolvedLastKeys),
+              if (resolvedLastEnKeys != null && resolvedLastEnKeys.isNotEmpty)
+                buildInClause('applicant_last_name_l1', resolvedLastEnKeys),
+            ];
+            if (parts.isNotEmpty) query = query.or(parts.join(','));
+          } else if (needLastIlike && filters.lastName != null) {
+            final ln = _sanitizeFilterTerm(filters.lastName!);
+            if (ln.isNotEmpty) {
+              final qExact = _quotePostgrestVal(ln);
+              query = query.or(
+                'applicant_last_name.ilike.$qExact,applicant_last_name_l1.ilike.$qExact',
+              );
+            }
+          }
+
+          if (resolvedFirstKeys != null || resolvedFirstEnKeys != null) {
+            final parts = <String>[
+              if (resolvedFirstKeys != null && resolvedFirstKeys.isNotEmpty)
+                buildInClause('applicant_first_name', resolvedFirstKeys),
+              if (resolvedFirstEnKeys != null && resolvedFirstEnKeys.isNotEmpty)
+                buildInClause('applicant_first_name_l1', resolvedFirstEnKeys),
+            ];
+            if (parts.isNotEmpty) query = query.or(parts.join(','));
+          } else if (needFirstIlike && filters.firstName != null) {
+            final fn = _sanitizeFilterTerm(filters.firstName!);
+            if (fn.isNotEmpty) {
+              final qExact = _quotePostgrestVal(fn);
+              final qPrefix = _quotePostgrestVal('$fn *');
+              query = query.or(
+                'applicant_first_name.ilike.$qExact,applicant_first_name.ilike.$qPrefix,'
+                'applicant_first_name_l1.ilike.$qExact,applicant_first_name_l1.ilike.$qPrefix',
+              );
+            }
+          }
+
+          if (filters.middleName != null && filters.middleName!.isNotEmpty) {
+            final mn = _sanitizeFilterTerm(filters.middleName!);
+            if (mn.isNotEmpty) {
+              final qAny = _quotePostgrestVal('*$mn*');
+              query = query.or(
+                'applicant_full_name.ilike.$qAny,'
+                'applicant_full_name_l1.ilike.$qAny,'
+                'relation_full_name.ilike.$qAny',
+              );
+            }
+          }
+
+          if (filters.cardNo != null && filters.cardNo!.isNotEmpty) {
+            final card = L10nFormat.normalizeAsciiDigits(filters.cardNo!).trim();
+            if (card.isNotEmpty) {
+              if (RegExp(r'^[A-Za-z]{2,5}\d{4,}$').hasMatch(card)) {
+                query = query.eq('epic_number', card.toUpperCase());
+              } else {
+                query = query.ilike('epic_number', '%$card%');
+              }
+            }
+          }
+
+          if (filters.boothNo != null && filters.boothNo!.isNotEmpty) {
+            final booth = L10nFormat.normalizeAsciiDigits(filters.boothNo!).trim();
+            if (booth.isNotEmpty) {
+              query = query.eq('part_no', booth);
+            }
+          }
+
+          if (filters.srNo != null && filters.srNo!.isNotEmpty) {
+            final srNormalized = L10nFormat.normalizeAsciiDigits(filters.srNo!);
+            final srParts = srNormalized
+                .split(',')
+                .map((s) => s.trim())
+                .where((s) => int.tryParse(s) != null)
+                .toList();
+            if (srParts.isNotEmpty) {
+              final conditions = srParts.map((sr) => 'slnoinpart.eq.$sr').join(',');
+              query = query.or(conditions);
+            }
+          }
+
+          if (resolvedHouseKeys != null && resolvedHouseKeys.isNotEmpty) {
+            query = query.inFilter('house_number', resolvedHouseKeys);
+          } else if (needHouseIlike && filters.houseNo != null) {
+            final hn = L10nFormat.normalizeAsciiDigits(filters.houseNo!).trim();
+            if (hn.isNotEmpty) {
+              query = query.ilike('house_number', '%$hn%');
+            }
+          }
+
+          if (filters.ageFrom != null && filters.ageFrom! > 0) {
+            query = query.gte('age', filters.ageFrom!);
+          }
+          if (filters.ageTo != null && filters.ageTo! > 0) {
+            query = query.lte('age', filters.ageTo!);
+          }
+
+          if (filters.gender != null &&
+              filters.gender!.isNotEmpty &&
+              filters.gender != 'Both' &&
+              filters.gender != 'all') {
+            final g = filters.gender!.trim().toUpperCase();
+            if (g == 'M' || g == 'MALE') {
+              query = query.or('gender.eq.M,gender.eq.Male');
+            } else if (g == 'F' || g == 'FEMALE') {
+              query = query.or('gender.eq.F,gender.eq.Female');
+            } else if (g == 'O' || g == 'OTHER') {
+              query = query.or('gender.eq.O,gender.eq.Other,gender.eq.इतर');
+            } else {
+              query = query.eq('gender', filters.gender!);
+            }
+          }
+
+          if (resolvedCasteKeys != null && resolvedCasteKeys.isNotEmpty) {
+            query = query.inFilter('caste', resolvedCasteKeys);
+          } else if (needCasteIlike && filters.caste != null) {
+            query = query.ilike('caste', '%${filters.caste!.trim()}%');
+          }
+
+          if (resolvedSocietyKeys != null && resolvedSocietyKeys.isNotEmpty) {
+            query = query.inFilter('society', resolvedSocietyKeys);
+          } else if (needSocietyIlike && filters.society != null) {
+            query = query.ilike('society', '%${filters.society!.trim()}%');
+          }
+
+          if (resolvedNagarKeys != null && resolvedNagarKeys.isNotEmpty) {
+            query = query.inFilter('nagar', resolvedNagarKeys);
+          } else if (needNagarIlike && filters.nagar != null) {
+            query = query.ilike('nagar', '%${filters.nagar!.trim()}%');
+          }
+
+          if (isVotedFavour) {
+            query = query.or('has_voted.eq.true,favor_status.eq.voted');
+          } else if (resolvedFavourStatuses != null &&
+              resolvedFavourStatuses.isNotEmpty) {
+            query = query.inFilter('favor_status', resolvedFavourStatuses);
+          }
+
+          if (resolvedAddrKeys != null || resolvedAddrEnKeys != null) {
+            final parts = <String>[
+              if (resolvedAddrKeys != null && resolvedAddrKeys.isNotEmpty)
+                buildInClause('v_address', resolvedAddrKeys),
+              if (resolvedAddrEnKeys != null && resolvedAddrEnKeys.isNotEmpty)
+                buildInClause('v_address_l1', resolvedAddrEnKeys),
+            ];
+            if (parts.isNotEmpty) query = query.or(parts.join(','));
+          } else if (needAddrIlike && filters.address != null) {
+            final addr = _sanitizeFilterTerm(filters.address!);
+            if (addr.isNotEmpty) {
+              final qAddr = _quotePostgrestVal('*$addr*');
+              query = query.or('v_address.ilike.$qAddr,v_address_l1.ilike.$qAddr');
+            }
+          }
+          return query;
         }
 
-        if (filters.caste != null && filters.caste!.isNotEmpty) {
-          query = query.ilike('caste', '%${filters.caste}%');
-        }
-        if (filters.society != null && filters.society!.isNotEmpty) {
-          query = query.ilike('society', '%${filters.society}%');
-        }
-        if (filters.nagar != null && filters.nagar!.isNotEmpty) {
-          query = query.ilike('nagar', '%${filters.nagar}%');
-        }
-        if (filters.favour != null && filters.favour!.isNotEmpty) {
-          query = query.ilike('favor_status', '%${filters.favour}%');
-        }
-        if (filters.address != null && filters.address!.isNotEmpty) {
-          query = query.ilike('v_address', '%${filters.address}%');
+        final cleanTerm =
+            filters.term != null ? _sanitizeFilterTerm(filters.term!) : '';
+        final termWords = cleanTerm
+            .split(' ')
+            .where((w) => w.trim().isNotEmpty)
+            .toList();
+        final onlyTermAndOptionalBooth = cleanTerm.isNotEmpty &&
+            filters.lastName == null &&
+            filters.firstName == null &&
+            filters.middleName == null &&
+            filters.cardNo == null &&
+            filters.srNo == null &&
+            filters.houseNo == null &&
+            filters.ageFrom == null &&
+            filters.ageTo == null &&
+            (filters.gender == null ||
+                filters.gender!.isEmpty ||
+                filters.gender == 'Both' ||
+                filters.gender == 'all') &&
+            filters.caste == null &&
+            filters.society == null &&
+            filters.nagar == null &&
+            filters.favour == null &&
+            filters.address == null &&
+            filters.groupColumn == null;
+        if (page == 0 && onlyTermAndOptionalBooth && termWords.length >= 2) {
+          final narrowed = await _tryMultiWordSummarySearch(
+            termWords,
+            pageSize: pageSize,
+            orderBy: orderBy,
+            ascending: ascending,
+            boothNo: filters.boothNo,
+          );
+          if (narrowed.isNotEmpty) return narrowed;
         }
 
-        final response = await query
-            .order(orderBy, ascending: ascending)
-            .order('id', ascending: true)
-            .range(start, end);
-
-        return List<Map<String, dynamic>>.from(response);
+        return _runPartitionedVoterQuery(
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderBy,
+          ascending: ascending,
+          alreadySinglePart: hasSinglePart,
+          forcePartitioned: false,
+          omitDbOrderOnScan: true,
+          stopEarlyOnFirstPage: true,
+          applyFilters: applyAdvancedFilters,
+        );
       },
     );
   }
@@ -510,7 +1481,7 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
-    final safeTerm = searchTerm.replaceAll(',', '').trim();
+    final safeTerm = _sanitizeFilterTerm(searchTerm);
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: CacheService.votersPageKey(
         tenantId,
@@ -521,57 +1492,64 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
-        final start = page * pageSize;
-        final end = start + pageSize - 1;
-        var query = _supabase.from(kVotersTable).select(listColumns).eq('tenant_id', tenantId);
-
-        switch (filterType) {
-          case 'dead':
-            query = query.eq('is_dead', true);
-            break;
-          case 'birthday':
-            query = query.not('birthday', 'is', null);
-            break;
-          case 'visited':
-            query = query
-                .not('survey_status', 'is', null)
-                .neq('survey_status', '')
-                .neq('survey_status', 'pending');
-            break;
-          case 'nonvoters':
-            query = query.or('favor_status.is.null,favor_status.neq.voted');
-            break;
-          case 'partyworker':
-            query = query.not('party_worker', 'is', null).neq('party_worker', '');
-            break;
-          case 'favourwise':
-            query = query.not('favor_status', 'is', null).neq('favor_status', '');
-            break;
-          case 'mobile':
-            query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
-            break;
-          case 'is_special':
-            query = query.eq('is_special', true);
-            break;
-          default:
-            return [];
-        }
-
-        if (safeTerm.isNotEmpty) {
-          query = query.or(
-            'applicant_full_name.ilike.*$safeTerm*,'
-            'applicant_full_name_l1.ilike.*$safeTerm*,'
-            'epic_number.ilike.*$safeTerm*,'
-            'mobile_number.ilike.*$safeTerm*',
-          );
-        }
+        const supported = {
+          'dead',
+          'birthday',
+          'visited',
+          'nonvoters',
+          'partyworker',
+          'favourwise',
+          'mobile',
+          'is_special',
+        };
+        if (!supported.contains(filterType)) return [];
 
         final orderCol = filterType == 'is_special' ? 'applicant_full_name' : 'slnoinpart';
-        final response = await query
-            .order(orderCol, ascending: true)
-            .order('id', ascending: true)
-            .range(start, end);
-        return List<Map<String, dynamic>>.from(response);
+        return _runPartitionedVoterQuery(
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderCol,
+          forcePartitioned: false,
+          omitDbOrderOnScan: true,
+          stopEarlyOnFirstPage: true,
+          applyFilters: (query) {
+            switch (filterType) {
+              case 'dead':
+                query = query.eq('is_dead', true);
+                break;
+              case 'birthday':
+                query = query.not('birthday', 'is', null);
+                break;
+              case 'visited':
+                query = query
+                    .not('survey_status', 'is', null)
+                    .neq('survey_status', '')
+                    .neq('survey_status', 'pending');
+                break;
+              case 'nonvoters':
+                query = query
+                    .or('has_voted.is.null,has_voted.eq.false')
+                    .or('favor_status.is.null,favor_status.neq.voted');
+                break;
+              case 'partyworker':
+                query = query.not('party_worker', 'is', null).neq('party_worker', '');
+                break;
+              case 'favourwise':
+                query = query.not('favor_status', 'is', null).neq('favor_status', '');
+                break;
+              case 'mobile':
+                query = query.not('mobile_number', 'is', null).neq('mobile_number', '');
+                break;
+              case 'is_special':
+                query = query.eq('is_special', true);
+                break;
+            }
+            if (safeTerm.isNotEmpty) {
+              query = _applyComplaintTermFilter(query, safeTerm);
+            }
+            return query;
+          },
+        );
       },
     );
   }
@@ -905,6 +1883,24 @@ class VoterService {
     }
   }
 
+  static List<String> _normalizePartList(List raw) {
+    final set = <String>{};
+    for (final e in raw) {
+      final val = e is Map
+          ? (e['part_no'] ?? e['item_key'] ?? '').toString().trim()
+          : e.toString().trim();
+      if (val.isNotEmpty) set.add(val);
+    }
+    final list = set.toList();
+    list.sort((a, b) {
+      final ai = int.tryParse(a);
+      final bi = int.tryParse(b);
+      if (ai != null && bi != null) return ai.compareTo(bi);
+      return a.compareTo(b);
+    });
+    return list;
+  }
+
   Future<List<dynamic>> getDistinctPartNumbers({bool forceRefresh = false}) async {
     try {
       return await _cache.getOrFetch<List<dynamic>>(
@@ -912,18 +1908,18 @@ class VoterService {
         softTtl: const Duration(hours: 6),
         hardTtl: const Duration(days: 7),
         forceRefresh: forceRefresh,
-        decode: (raw) => List<dynamic>.from(raw as List),
+        decode: (raw) => _normalizePartList(raw as List),
         fetcher: () async {
           try {
             final response = await _supabase.rpc('get_tenant_part_numbers', params: {
               'p_tenant_id': tenantId,
             });
-            return List<dynamic>.from(response as List);
+            return _normalizePartList(response as List);
           } on PostgrestException catch (e) {
             final isMissing = e.code == 'PGRST202' || e.message.contains('get_tenant_part_numbers');
             if (!isMissing) rethrow;
             final response = await _supabase.rpc('get_distinct_part_numbers');
-            return List<dynamic>.from(response as List);
+            return _normalizePartList(response as List);
           }
         },
       );
@@ -975,8 +1971,10 @@ class VoterService {
     String fallbackCountKey = 'count',
     bool forceRefresh = false,
   }) async {
-    final normalizedPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo;
-    final safeSearch = searchQuery.replaceAll(',', ' ').trim();
+    final normalizedPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
+    final safeSearch = _sanitizeFilterTerm(searchQuery);
     final cursorSig = cursorId != null
         ? '$normalizedPart:${safeSearch.toLowerCase()}:c:$cursorCount:$cursorId:$pageSize'
         : '$normalizedPart:${safeSearch.toLowerCase()}:p:$page:$pageSize';
@@ -997,10 +1995,11 @@ class VoterService {
               .eq('part_no', normalizedPart);
 
           if (safeSearch.isNotEmpty) {
+            final qVal = _quotePostgrestVal('*$safeSearch*');
             query = query.or(
-              'item_label.ilike.*$safeSearch*,'
-              'item_label_en.ilike.*$safeSearch*,'
-              'item_key.ilike.*$safeSearch*',
+              'item_label.ilike.$qVal,'
+              'item_label_en.ilike.$qVal,'
+              'item_key.ilike.$qVal',
             );
           }
 
@@ -1282,8 +2281,10 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
-    final safeTerm = searchTerm.replaceAll(',', '').trim();
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final safeTerm = _sanitizeFilterTerm(searchTerm);
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
     final cursorSig = cursorId != null
         ? 'c:$cursorSlno:$cursorId'
         : 'p:$page:$pageSize';
@@ -1298,46 +2299,29 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        try {
-          final resp = await _supabase.rpc('get_tenant_booth_voters_cursor', params: {
-            'p_tenant_id': tenantId,
-            'p_voted': voted,
-            'p_part_no': normPart,
-            'p_search': safeTerm,
-            'p_cursor_slno': cursorSlno,
-            'p_cursor_id': cursorId,
-            'p_limit': pageSize,
-          });
-          return Map<String, dynamic>.from(resp as Map);
-        } on PostgrestException catch (e) {
-          final missingRpc =
-              e.code == 'PGRST202' || e.message.contains('get_tenant_booth_voters_cursor');
-          if (!missingRpc) rethrow;
-
-          final start = page * pageSize;
-          final end = start + pageSize - 1;
-          var q = _supabase
-              .from(kVotersTable)
-              .select(listColumns)
-              .eq('tenant_id', tenantId);
-          if (voted) {
-            q = q.or('has_voted.eq.true,favor_status.eq.voted');
-          } else {
-            q = q.or('has_voted.is.null,has_voted.eq.false').or('favor_status.is.null,favor_status.neq.voted');
-          }
-          if (normPart != 'ALL') {
-            q = q.eq('part_no', normPart);
-          }
-          if (safeTerm.isNotEmpty) {
-            q = q.or(
-              'applicant_full_name.ilike.*$safeTerm*,'
-              'applicant_full_name_l1.ilike.*$safeTerm*,'
-              'epic_number.ilike.*$safeTerm*,'
-              'mobile_number.ilike.*$safeTerm*',
-            );
-          }
-          final rows = List<Map<String, dynamic>>.from(
-            await q.order('slnoinpart', ascending: true).order('id', ascending: true).range(start, end),
+        Future<Map<String, dynamic>> runDirectSearch() async {
+          final rows = await _runPartitionedVoterQuery(
+            page: page,
+            pageSize: pageSize,
+            alreadySinglePart: normPart != 'ALL',
+            omitDbOrderOnScan: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) {
+              if (voted) {
+                q = q.or('has_voted.eq.true,favor_status.eq.voted');
+              } else {
+                q = q
+                    .or('has_voted.is.null,has_voted.eq.false')
+                    .or('favor_status.is.null,favor_status.neq.voted');
+              }
+              if (normPart != 'ALL') {
+                q = q.eq('part_no', normPart);
+              }
+              if (safeTerm.isNotEmpty) {
+                q = _applyComplaintTermFilter(q, safeTerm);
+              }
+              return q;
+            },
           );
           final last = rows.isNotEmpty ? rows.last : null;
           return {
@@ -1345,6 +2329,32 @@ class VoterService {
             'next_cursor_slno': last?['slnoinpart'],
             'next_cursor_id': last?['id'],
           };
+        }
+
+        // Bypass cursor RPC when searching so Postgres never times out sorting matching rows.
+        if (safeTerm.isNotEmpty) {
+          return runDirectSearch();
+        }
+        try {
+          final resp = await _supabase
+              .rpc('get_tenant_booth_voters_cursor', params: {
+                'p_tenant_id': tenantId,
+                'p_voted': voted,
+                'p_part_no': normPart,
+                'p_search': safeTerm,
+                'p_cursor_slno': cursorSlno,
+                'p_cursor_id': cursorId,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 5));
+          return Map<String, dynamic>.from(resp as Map);
+        } on TimeoutException {
+          return runDirectSearch();
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_booth_voters_cursor');
+          if (!missingRpc && !_isStatementTimeout(e)) rethrow;
+          return runDirectSearch();
         }
       },
     );
@@ -1429,8 +2439,10 @@ class VoterService {
     int pageSize = 30,
     bool forceRefresh = false,
   }) async {
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
-    final safeSearch = searchQuery.trim();
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
+    final safeSearch = _sanitizeFilterTerm(searchQuery);
     final cursorSig = cursorHouse != null
         ? 'c:$cursorTotal:$cursorPart:$cursorHouse'
         : 'p0:$pageSize';
@@ -1443,16 +2455,56 @@ class VoterService {
       persistToDisk: !kIsWeb,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        final res = await _supabase.rpc('get_tenant_family_voting_groups', params: {
-          'p_tenant_id': tenantId,
-          'p_part_no': normPart,
-          'p_search': safeSearch,
-          'p_cursor_total': cursorTotal,
-          'p_cursor_part': cursorPart,
-          'p_cursor_house': cursorHouse,
-          'p_limit': pageSize,
-        });
-        return Map<String, dynamic>.from(res as Map);
+        try {
+          final res = await _supabase.rpc('get_tenant_family_voting_groups', params: {
+            'p_tenant_id': tenantId,
+            'p_part_no': normPart,
+            'p_search': safeSearch,
+            'p_cursor_total': cursorTotal,
+            'p_cursor_part': cursorPart,
+            'p_cursor_house': cursorHouse,
+            'p_limit': pageSize,
+          });
+          return Map<String, dynamic>.from(res as Map);
+        } on PostgrestException catch (e) {
+          if (!_isStatementTimeout(e) || safeSearch.isEmpty) rethrow;
+          final matched = await _runPartitionedVoterQuery(
+            page: 0,
+            pageSize: 100,
+            alreadySinglePart: normPart != 'ALL',
+            omitDbOrderOnScan: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) {
+              if (normPart != 'ALL') q = q.eq('part_no', normPart);
+              return _applyComplaintTermFilter(q, safeSearch);
+            },
+          );
+          final grouped = <String, Map<String, dynamic>>{};
+          for (final r in matched) {
+            final p = (r['part_no']?.toString() ?? '').trim();
+            final h = (r['house_number']?.toString() ?? '').trim();
+            if (p.isEmpty || h.isEmpty) continue;
+            final gk = '$p::$h';
+            final g = grouped.putIfAbsent(gk, () {
+              final voted = (r['has_voted'] == true || r['favor_status'] == 'voted') ? 1 : 0;
+              return {
+                'part_no': p,
+                'house_number': h,
+                'total_count': 1,
+                'voted_count': voted,
+                'sample_head': r['applicant_full_name'] ?? r['applicant_full_name_l1'] ?? '',
+              };
+            });
+            if (g['sample_head'] != (r['applicant_full_name'] ?? r['applicant_full_name_l1'] ?? '')) {
+              g['total_count'] = (g['total_count'] as int) + 1;
+              if (r['has_voted'] == true || r['favor_status'] == 'voted') {
+                g['voted_count'] = (g['voted_count'] as int) + 1;
+              }
+            }
+          }
+          final groups = grouped.values.take(pageSize).toList();
+          return {'groups': groups};
+        }
       },
     );
 
@@ -1497,7 +2549,7 @@ class VoterService {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
-    final q = search.trim();
+    final q = _sanitizeFilterTerm(search);
     final cursorSig = cursorId != null ? 'c:$cursorCount:$cursorId' : 'p0:$limit';
     final raw = await _cache.getOrFetch<Map<String, dynamic>>(
       key: 'tenant:$tenantId:first_names:${q.toLowerCase()}:$cursorSig:$limit',
@@ -1574,8 +2626,10 @@ class VoterService {
     if (field != 'education' && field != 'profession') {
       throw ArgumentError('Unsupported allocation field: $field');
     }
-    final safeTerm = searchTerm.replaceAll(',', '').trim();
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final safeTerm = _sanitizeFilterTerm(searchTerm);
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
     final cursorSig = cursorId != null ? 'c:$cursorName:$cursorId' : 'p:$page';
 
     final raw = await _cache.getOrFetch<Map<String, dynamic>>(
@@ -1585,39 +2639,22 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        try {
-          final resp = await _supabase.rpc('get_tenant_voters_missing_field_cursor', params: {
-            'p_tenant_id': tenantId,
-            'p_field': field,
-            'p_part_no': normPart,
-            'p_search': safeTerm,
-            'p_cursor_name': cursorName,
-            'p_cursor_id': cursorId,
-            'p_limit': pageSize,
-          });
-          return Map<String, dynamic>.from(resp as Map);
-        } on PostgrestException catch (e) {
-          final missingRpc = e.code == 'PGRST202' ||
-              e.message.contains('get_tenant_voters_missing_field_cursor');
-          if (!missingRpc) rethrow;
-
-          final start = page * pageSize;
-          final end = start + pageSize - 1;
-          var q = _supabase
-              .from(kVotersTable)
-              .select(listColumns)
-              .eq('tenant_id', tenantId)
-              .or('$field.is.null,$field.eq.');
-          if (normPart != 'ALL') q = q.eq('part_no', normPart);
-          if (safeTerm.isNotEmpty) {
-            q = q.or(
-              'applicant_full_name.ilike.*$safeTerm*,'
-              'applicant_full_name_l1.ilike.*$safeTerm*,'
-              'epic_number.ilike.*$safeTerm*',
-            );
-          }
-          final rows = List<Map<String, dynamic>>.from(
-            await q.order('applicant_full_name', ascending: true).order('id', ascending: true).range(start, end),
+        Future<Map<String, dynamic>> runDirectSearch() async {
+          final rows = await _runPartitionedVoterQuery(
+            page: page,
+            pageSize: pageSize,
+            orderBy: 'applicant_full_name',
+            alreadySinglePart: normPart != 'ALL',
+            omitDbOrderOnScan: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) {
+              q = q.or('$field.is.null,$field.eq.');
+              if (normPart != 'ALL') q = q.eq('part_no', normPart);
+              if (safeTerm.isNotEmpty) {
+                q = _applyComplaintTermFilter(q, safeTerm);
+              }
+              return q;
+            },
           );
           final last = rows.isNotEmpty ? rows.last : null;
           return {
@@ -1625,6 +2662,31 @@ class VoterService {
             'next_cursor_name': last?['applicant_full_name'] ?? '',
             'next_cursor_id': last?['id'],
           };
+        }
+
+        if (safeTerm.isNotEmpty) {
+          return runDirectSearch();
+        }
+        try {
+          final resp = await _supabase
+              .rpc('get_tenant_voters_missing_field_cursor', params: {
+                'p_tenant_id': tenantId,
+                'p_field': field,
+                'p_part_no': normPart,
+                'p_search': safeTerm,
+                'p_cursor_name': cursorName,
+                'p_cursor_id': cursorId,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 5));
+          return Map<String, dynamic>.from(resp as Map);
+        } on TimeoutException {
+          return runDirectSearch();
+        } on PostgrestException catch (e) {
+          final missingRpc = e.code == 'PGRST202' ||
+              e.message.contains('get_tenant_voters_missing_field_cursor');
+          if (!missingRpc && !_isStatementTimeout(e)) rethrow;
+          return runDirectSearch();
         }
       },
     );
@@ -1669,8 +2731,10 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
-    final safeTerm = searchTerm.replaceAll(',', '').trim();
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final safeTerm = _sanitizeFilterTerm(searchTerm);
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
     final cursorSig = cursorId != null ? 'c:$cursorSlno:$cursorId' : 'p:$page';
 
     final raw = await _cache.getOrFetch<Map<String, dynamic>>(
@@ -1680,40 +2744,55 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
-        try {
-          final resp = await _supabase.rpc('get_tenant_mobile_voters_cursor', params: {
-            'p_tenant_id': tenantId,
-            'p_part_no': normPart,
-            'p_search': safeTerm,
-            'p_only_mobile': onlyWithMobile,
-            'p_cursor_slno': cursorSlno,
-            'p_cursor_id': cursorId,
-            'p_limit': pageSize,
-          });
-          return Map<String, dynamic>.from(resp as Map);
-        } on PostgrestException catch (e) {
-          final missingRpc =
-              e.code == 'PGRST202' || e.message.contains('get_tenant_mobile_voters_cursor');
-          if (!missingRpc) rethrow;
-          final rows = (onlyWithMobile && safeTerm.isEmpty && normPart == 'ALL')
-              ? await getSpecialVotersPage(filterType: 'mobile', page: page, pageSize: pageSize)
-              : await searchVotersAdvanced(
-                  filters: AdvancedSearchFilters(
-                    term: safeTerm.isEmpty ? null : safeTerm,
-                    boothNo: normPart == 'ALL' ? null : normPart,
-                  ),
-                  page: page,
-                  pageSize: pageSize,
-                );
-          final filtered = onlyWithMobile
-              ? rows.where((v) => (v['mobile_number']?.toString().trim() ?? '').isNotEmpty).toList()
-              : rows;
-          final last = filtered.isNotEmpty ? filtered.last : null;
+        Future<Map<String, dynamic>> runDirectSearch() async {
+          final rows = await _runPartitionedVoterQuery(
+            page: page,
+            pageSize: pageSize,
+            alreadySinglePart: normPart != 'ALL',
+            omitDbOrderOnScan: true,
+            stopEarlyOnFirstPage: true,
+            applyFilters: (q) {
+              if (onlyWithMobile) {
+                q = q.not('mobile_number', 'is', null).neq('mobile_number', '');
+              }
+              if (normPart != 'ALL') q = q.eq('part_no', normPart);
+              if (safeTerm.isNotEmpty) {
+                q = _applyComplaintTermFilter(q, safeTerm);
+              }
+              return q;
+            },
+          );
+          final last = rows.isNotEmpty ? rows.last : null;
           return {
-            'items': filtered,
+            'items': rows,
             'next_cursor_slno': last?['slnoinpart'],
             'next_cursor_id': last?['id'],
           };
+        }
+
+        if (safeTerm.isNotEmpty) {
+          return runDirectSearch();
+        }
+        try {
+          final resp = await _supabase
+              .rpc('get_tenant_mobile_voters_cursor', params: {
+                'p_tenant_id': tenantId,
+                'p_part_no': normPart,
+                'p_search': safeTerm,
+                'p_only_mobile': onlyWithMobile,
+                'p_cursor_slno': cursorSlno,
+                'p_cursor_id': cursorId,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 5));
+          return Map<String, dynamic>.from(resp as Map);
+        } on TimeoutException {
+          return runDirectSearch();
+        } on PostgrestException catch (e) {
+          final missingRpc =
+              e.code == 'PGRST202' || e.message.contains('get_tenant_mobile_voters_cursor');
+          if (!missingRpc && !_isStatementTimeout(e)) rethrow;
+          return runDirectSearch();
         }
       },
     );
@@ -1752,7 +2831,9 @@ class VoterService {
     String partNo = 'all',
     bool forceRefresh = false,
   }) async {
-    final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: 'tenant:$tenantId:favour_counts:$normPart',
       softTtl: const Duration(minutes: 2),
@@ -1760,11 +2841,63 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
-        final res = await _supabase.rpc('get_tenant_favour_counts', params: {
-          'p_tenant_id': tenantId,
-          'p_part_no': normPart,
-        });
-        return List<Map<String, dynamic>>.from(res as List);
+        final counts = <String, int>{};
+        if (normPart != 'ALL') {
+          final rows = List<Map<String, dynamic>>.from(
+            await _supabase
+                .from(kVotersTable)
+                .select('favor_status')
+                .eq('tenant_id', tenantId)
+                .eq('part_no', normPart),
+          );
+          for (final r in rows) {
+            final raw = (r['favor_status']?.toString() ?? '').trim();
+            final label = raw.isEmpty ? 'Unassigned' : raw;
+            counts[label] = (counts[label] ?? 0) + 1;
+          }
+        } else {
+          final totalVoters = await getVoterCount(forceRefresh: forceRefresh);
+          var assigned = 0;
+          var from = 0;
+          const pageSize = 1000;
+          while (true) {
+            final chunk = List<Map<String, dynamic>>.from(
+              await _supabase
+                  .from(kVotersTable)
+                  .select('favor_status')
+                  .eq('tenant_id', tenantId)
+                  .not('favor_status', 'is', null)
+                  .neq('favor_status', '')
+                  .range(from, from + pageSize - 1),
+            );
+            for (final r in chunk) {
+              final raw = (r['favor_status']?.toString() ?? '').trim();
+              if (raw.isNotEmpty) {
+                counts[raw] = (counts[raw] ?? 0) + 1;
+                assigned++;
+              }
+            }
+            if (chunk.length < pageSize) break;
+            from += pageSize;
+          }
+          final unassigned = max(0, totalVoters - assigned);
+          if (unassigned > 0) {
+            counts['Unassigned'] = unassigned;
+          }
+        }
+
+        final result = counts.entries
+            .map((e) => <String, dynamic>{
+                  'favor_status': e.key,
+                  'voter_count': e.value,
+                })
+            .toList()
+          ..sort((a, b) {
+            final c = (b['voter_count'] as int).compareTo(a['voter_count'] as int);
+            if (c != 0) return c;
+            return (a['favor_status'] as String).compareTo(b['favor_status'] as String);
+          });
+        return result;
       },
     );
   }

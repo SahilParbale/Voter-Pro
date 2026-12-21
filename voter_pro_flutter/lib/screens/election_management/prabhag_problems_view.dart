@@ -180,10 +180,21 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await ref
-                    .read(voterServiceProvider)
-                    .deletePrabhagProblem(problem['id'].toString());
-                if (mounted) _fetchProblems();
+                try {
+                  await ref
+                      .read(voterServiceProvider)
+                      .deletePrabhagProblem(problem['id'].toString());
+                  if (mounted) _fetchProblems();
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(e.toString().replaceAll('Exception: ', '')),
+                        backgroundColor: AppTheme.errorColor,
+                      ),
+                    );
+                  }
+                }
               },
               child: const Text('Delete', style: TextStyle(color: AppTheme.errorColor)),
             ),
@@ -195,11 +206,22 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
             OutlinedButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                await ref.read(voterServiceProvider).updatePrabhagProblemStatus(
-                      id: problem['id'].toString(),
-                      status: 'Pending',
+                try {
+                  await ref.read(voterServiceProvider).updatePrabhagProblemStatus(
+                        id: problem['id'].toString(),
+                        status: 'Pending',
+                      );
+                  if (mounted) _fetchProblems();
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(e.toString().replaceAll('Exception: ', '')),
+                        backgroundColor: AppTheme.errorColor,
+                      ),
                     );
-                if (mounted) _fetchProblems();
+                  }
+                }
               },
               child: const Text('Mark Pending'),
             ),
@@ -210,13 +232,25 @@ class _PrabhagProblemsViewState extends ConsumerState<PrabhagProblemsView> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
+                final solvedBy = solvedCtrl.text;
                 Navigator.pop(ctx);
-                await ref.read(voterServiceProvider).updatePrabhagProblemStatus(
-                      id: problem['id'].toString(),
-                      status: 'Solved',
-                      solvedBy: solvedCtrl.text,
+                try {
+                  await ref.read(voterServiceProvider).updatePrabhagProblemStatus(
+                        id: problem['id'].toString(),
+                        status: 'Solved',
+                        solvedBy: solvedBy,
+                      );
+                  if (mounted) _fetchProblems();
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(e.toString().replaceAll('Exception: ', '')),
+                        backgroundColor: AppTheme.errorColor,
+                      ),
                     );
-                if (mounted) _fetchProblems();
+                  }
+                }
               },
               child: const Text('Mark Solved'),
             ),

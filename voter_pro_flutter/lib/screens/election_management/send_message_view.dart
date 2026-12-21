@@ -20,6 +20,10 @@ class SendMessageView extends ConsumerStatefulWidget {
 
 class _SendMessageViewState extends ConsumerState<SendMessageView> {
   static const int _pageSize = 50;
+  static const int _searchPageSize = 20;
+
+  int get _effectivePageSize =>
+      _searchCtrl.text.trim().isNotEmpty ? _searchPageSize : _pageSize;
   final _msgCtrl = TextEditingController(
     text: 'Namaskar {name}, Booth {booth}, Sr #{srno} ({epic}). Please cast your valuable vote.',
   );
@@ -76,7 +80,7 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
               cursorSlno: _cursorSlno,
               cursorId: _cursorId,
               nextPage: _page + 1,
-              pageSize: _pageSize,
+              pageSize: _effectivePageSize,
             );
       }
     }
@@ -112,6 +116,7 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
         _loadingMore = true;
       }
     });
+    final effectivePageSize = _effectivePageSize;
     try {
       final res = await ref.read(voterServiceProvider).getMobileVotersPage(
             partNo: _selectedPart,
@@ -120,7 +125,7 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
             cursorSlno: isFirst ? null : _cursorSlno,
             cursorId: isFirst ? null : _cursorId,
             page: page,
-            pageSize: _pageSize,
+            pageSize: effectivePageSize,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
       setState(() {
@@ -132,7 +137,7 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
         _page = page;
         _cursorSlno = res.nextCursorInt;
         _cursorId = res.nextCursorId?.toString();
-        _hasMore = res.hasMore(_pageSize);
+        _hasMore = res.hasMore(effectivePageSize);
         _loading = false;
         _loadingMore = false;
       });
@@ -293,11 +298,18 @@ class _SendMessageViewState extends ConsumerState<SendMessageView> {
                         hintText: l10n.search_placeholder,
                         hasText: _searchCtrl.text.isNotEmpty,
                         onChanged: (_) {
+                          setState(() {});
                           _debounce?.cancel();
-                          _debounce = Timer(const Duration(milliseconds: 350), _fetchVoters);
+                          _debounce = Timer(const Duration(milliseconds: 500), _fetchVoters);
+                        },
+                        onSubmitted: (_) {
+                          _debounce?.cancel();
+                          _fetchVoters();
                         },
                         onClear: () {
+                          _debounce?.cancel();
                           _searchCtrl.clear();
+                          setState(() {});
                           _fetchVoters();
                         },
                       ),

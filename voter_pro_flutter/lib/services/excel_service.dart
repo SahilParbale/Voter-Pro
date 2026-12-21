@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:excel/excel.dart';
 import 'package:file_picker/file_picker.dart';
@@ -15,7 +16,18 @@ class ExcelService {
     List<int> bytes,
     String defaultFileName,
   ) async {
-    if (!kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux)) {
+    if (kIsWeb) {
+      await FilePicker.saveFile(
+        dialogTitle: 'Save Excel File',
+        fileName: defaultFileName,
+        type: FileType.custom,
+        allowedExtensions: const ['xlsx'],
+        bytes: Uint8List.fromList(bytes),
+      );
+      return 'Downloaded $defaultFileName';
+    }
+
+    if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
       final path = await FilePicker.saveFile(
         dialogTitle: 'Save Excel File',
         fileName: defaultFileName,
@@ -43,6 +55,9 @@ class ExcelService {
       throw StateError('No voter records available to export.');
     }
     final excel = Excel.createExcel();
+    if (excel.tables.containsKey('Sheet1')) {
+      excel.rename('Sheet1', 'Voters');
+    }
     final sheet = excel['Voters'];
     excel.setDefaultSheet('Voters');
 
@@ -101,6 +116,9 @@ class ExcelService {
     required Map<String, dynamic> boothStats,
   }) async {
     final excel = Excel.createExcel();
+    if (excel.tables.containsKey('Sheet1')) {
+      excel.rename('Sheet1', 'Overview');
+    }
     final overview = excel['Overview'];
     excel.setDefaultSheet('Overview');
 

@@ -376,6 +376,10 @@ class _VotingStatusListTab extends ConsumerStatefulWidget {
 
 class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
   static const int _pageSize = 50;
+  static const int _searchPageSize = 20;
+
+  int get _effectivePageSize =>
+      _searchCtrl.text.trim().isNotEmpty ? _searchPageSize : _pageSize;
   final _searchCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
 
@@ -433,7 +437,7 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
               cursorSlno: _cursorSlno,
               cursorId: _cursorId,
               nextPage: _page + 1,
-              pageSize: _pageSize,
+              pageSize: _effectivePageSize,
             );
       }
     }
@@ -459,6 +463,7 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
       }
     });
 
+    final effectivePageSize = _effectivePageSize;
     try {
       final res = await ref.read(voterServiceProvider).getVotersByVotingStatusPage(
             voted: widget.voted,
@@ -467,7 +472,7 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
             cursorSlno: isFirst ? null : _cursorSlno,
             cursorId: isFirst ? null : _cursorId,
             page: page,
-            pageSize: _pageSize,
+            pageSize: effectivePageSize,
             forceRefresh: forceRefresh,
           );
       if (!mounted || gen != _gen || epoch != ref.read(tenantEpochProvider)) return;
@@ -480,7 +485,7 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
         _page = page;
         _cursorSlno = res.nextCursorInt;
         _cursorId = res.nextCursorId?.toString();
-        _hasMore = res.hasMore(_pageSize);
+        _hasMore = res.hasMore(effectivePageSize);
         _isLoading = false;
         _isLoadingMore = false;
       });
@@ -584,11 +589,16 @@ class _VotingStatusListTabState extends ConsumerState<_VotingStatusListTab> {
                             onChanged: (_) {
                               setState(() {});
                               _debounce?.cancel();
-                              _debounce = Timer(const Duration(milliseconds: 350), () {
+                              _debounce = Timer(const Duration(milliseconds: 500), () {
                                 if (mounted) _fetch(0);
                               });
                             },
+                            onSubmitted: (_) {
+                              _debounce?.cancel();
+                              if (mounted) _fetch(0);
+                            },
                             onClear: () {
+                              _debounce?.cancel();
                               _searchCtrl.clear();
                               setState(() {});
                               _fetch(0);

@@ -1,8 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:voter_pro_flutter/core/desktop_responsive.dart';
+import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/providers/main_nav_provider.dart';
+
+/// Navigates back one step in the active stack/shell without ever exiting the app
+/// unexpectedly from a sub-screen.
+void navigateBackOrHome(BuildContext context) {
+  final goRouter = GoRouter.maybeOf(context);
+  if (goRouter != null && goRouter.canPop()) {
+    goRouter.pop();
+    return;
+  }
+  final navigator = Navigator.maybeOf(context);
+  if (navigator != null && navigator.canPop()) {
+    navigator.pop();
+    return;
+  }
+  try {
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (DesktopResponsive.isDesktopMode(context)) {
+      if (container.read(desktopNavProvider.notifier).goBack()) return;
+    } else {
+      if (container.read(mainNavProvider) != 0) {
+        container.read(mainNavProvider.notifier).state = 0;
+        return;
+      }
+    }
+  } catch (_) {}
+  goRouter?.go(AppRoutes.home);
+}
 
 /// Executive curved gradient header that sizes naturally with SafeArea
 /// and never clips or overflows on notched/tall devices.
@@ -30,7 +63,9 @@ class AppCurvedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = showBack || Navigator.canPop(context);
+    final canPop = showBack ||
+        (GoRouter.maybeOf(context)?.canPop() ?? false) ||
+        Navigator.canPop(context);
 
     return Container(
       decoration: const BoxDecoration(
@@ -83,7 +118,7 @@ class AppCurvedHeader extends StatelessWidget {
                         if (canPop) ...[
                           _HeaderIconButton(
                             icon: Icons.arrow_back_ios_new_rounded,
-                            onTap: onBack ?? () => Navigator.of(context).pop(),
+                            onTap: onBack ?? () => navigateBackOrHome(context),
                           ),
                           const SizedBox(width: 12),
                         ],
@@ -281,6 +316,7 @@ class AppSearchBar extends StatelessWidget {
   final TextEditingController? controller;
   final String hintText;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback? onClear;
   final bool hasText;
   final Widget? trailing;
@@ -290,6 +326,7 @@ class AppSearchBar extends StatelessWidget {
     this.controller,
     required this.hintText,
     this.onChanged,
+    this.onSubmitted,
     this.onClear,
     this.hasText = false,
     this.trailing,
@@ -309,7 +346,9 @@ class AppSearchBar extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              textInputAction: TextInputAction.search,
               onChanged: onChanged,
+              onSubmitted: onSubmitted,
               style: GoogleFonts.inter(
                 color: AppTheme.inkPrimary,
                 fontSize: 14.5,

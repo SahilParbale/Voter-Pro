@@ -258,7 +258,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   children: [
                     AppHeaderActionButton(
                       icon: Icons.arrow_back_ios_new_rounded,
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: () => navigateBackOrHome(context),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
