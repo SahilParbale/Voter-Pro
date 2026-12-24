@@ -102,7 +102,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'Voter Pro'**
+  /// **'Votors Pro'**
   String get appName;
 
   /// No description provided for @login_welcome.
@@ -114,7 +114,7 @@ abstract class AppLocalizations {
   /// No description provided for @login_subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to continue to Voter Pro'**
+  /// **'Sign in to continue to Votors Pro'**
   String get login_subtitle;
 
   /// No description provided for @login_portalSubtitle.
@@ -228,7 +228,7 @@ abstract class AppLocalizations {
   /// No description provided for @login_copyright.
   ///
   /// In en, this message translates to:
-  /// **'© {year} Voter Pro Intelligence Systems'**
+  /// **'© {year} Votors Pro Intelligence Systems'**
   String login_copyright(String year);
 
   /// No description provided for @nav_home.
@@ -1578,7 +1578,7 @@ abstract class AppLocalizations {
   /// No description provided for @about_companyName.
   ///
   /// In en, this message translates to:
-  /// **'Krishna Consultant, Pune'**
+  /// **'CodeCraft Solutions'**
   String get about_companyName;
 
   /// No description provided for @about_experienceBadge.
@@ -1590,38 +1590,44 @@ abstract class AppLocalizations {
   /// No description provided for @about_description.
   ///
   /// In en, this message translates to:
-  /// **'For the past {years} years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over {candidates} candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.'**
+  /// **'At CodeCraft Solutions, we build scalable web, mobile, AI, and enterprise software tailored to solve real problems and drive business growth.\n\nWith {years}+ years of engineering craft, our 6-step delivery approach spans Discover → Plan → Design → Develop → Deploy → Support.\n\nCore Values: Simplicity • Quality • Collaboration • Ownership • Impact'**
   String about_description(String years, String candidates);
 
   /// No description provided for @about_softwareTitle.
   ///
   /// In en, this message translates to:
-  /// **'Our Software Solutions'**
+  /// **'Products & Solutions'**
   String get about_softwareTitle;
 
   /// No description provided for @about_softwareIntro.
   ///
   /// In en, this message translates to:
-  /// **'Krishna Consultant proudly holds the distinction of creating India\'s first three software solutions designed exclusively for political leaders:'**
+  /// **'CodeCraft Solutions designs and delivers scalable proprietary products for civic, election, AI, and enterprise operations:'**
   String get about_softwareIntro;
 
   /// No description provided for @about_software1.
   ///
   /// In en, this message translates to:
-  /// **'Chanakya'**
+  /// **'Krishnaniti — Political Management Platform (Web / Cloud)'**
   String get about_software1;
 
   /// No description provided for @about_software2.
   ///
   /// In en, this message translates to:
-  /// **'Auto Dial'**
+  /// **'Voter Connect Pro — Election Management App (Android / iOS)'**
   String get about_software2;
 
   /// No description provided for @about_software3.
   ///
   /// In en, this message translates to:
-  /// **'Online Office'**
+  /// **'BuildVision AI — 3D / AR / VR Construction Tech'**
   String get about_software3;
+
+  /// No description provided for @about_software4.
+  ///
+  /// In en, this message translates to:
+  /// **'LedgerOS — Cloud Business Management & ERP'**
+  String get about_software4;
 
   /// No description provided for @about_servicesTitle.
   ///
@@ -1632,7 +1638,7 @@ abstract class AppLocalizations {
   /// No description provided for @about_servicesDesc.
   ///
   /// In en, this message translates to:
-  /// **'From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.'**
+  /// **'From Software Engineering, System Architecture & UI/UX Design to Custom Web & Mobile Apps, AI & Automation Solutions, and Cloud Deployment & 24/7 Support — we deliver end-to-end digital innovation under one roof.'**
   String get about_servicesDesc;
 
   /// No description provided for @about_contactUs.
@@ -1644,19 +1650,19 @@ abstract class AppLocalizations {
   /// No description provided for @about_office.
   ///
   /// In en, this message translates to:
-  /// **'Office'**
+  /// **'Pune Headquarters'**
   String get about_office;
 
   /// No description provided for @about_officeAddress.
   ///
   /// In en, this message translates to:
-  /// **'Pune, Maharashtra'**
+  /// **'Vinayak, Flat No. 1/13, Ground Floor, Prabhat Road Lane No. 10, Near Sanjeevan Ayurved, Deccan, Pune 411004, Maharashtra'**
   String get about_officeAddress;
 
   /// No description provided for @about_copyright.
   ///
   /// In en, this message translates to:
-  /// **'© {year} Krishna Consultant. All rights reserved.'**
+  /// **'© {year} CodeCraft Solutions. All rights reserved.'**
   String about_copyright(String year);
 
   /// No description provided for @query_userNotSynced.
@@ -2364,7 +2370,7 @@ abstract class AppLocalizations {
   /// No description provided for @about_brandShort.
   ///
   /// In en, this message translates to:
-  /// **'Krishna Consultant'**
+  /// **'CodeCraft Solutions'**
   String get about_brandShort;
 
   /// No description provided for @about_overview.
@@ -3248,6 +3254,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply'**
   String get common_apply;
+
+  /// No description provided for @voter_relation.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation'**
+  String get voter_relation;
+
+  /// No description provided for @voter_relationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation Type'**
+  String get voter_relationType;
+
+  /// No description provided for @voter_relFather.
+  ///
+  /// In en, this message translates to:
+  /// **'Father'**
+  String get voter_relFather;
+
+  /// No description provided for @voter_relHusband.
+  ///
+  /// In en, this message translates to:
+  /// **'Husband'**
+  String get voter_relHusband;
+
+  /// No description provided for @voter_relMother.
+  ///
+  /// In en, this message translates to:
+  /// **'Mother'**
+  String get voter_relMother;
+
+  /// No description provided for @voter_relWife.
+  ///
+  /// In en, this message translates to:
+  /// **'Wife'**
+  String get voter_relWife;
+
+  /// No description provided for @voter_relOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get voter_relOther;
+
+  /// No description provided for @voter_relGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian'**
+  String get voter_relGuardian;
+
+  /// No description provided for @voter_familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Members'**
+  String get voter_familyMembers;
+
+  /// No description provided for @voter_noFamilyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No other family members found in this booth/household.'**
+  String get voter_noFamilyMembers;
+
+  /// No description provided for @voter_relSon.
+  ///
+  /// In en, this message translates to:
+  /// **'Son'**
+  String get voter_relSon;
+
+  /// No description provided for @voter_relDaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter'**
+  String get voter_relDaughter;
+
+  /// No description provided for @voter_relBrother.
+  ///
+  /// In en, this message translates to:
+  /// **'Brother'**
+  String get voter_relBrother;
+
+  /// No description provided for @voter_relSister.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister'**
+  String get voter_relSister;
+
+  /// No description provided for @voter_relHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Head'**
+  String get voter_relHead;
+
+  /// No description provided for @voter_relDaughterInLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Daughter-in-Law'**
+  String get voter_relDaughterInLaw;
+
+  /// No description provided for @voter_relGrandson.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandson'**
+  String get voter_relGrandson;
+
+  /// No description provided for @voter_relGranddaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Granddaughter'**
+  String get voter_relGranddaughter;
+
+  /// No description provided for @voter_relGranddaughterInLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandson\'s Wife'**
+  String get voter_relGranddaughterInLaw;
+
+  /// No description provided for @voter_relSisterInLaw.
+  ///
+  /// In en, this message translates to:
+  /// **'Sister-in-Law'**
+  String get voter_relSisterInLaw;
+
+  /// No description provided for @voter_relNephew.
+  ///
+  /// In en, this message translates to:
+  /// **'Nephew'**
+  String get voter_relNephew;
+
+  /// No description provided for @voter_relNiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Niece'**
+  String get voter_relNiece;
+
+  /// No description provided for @voter_relGreatGrandson.
+  ///
+  /// In en, this message translates to:
+  /// **'Great-Grandson'**
+  String get voter_relGreatGrandson;
+
+  /// No description provided for @voter_relGreatGranddaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Great-Granddaughter'**
+  String get voter_relGreatGranddaughter;
+
+  /// No description provided for @voter_relRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get voter_relRelative;
+
+  /// No description provided for @voter_acNo.
+  ///
+  /// In en, this message translates to:
+  /// **'AC No.'**
+  String get voter_acNo;
+
+  /// No description provided for @voter_birthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get voter_birthday;
+
+  /// No description provided for @voter_campaignSurveyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey & Campaign Status'**
+  String get voter_campaignSurveyTitle;
+
+  /// No description provided for @voter_votingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Voting Status'**
+  String get voter_votingStatus;
+
+  /// No description provided for @voter_visitedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited By / Worker'**
+  String get voter_visitedBy;
+
+  /// No description provided for @voter_favourStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Favour Status'**
+  String get voter_favourStatus;
+
+  /// No description provided for @voter_surveyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Survey Status'**
+  String get voter_surveyStatus;
+
+  /// No description provided for @voter_roleTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Role / Wing Tag'**
+  String get voter_roleTag;
+
+  /// No description provided for @voter_specialVoter.
+  ///
+  /// In en, this message translates to:
+  /// **'Special Voter'**
+  String get voter_specialVoter;
+
+  /// No description provided for @voter_deceased.
+  ///
+  /// In en, this message translates to:
+  /// **'Deceased'**
+  String get voter_deceased;
+
+  /// No description provided for @voter_yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get voter_yes;
+
+  /// No description provided for @voter_visited.
+  ///
+  /// In en, this message translates to:
+  /// **'Visited'**
+  String get voter_visited;
+
+  /// No description provided for @voter_notVisited.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get voter_notVisited;
+
+  /// No description provided for @voter_editDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Details'**
+  String get voter_editDetails;
+
+  /// No description provided for @voter_updateDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Details'**
+  String get voter_updateDetails;
+
+  /// No description provided for @voter_editExistingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Existing Details'**
+  String get voter_editExistingTitle;
+
+  /// No description provided for @voter_editExistingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Modify information currently available on this voter profile.'**
+  String get voter_editExistingSubtitle;
+
+  /// No description provided for @voter_updateMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Missing Details'**
+  String get voter_updateMissingTitle;
+
+  /// No description provided for @voter_updateMissingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in information that is not yet available on this voter profile.'**
+  String get voter_updateMissingSubtitle;
+
+  /// No description provided for @voter_noExistingEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'No existing editable fields found. Use Update Details to add information.'**
+  String get voter_noExistingEditable;
+
+  /// No description provided for @voter_allFieldsFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'All fields are already filled. Use Edit Details to modify them.'**
+  String get voter_allFieldsFilled;
+
+  /// No description provided for @voter_fullNameLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name (Regional)'**
+  String get voter_fullNameLocal;
+
+  /// No description provided for @voter_fullNameEng.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name (English)'**
+  String get voter_fullNameEng;
+
+  /// No description provided for @voter_relationLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation Name (Regional)'**
+  String get voter_relationLocal;
+
+  /// No description provided for @voter_relationEng.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation Name (English)'**
+  String get voter_relationEng;
+
+  /// No description provided for @voter_saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get voter_saveChanges;
+
+  /// No description provided for @voter_saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get voter_saving;
+
+  /// No description provided for @voter_detailsUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter details updated'**
+  String get voter_detailsUpdated;
+
+  /// No description provided for @team_title.
+  ///
+  /// In en, this message translates to:
+  /// **'My Team'**
+  String get team_title;
+
+  /// No description provided for @team_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage team IDs & feature access'**
+  String get team_subtitle;
+
+  /// No description provided for @team_addMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Member'**
+  String get team_addMember;
+
+  /// No description provided for @team_editMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Member'**
+  String get team_editMember;
+
+  /// No description provided for @team_deleteMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Member'**
+  String get team_deleteMember;
+
+  /// No description provided for @team_deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this workspace?'**
+  String team_deleteConfirm(String name);
+
+  /// No description provided for @team_loginId.
+  ///
+  /// In en, this message translates to:
+  /// **'Login ID'**
+  String get team_loginId;
+
+  /// No description provided for @team_loginIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. booth_01 or email'**
+  String get team_loginIdHint;
+
+  /// No description provided for @team_password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get team_password;
+
+  /// No description provided for @team_newPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank to keep current'**
+  String get team_newPasswordHint;
+
+  /// No description provided for @team_role.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get team_role;
+
+  /// No description provided for @team_status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get team_status;
+
+  /// No description provided for @team_active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get team_active;
+
+  /// No description provided for @team_suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get team_suspended;
+
+  /// No description provided for @team_fullAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Access'**
+  String get team_fullAccess;
+
+  /// No description provided for @team_selectedFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} features'**
+  String team_selectedFeatures(String count);
+
+  /// No description provided for @team_selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get team_selectAll;
+
+  /// No description provided for @team_clearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get team_clearAll;
+
+  /// No description provided for @team_noMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'No Team Members'**
+  String get team_noMembers;
+
+  /// No description provided for @team_noMembersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a member ID and select features.'**
+  String get team_noMembersSubtitle;
+
+  /// No description provided for @team_credentialsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Created'**
+  String get team_credentialsReady;
+
+  /// No description provided for @team_featurePermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Feature Access'**
+  String get team_featurePermissions;
 }
 
 class _AppLocalizationsDelegate

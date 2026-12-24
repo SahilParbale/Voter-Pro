@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
+import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/printer_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
@@ -11,9 +12,12 @@ import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 import 'package:voter_pro_flutter/widgets/printer_dialog.dart';
 
-/// Shared quick-action & inline edit panel used by both Mobile [UserDetailScreen]
-/// and Desktop [_DesktopVoterDetailPane] to print slips, pair Bluetooth printers,
-/// message/call voters, and persist survey/contact edits per tenant RBAC.
+enum _DetailFormMode { none, editExisting, updateMissing }
+
+/// Shared quick-action & two-mode edit/update panel used by both Mobile
+/// [UserDetailScreen] and Desktop [_DesktopVoterDetailPane]:
+/// - **Edit Details**: edits information currently present on the voter record.
+/// - **Update Details**: adds/fills information missing from the voter record.
 class VoterActionAndEditPanel extends ConsumerStatefulWidget {
   final Map<String, dynamic> voter;
   final ValueChanged<Map<String, dynamic>>? onVoterUpdated;
@@ -56,6 +60,16 @@ class _VoterActionAndEditPanelState
     'other',
   ];
 
+  late final TextEditingController _fullNameLocalCtrl;
+  late final TextEditingController _fullNameEngCtrl;
+  late final TextEditingController _relationLocalCtrl;
+  late final TextEditingController _relationEngCtrl;
+  late final TextEditingController _ageCtrl;
+  late final TextEditingController _genderCtrl;
+  late final TextEditingController _houseCtrl;
+  late final TextEditingController _partCtrl;
+  late final TextEditingController _serialCtrl;
+  late final TextEditingController _epicCtrl;
   late final TextEditingController _mobileCtrl;
   late final TextEditingController _workerCtrl;
   late final TextEditingController _casteCtrl;
@@ -65,19 +79,31 @@ class _VoterActionAndEditPanelState
   late final TextEditingController _professionCtrl;
   late final TextEditingController _addressCtrl;
 
+  late Map<String, dynamic> _voter;
   String _favour = '';
   String _role = '';
   bool _hasVoted = false;
   bool _isVisited = false;
   bool _isSpecial = false;
   bool _isDead = false;
-  bool _showEditForm = false;
+  _DetailFormMode _formMode = _DetailFormMode.none;
   bool _saving = false;
   bool _printing = false;
 
   @override
   void initState() {
     super.initState();
+    _voter = Map<String, dynamic>.from(widget.voter);
+    _fullNameLocalCtrl = TextEditingController();
+    _fullNameEngCtrl = TextEditingController();
+    _relationLocalCtrl = TextEditingController();
+    _relationEngCtrl = TextEditingController();
+    _ageCtrl = TextEditingController();
+    _genderCtrl = TextEditingController();
+    _houseCtrl = TextEditingController();
+    _partCtrl = TextEditingController();
+    _serialCtrl = TextEditingController();
+    _epicCtrl = TextEditingController();
     _mobileCtrl = TextEditingController();
     _workerCtrl = TextEditingController();
     _casteCtrl = TextEditingController();
@@ -86,7 +112,7 @@ class _VoterActionAndEditPanelState
     _educationCtrl = TextEditingController();
     _professionCtrl = TextEditingController();
     _addressCtrl = TextEditingController();
-    _syncFromVoter(widget.voter);
+    _syncFromVoter(_voter);
   }
 
   @override
@@ -94,35 +120,67 @@ class _VoterActionAndEditPanelState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.voter['id'] != widget.voter['id'] ||
         oldWidget.voter != widget.voter) {
-      _syncFromVoter(widget.voter);
+      if (oldWidget.voter['id'] != widget.voter['id']) {
+        _formMode = _DetailFormMode.none;
+      }
+      _voter = Map<String, dynamic>.from(widget.voter);
+      _syncFromVoter(_voter);
     }
   }
 
-  void _syncFromVoter(Map<String, dynamic> v) {
-    _mobileCtrl.text = (v['mobile_number'] ?? v['mobile_no'] ?? '').toString();
-    _workerCtrl.text = (v['visited_by'] ?? v['party_worker'] ?? '').toString();
-    _casteCtrl.text = (v['caste'] ?? v['caste_name'] ?? '').toString();
-    _nagarCtrl.text = (v['nagar'] ?? '').toString();
-    _societyCtrl.text = (v['society'] ?? '').toString();
-    _educationCtrl.text = (v['education'] ?? '').toString();
-    _professionCtrl.text = (v['profession'] ?? '').toString();
-    _addressCtrl.text = (v['v_address'] ?? v['v_address_l1'] ?? '').toString();
+  String _clean(dynamic val) {
+    final s = (val ?? '').toString().trim();
+    return (s.isEmpty || s.toLowerCase() == 'null') ? '' : s;
+  }
 
-    final rawFav = (v['favor_status'] ?? '').toString().trim();
+  void _syncFromVoter(Map<String, dynamic> v) {
+    _fullNameLocalCtrl.text = _clean(v['applicant_full_name']);
+    _fullNameEngCtrl.text = _clean(v['applicant_full_name_l1']);
+    _relationLocalCtrl.text = _clean(v['relation_full_name']);
+    _relationEngCtrl.text = _clean(v['relation_full_name_l1']);
+    _ageCtrl.text = _clean(v['age']);
+    _genderCtrl.text = _clean(v['gender']);
+    _houseCtrl.text = _clean(v['house_number']);
+    _partCtrl.text = _clean(v['part_no']);
+    _serialCtrl.text = _clean(v['slnoinpart']);
+    _epicCtrl.text = _clean(v['epic_number'] ?? v['voter_id']);
+
+    _mobileCtrl.text = _clean(v['mobile_number'] ?? v['mobile_no']);
+    _workerCtrl.text = _clean(v['visited_by'] ?? v['party_worker']);
+    _casteCtrl.text = _clean(v['caste'] ?? v['caste_name']);
+    _nagarCtrl.text = _clean(v['nagar']);
+    _societyCtrl.text = _clean(v['society']);
+    _educationCtrl.text = _clean(v['education']);
+    _professionCtrl.text = _clean(v['profession']);
+    _addressCtrl.text = _clean(v['v_address_l1']).isNotEmpty
+        ? _clean(v['v_address_l1'])
+        : _clean(v['v_address']);
+
+    final rawFav = _clean(v['favor_status']);
     _favour = _favourOptions.contains(rawFav) ? rawFav : '';
 
-    final rawParty = (v['party'] ?? v['role'] ?? '').toString().trim();
+    final rawParty = _clean(v['party'] ?? v['role']);
     _role = _roleOptions.contains(rawParty) ? rawParty : '';
 
-    _hasVoted = v['has_voted'] == true || rawFav == 'voted' || rawFav == 'Voted';
-    _isVisited = (v['survey_status'] ?? '').toString().toLowerCase() == 'visited' ||
-        (v['visited_by'] ?? '').toString().isNotEmpty;
+    _hasVoted = v['has_voted'] == true || rawFav.toLowerCase() == 'voted';
+    _isVisited = _clean(v['survey_status']).toLowerCase() == 'visited' ||
+        _clean(v['visited_by']).isNotEmpty;
     _isSpecial = v['is_special'] == true;
     _isDead = v['is_dead'] == true;
   }
 
   @override
   void dispose() {
+    _fullNameLocalCtrl.dispose();
+    _fullNameEngCtrl.dispose();
+    _relationLocalCtrl.dispose();
+    _relationEngCtrl.dispose();
+    _ageCtrl.dispose();
+    _genderCtrl.dispose();
+    _houseCtrl.dispose();
+    _partCtrl.dispose();
+    _serialCtrl.dispose();
+    _epicCtrl.dispose();
     _mobileCtrl.dispose();
     _workerCtrl.dispose();
     _casteCtrl.dispose();
@@ -148,21 +206,21 @@ class _VoterActionAndEditPanelState
     await showSlipPrintPreview(
       context,
       ref,
-      voters: [widget.voter],
+      voters: [_voter],
       title: 'Voter_Slip',
     );
   }
 
   Future<void> _printFamilySlip() async {
-    final part = (widget.voter['part_no'] ?? '').toString().trim();
-    final house = (widget.voter['house_number'] ?? '').toString().trim();
+    final part = (_voter['part_no'] ?? '').toString().trim();
+    final house = (_voter['house_number'] ?? '').toString().trim();
     setState(() => _printing = true);
     try {
       final service = ref.read(voterServiceProvider);
       final members = (part.isNotEmpty && house.isNotEmpty)
           ? await service.fetchVotersByHouse(partNo: part, houseNumber: house)
           : <Map<String, dynamic>>[];
-      final targets = members.isNotEmpty ? members : [widget.voter];
+      final targets = members.isNotEmpty ? members : [_voter];
       final missingParts = targets
           .where(
             (v) => (v['booth_address'] ?? v['booth_address_l1'] ?? '')
@@ -195,7 +253,7 @@ class _VoterActionAndEditPanelState
     final mobile = _mobileCtrl.text.trim();
     final ctrl = TextEditingController(text: mobile.isNotEmpty ? mobile : '+91');
     final printer = ref.read(printerServiceProvider);
-    final slipBody = printer.buildSlipMessage([widget.voter]);
+    final slipBody = printer.buildSlipMessage([_voter]);
 
     final targetPhone = await showDialog<String>(
       context: context,
@@ -227,8 +285,14 @@ class _VoterActionAndEditPanelState
     await printer.launchSms(targetPhone, slipBody);
   }
 
-  Future<void> _saveEdits() async {
-    final voterId = widget.voter['id']?.toString() ?? '';
+  bool _matchesMode(bool hasExistingValue) {
+    return _formMode == _DetailFormMode.editExisting
+        ? hasExistingValue
+        : !hasExistingValue;
+  }
+
+  Future<void> _saveEdits(AppLocalizations l10n) async {
+    final voterId = _voter['id']?.toString() ?? '';
     if (voterId.isEmpty) return;
     final tenant = ref.read(activeTenantProvider);
     final canEdit = tenant?.canEditSurvey ?? true;
@@ -238,14 +302,12 @@ class _VoterActionAndEditPanelState
       return;
     }
 
+    final wasUpdateMissing = _formMode == _DetailFormMode.updateMissing;
     setState(() => _saving = true);
     try {
-      final currentAddr =
-          (widget.voter['v_address'] ?? widget.voter['v_address_l1'] ?? '').toString().trim();
-      final newAddr = _addressCtrl.text.trim();
-
+      final v = _voter;
       final payload = <String, dynamic>{
-        'mobile_number': _mobileCtrl.text.trim(),
+        'mobile_number': L10nFormat.normalizeAsciiDigits(_mobileCtrl.text.trim()),
         'visited_by': _workerCtrl.text.trim(),
         'caste': _casteCtrl.text.trim(),
         'nagar': _nagarCtrl.text.trim(),
@@ -257,15 +319,66 @@ class _VoterActionAndEditPanelState
         'is_special': _isSpecial,
         'is_dead': _isDead,
         if (_role.isNotEmpty) 'party': _role,
-        if (canManage && newAddr != currentAddr) 'v_address': newAddr,
       };
+
+      if (canManage) {
+        final newLocal = _fullNameLocalCtrl.text.trim();
+        final newEng = _fullNameEngCtrl.text.trim();
+        final newRelLocal = _relationLocalCtrl.text.trim();
+        final newRelEng = _relationEngCtrl.text.trim();
+        final newAge = L10nFormat.normalizeAsciiDigits(_ageCtrl.text.trim());
+        final newGender = _genderCtrl.text.trim().toUpperCase();
+        final newHouse = _houseCtrl.text.trim();
+        final newPart = L10nFormat.normalizeAsciiDigits(_partCtrl.text.trim());
+        final newSerial = L10nFormat.normalizeAsciiDigits(_serialCtrl.text.trim());
+        final newEpic = _epicCtrl.text.trim().toUpperCase();
+        final newAddr = _addressCtrl.text.trim();
+
+        if (newLocal != _clean(v['applicant_full_name'])) {
+          payload['applicant_full_name'] = newLocal;
+        }
+        if (newEng != _clean(v['applicant_full_name_l1'])) {
+          payload['applicant_full_name_l1'] = newEng;
+        }
+        if (newRelLocal != _clean(v['relation_full_name'])) {
+          payload['relation_full_name'] = newRelLocal;
+        }
+        if (newRelEng != _clean(v['relation_full_name_l1'])) {
+          payload['relation_full_name_l1'] = newRelEng;
+        }
+        if (newAge != _clean(v['age']) && int.tryParse(newAge) != null) {
+          payload['age'] = newAge;
+        }
+        if (newGender != _clean(v['gender']) && newGender.isNotEmpty) {
+          payload['gender'] = newGender;
+        }
+        if (newHouse != _clean(v['house_number'])) {
+          payload['house_number'] = newHouse;
+        }
+        if (newPart != _clean(v['part_no'])) {
+          payload['part_no'] = newPart;
+        }
+        if (newSerial != _clean(v['slnoinpart']) && int.tryParse(newSerial) != null) {
+          payload['slnoinpart'] = newSerial;
+        }
+        if (newEpic != _clean(v['epic_number'] ?? v['voter_id']) && newEpic.isNotEmpty) {
+          payload['epic_number'] = newEpic;
+        }
+        final oldAddr = _clean(v['v_address_l1']).isNotEmpty
+            ? _clean(v['v_address_l1'])
+            : _clean(v['v_address']);
+        if (newAddr != oldAddr) {
+          payload['v_address_l1'] = newAddr;
+          payload['v_address'] = newAddr;
+        }
+      }
 
       final service = ref.read(voterServiceProvider);
       await service.updateVoter(voterId, payload);
 
       if (_hasVoted !=
-          (widget.voter['has_voted'] == true ||
-              widget.voter['favor_status'] == 'voted')) {
+          (_voter['has_voted'] == true ||
+              _voter['favor_status'] == 'voted')) {
         await service.markPollStatus(voterId, hasVoted: _hasVoted);
         ref.invalidate(votedCountProvider);
       }
@@ -273,13 +386,21 @@ class _VoterActionAndEditPanelState
       ref.invalidate(voterStatisticsProvider);
 
       final updated = <String, dynamic>{
-        ...widget.voter,
+        ..._voter,
         ...payload,
         'has_voted': _hasVoted,
       };
+      if (mounted) {
+        setState(() {
+          _voter = updated;
+          _syncFromVoter(updated);
+          _formMode = wasUpdateMissing
+              ? _DetailFormMode.editExisting
+              : _DetailFormMode.none;
+        });
+      }
       widget.onVoterUpdated?.call(updated);
-      _snack('Voter details updated');
-      if (mounted) setState(() => _showEditForm = false);
+      _snack(l10n.voter_detailsUpdated);
     } catch (e) {
       _snack('Save failed: $e', error: true);
     } finally {
@@ -289,13 +410,217 @@ class _VoterActionAndEditPanelState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final printer = ref.watch(printerServiceProvider);
     final tenant = ref.watch(activeTenantProvider);
     final canEdit = tenant?.canEditSurvey ?? true;
     final canManage = tenant?.canEditRoll ?? false;
-    final rawMobile =
-        (widget.voter['mobile_number'] ?? widget.voter['mobile_no'] ?? '').toString().trim();
-    final boothQuery = L10nFormat.voterBoothAddress(context, widget.voter);
+    final v = _voter;
+    final rawMobile = _clean(v['mobile_number'] ?? v['mobile_no']);
+    final boothQuery = L10nFormat.voterBoothAddress(context, v);
+
+    // Determine presence of editable fields on the current voter record
+    final hasNameLocal = _clean(v['applicant_full_name']).isNotEmpty;
+    final hasNameEng = _clean(v['applicant_full_name_l1']).isNotEmpty;
+    final hasRelLocal = _clean(v['relation_full_name']).isNotEmpty;
+    final hasRelEng = _clean(v['relation_full_name_l1']).isNotEmpty;
+    final hasAge = _clean(v['age']).isNotEmpty;
+    final hasGender = _clean(v['gender']).isNotEmpty;
+    final hasHouse = _clean(v['house_number']).isNotEmpty;
+    final hasPart = _clean(v['part_no']).isNotEmpty;
+    final hasSerial = _clean(v['slnoinpart']).isNotEmpty;
+    final hasEpic = _clean(v['epic_number'] ?? v['voter_id']).isNotEmpty;
+    final hasAddr =
+        _clean(v['v_address_l1']).isNotEmpty || _clean(v['v_address']).isNotEmpty;
+
+    final hasMobile = rawMobile.isNotEmpty;
+    final hasWorker = _clean(v['visited_by'] ?? v['party_worker']).isNotEmpty;
+    final hasCaste = _clean(v['caste'] ?? v['caste_name']).isNotEmpty;
+    final hasNagar = _clean(v['nagar']).isNotEmpty;
+    final hasSociety = _clean(v['society']).isNotEmpty;
+    final hasEducation = _clean(v['education']).isNotEmpty;
+    final hasProfession = _clean(v['profession']).isNotEmpty;
+    final hasFavour = _clean(v['favor_status']).isNotEmpty;
+    final hasRole = _clean(v['party'] ?? v['role']).isNotEmpty;
+    final isEditOpen = _formMode == _DetailFormMode.editExisting;
+    final isUpdateOpen = _formMode == _DetailFormMode.updateMissing;
+
+    final formFields = <Widget>[
+      if (canManage && _matchesMode(hasNameLocal))
+        TextField(
+          controller: _fullNameLocalCtrl,
+          decoration: InputDecoration(
+            labelText: l10n.voter_fullNameLocal,
+            prefixIcon: const Icon(Icons.person_outline_rounded),
+          ),
+        ),
+      if (canManage && _matchesMode(hasNameEng))
+        TextField(
+          controller: _fullNameEngCtrl,
+          decoration: InputDecoration(
+            labelText: l10n.voter_fullNameEng,
+            prefixIcon: const Icon(Icons.person_outline_rounded),
+          ),
+        ),
+      if (canManage && _matchesMode(hasRelLocal))
+        TextField(
+          controller: _relationLocalCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_relationLocal),
+        ),
+      if (canManage && _matchesMode(hasRelEng))
+        TextField(
+          controller: _relationEngCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_relationEng),
+        ),
+      if (canManage && _matchesMode(hasAge))
+        TextField(
+          controller: _ageCtrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: l10n.voter_age),
+        ),
+      if (canManage && _matchesMode(hasGender))
+        TextField(
+          controller: _genderCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_gender),
+        ),
+      if (_matchesMode(hasMobile))
+        TextField(
+          controller: _mobileCtrl,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(
+            labelText: l10n.voter_mobile,
+            prefixIcon: const Icon(Icons.phone_outlined),
+          ),
+        ),
+      if (_matchesMode(hasCaste))
+        TextField(
+          controller: _casteCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_caste),
+        ),
+      if (_matchesMode(hasWorker))
+        TextField(
+          controller: _workerCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_visitedBy),
+        ),
+      if (_matchesMode(hasEducation))
+        TextField(
+          controller: _educationCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_education),
+        ),
+      if (_matchesMode(hasProfession))
+        TextField(
+          controller: _professionCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_profession),
+        ),
+      if (_matchesMode(hasNagar))
+        TextField(
+          controller: _nagarCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_nagar),
+        ),
+      if (_matchesMode(hasSociety))
+        TextField(
+          controller: _societyCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_society),
+        ),
+      if (canManage && _matchesMode(hasHouse))
+        TextField(
+          controller: _houseCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_houseNumber),
+        ),
+      if (canManage && _matchesMode(hasPart))
+        TextField(
+          controller: _partCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_partNo),
+        ),
+      if (canManage && _matchesMode(hasSerial))
+        TextField(
+          controller: _serialCtrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: l10n.voter_serialNo),
+        ),
+      if (canManage && _matchesMode(hasEpic))
+        TextField(
+          controller: _epicCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_id),
+        ),
+      if (canManage && _matchesMode(hasAddr))
+        TextField(
+          controller: _addressCtrl,
+          decoration: InputDecoration(labelText: l10n.voter_address),
+        ),
+      if (_matchesMode(hasFavour))
+        AppDropdownField<String>(
+          initialValue: _favour,
+          labelText: l10n.voter_favourStatus,
+          prefixIcon: const Icon(Icons.flag_outlined),
+          items: _favourOptions
+              .map(
+                (o) => DropdownMenuItem(
+                  value: o,
+                  child: Text(o.isEmpty ? 'Not Set' : o),
+                ),
+              )
+              .toList(),
+          onChanged: (val) => setState(() => _favour = val ?? ''),
+        ),
+      if (_matchesMode(hasRole))
+        AppDropdownField<String>(
+          initialValue: _role,
+          labelText: l10n.voter_roleTag,
+          prefixIcon: const Icon(Icons.badge_outlined),
+          items: _roleOptions
+              .map(
+                (r) => DropdownMenuItem(
+                  value: r,
+                  child: Text(
+                    r.isEmpty
+                        ? 'None'
+                        : r
+                            .split('_')
+                            .map((w) => w.isEmpty
+                                ? ''
+                                : '${w[0].toUpperCase()}${w.substring(1)}')
+                            .join(' '),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (val) => setState(() => _role = val ?? ''),
+        ),
+    ];
+
+    final showVotedChip = isEditOpen
+        ? v['has_voted'] == true
+        : v['has_voted'] != true;
+    final showVisitedChip = isEditOpen ? _isVisited : !_isVisited;
+    final showSpecialChip = isEditOpen ? _isSpecial : !_isSpecial;
+    final showDeadChip = isEditOpen ? _isDead : !_isDead;
+    final statusChips = <Widget>[
+      if (showVotedChip)
+        FilterChip(
+          label: Text(l10n.special_voted),
+          selected: _hasVoted,
+          onSelected: (val) => setState(() => _hasVoted = val),
+        ),
+      if (showVisitedChip)
+        FilterChip(
+          label: Text(l10n.voter_visited),
+          selected: _isVisited,
+          onSelected: (val) => setState(() => _isVisited = val),
+        ),
+      if (showSpecialChip)
+        FilterChip(
+          label: Text(l10n.voter_specialVoter),
+          selected: _isSpecial,
+          onSelected: (val) => setState(() => _isSpecial = val),
+        ),
+      if (showDeadChip)
+        FilterChip(
+          label: Text(l10n.voter_deceased),
+          selected: _isDead,
+          onSelected: (val) => setState(() => _isDead = val),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -373,7 +698,7 @@ class _VoterActionAndEditPanelState
                     label: 'WhatsApp',
                     accent: AppTheme.successColor,
                     onTap: () => ref.read(printerServiceProvider).shareSlipsWhatsApp(
-                          [widget.voter],
+                          [_voter],
                           phoneNumber: rawMobile,
                         ),
                   ),
@@ -411,25 +736,62 @@ class _VoterActionAndEditPanelState
                     icon: Icons.assignment_outlined,
                     label: 'Survey',
                     accent: AppTheme.primaryDark,
-                    onTap: () => context.push(
-                      AppRoutes.surveyForm,
-                      extra: [widget.voter],
-                    ),
+                    onTap: () async {
+                      await context.push(
+                        AppRoutes.surveyForm,
+                        extra: [_voter],
+                      );
+                      final id = (_voter['id'] ?? '').toString().trim();
+                      if (id.isNotEmpty) {
+                        try {
+                          final fresh = await ref
+                              .read(voterServiceProvider)
+                              .getVoterById(id, forceRefresh: true);
+                          if (mounted && fresh != null) {
+                            final merged = <String, dynamic>{..._voter, ...fresh};
+                            setState(() {
+                              _voter = merged;
+                              _syncFromVoter(merged);
+                            });
+                            widget.onVoterUpdated?.call(merged);
+                          }
+                        } catch (_) {}
+                      }
+                    },
                   ),
-                  if (canEdit)
+                  if (canEdit) ...[
                     _ActionTile(
-                      icon: _showEditForm ? Icons.close_rounded : Icons.edit_rounded,
-                      label: _showEditForm ? 'Hide Edit' : 'Edit Details',
-                      accent: AppTheme.warningDark,
-                      onTap: () => setState(() => _showEditForm = !_showEditForm),
+                      icon: isEditOpen ? Icons.close_rounded : Icons.edit_rounded,
+                      label: l10n.voter_editDetails,
+                      accent: AppTheme.primaryDark,
+                      onTap: () => setState(() {
+                        _syncFromVoter(_voter);
+                        _formMode = isEditOpen
+                            ? _DetailFormMode.none
+                            : _DetailFormMode.editExisting;
+                      }),
                     ),
+                    _ActionTile(
+                      icon: isUpdateOpen
+                          ? Icons.close_rounded
+                          : Icons.add_circle_outline_rounded,
+                      label: l10n.voter_updateDetails,
+                      accent: AppTheme.warningDark,
+                      onTap: () => setState(() {
+                        _syncFromVoter(_voter);
+                        _formMode = isUpdateOpen
+                            ? _DetailFormMode.none
+                            : _DetailFormMode.updateMissing;
+                      }),
+                    ),
+                  ],
                 ],
               ),
             ],
           ),
         ),
 
-        if (_showEditForm && canEdit) ...[
+        if (_formMode != _DetailFormMode.none && canEdit) ...[
           const SizedBox(height: 12),
           AppCard(
             padding: const EdgeInsets.all(14),
@@ -437,171 +799,66 @@ class _VoterActionAndEditPanelState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Edit Voter & Survey Status',
+                  isEditOpen
+                      ? l10n.voter_editExistingTitle
+                      : l10n.voter_updateMissingTitle,
                   style: GoogleFonts.inter(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.inkPrimary,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    FilterChip(
-                      label: const Text('Has Voted'),
-                      selected: _hasVoted,
-                      onSelected: (v) => setState(() => _hasVoted = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Visited'),
-                      selected: _isVisited,
-                      onSelected: (v) => setState(() => _isVisited = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Special Voter'),
-                      selected: _isSpecial,
-                      onSelected: (v) => setState(() => _isSpecial = v),
-                    ),
-                    FilterChip(
-                      label: const Text('Deceased'),
-                      selected: _isDead,
-                      onSelected: (v) => setState(() => _isDead = v),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _mobileCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile Number',
-                    prefixIcon: Icon(Icons.phone_outlined),
+                const SizedBox(height: 3),
+                Text(
+                  isEditOpen
+                      ? l10n.voter_editExistingSubtitle
+                      : l10n.voter_updateMissingSubtitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: AppTheme.inkMuted,
                   ),
                 ),
-                const SizedBox(height: 10),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final twoCol = constraints.maxWidth >= 340;
-                    Widget pair(Widget a, Widget b) {
-                      if (!twoCol) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [a, const SizedBox(height: 10), b],
-                        );
-                      }
-                      return Row(
-                        children: [
-                          Expanded(child: a),
-                          const SizedBox(width: 10),
-                          Expanded(child: b),
-                        ],
-                      );
-                    }
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        pair(
-                          TextField(
-                            controller: _casteCtrl,
-                            decoration: const InputDecoration(labelText: 'Caste'),
-                          ),
-                          TextField(
-                            controller: _workerCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Visited By / Worker',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        pair(
-                          TextField(
-                            controller: _nagarCtrl,
-                            decoration: const InputDecoration(labelText: 'Nagar'),
-                          ),
-                          TextField(
-                            controller: _societyCtrl,
-                            decoration: const InputDecoration(labelText: 'Society'),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        pair(
-                          TextField(
-                            controller: _educationCtrl,
-                            decoration: const InputDecoration(labelText: 'Education'),
-                          ),
-                          TextField(
-                            controller: _professionCtrl,
-                            decoration: const InputDecoration(labelText: 'Profession'),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                AppDropdownField<String>(
-                  initialValue: _favour,
-                  labelText: 'Favour Status',
-                  prefixIcon: const Icon(Icons.flag_outlined),
-                  items: _favourOptions
-                      .map(
-                        (o) => DropdownMenuItem(
-                          value: o,
-                          child: Text(o.isEmpty ? 'Not Set' : o),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setState(() => _favour = v ?? ''),
-                ),
-                const SizedBox(height: 10),
-                AppDropdownField<String>(
-                  initialValue: _role,
-                  labelText: 'Role / Wing Tag',
-                  prefixIcon: const Icon(Icons.badge_outlined),
-                  items: _roleOptions
-                      .map(
-                        (r) => DropdownMenuItem(
-                          value: r,
-                          child: Text(
-                            r.isEmpty
-                                ? 'None'
-                                : r
-                                    .split('_')
-                                    .map((w) => w.isEmpty
-                                        ? ''
-                                        : '${w[0].toUpperCase()}${w.substring(1)}')
-                                    .join(' '),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setState(() => _role = v ?? ''),
-                ),
-                if (canManage) ...[
+                if (statusChips.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  TextField(
-                    controller: _addressCtrl,
-                    decoration: const InputDecoration(labelText: 'Address'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: statusChips,
                   ),
                 ],
-                const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  onPressed: _saving ? null : _saveEdits,
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.save_rounded, size: 18),
-                  label: Text(_saving ? 'Saving...' : 'Save Changes'),
-                ),
+                if (formFields.isEmpty && statusChips.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    isEditOpen
+                        ? l10n.voter_noExistingEditable
+                        : l10n.voter_allFieldsFilled,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: AppTheme.inkMuted,
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < formFields.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    formFields[i],
+                  ],
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: _saving ? null : () => _saveEdits(l10n),
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.save_rounded, size: 18),
+                    label: Text(_saving ? l10n.voter_saving : l10n.voter_saveChanges),
+                  ),
+                ],
               ],
             ),
           ),

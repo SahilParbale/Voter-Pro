@@ -1,11 +1,11 @@
 {
-    "name": "voter_pro_flutter",
-    "short_name": "voter_pro_flutter",
+    "name": "Votors Pro",
+    "short_name": "Votors Pro",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D47A1",
+    "theme_color": "#0D47A1",
+    "description": "Votors Pro - Voter Management Application",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

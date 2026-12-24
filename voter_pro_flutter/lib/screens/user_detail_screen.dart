@@ -1,27 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
+import 'package:voter_pro_flutter/widgets/voter_details_sections.dart';
+import 'package:voter_pro_flutter/widgets/voter_family_section.dart';
 
-class UserDetailScreen extends StatefulWidget {
+class UserDetailScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> voter;
   const UserDetailScreen({super.key, required this.voter});
 
   @override
-  State<UserDetailScreen> createState() => _UserDetailScreenState();
+  ConsumerState<UserDetailScreen> createState() => _UserDetailScreenState();
 }
 
-class _UserDetailScreenState extends State<UserDetailScreen> {
+class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
   late Map<String, dynamic> _voter;
 
   @override
   void initState() {
     super.initState();
     _voter = Map<String, dynamic>.from(widget.voter);
+    _hydrateIfNeeded();
+  }
+
+  Future<void> _hydrateIfNeeded() async {
+    final id = (_voter['id'] ?? '').toString().trim();
+    if (id.length != 36 || !id.contains('-')) return;
+    if (_voter.containsKey('survey_status') && _voter.containsKey('ac_no')) return;
+    try {
+      final full = await ref.read(voterServiceProvider).getVoterById(id);
+      if (mounted && full != null) {
+        setState(() => _voter = {..._voter, ...full});
+      }
+    } catch (_) {}
   }
 
   void _copyValue(BuildContext context, String label, String rawValue) {
@@ -44,24 +61,11 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     final name = L10nFormat.voterName(context, voter);
     final rawVoterId = (voter['voter_id'] ?? voter['epic_number'] ?? '').toString();
     final voterId = L10nFormat.digits(context, rawVoterId);
-    final rawMobile = (voter['mobile_no'] ?? voter['mobile_number'] ?? '').toString();
-    final mobile = L10nFormat.digits(context, rawMobile);
     final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
     final rawGender = (voter['gender'] ?? '').toString();
     final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
-    final address = L10nFormat.voterAddress(context, voter);
     final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
-    final serialNo = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '');
-    final caste = L10nFormat.digits(
-      context,
-      (voter['caste_name'] ?? voter['caste'] ?? '').toString(),
-    );
-    final education = L10nFormat.digits(context, (voter['education'] ?? '').toString());
-    final profession = L10nFormat.digits(context, (voter['profession'] ?? '').toString());
-    final boothAddr = L10nFormat.voterBoothAddress(context, voter);
-    final houseNo = L10nFormat.digits(context, (voter['house_number'] ?? '').toString());
-    final nagar = L10nFormat.digits(context, (voter['nagar'] ?? '').toString());
-    final society = L10nFormat.digits(context, (voter['society'] ?? '').toString());
+    final acNo = L10nFormat.digits(context, voter['ac_no']?.toString() ?? '');
     final isFemale = rawGender.toUpperCase().startsWith('F');
 
     return Scaffold(
@@ -132,6 +136,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                         if (age.isNotEmpty) _HeroChip(label: l10n.voter_ageYears(age)),
                         if (gender.isNotEmpty) _HeroChip(label: gender),
                         if (partNo.isNotEmpty) _HeroChip(label: l10n.voter_partChip(partNo)),
+                        if (acNo.isNotEmpty) _HeroChip(label: '${l10n.voter_acNo} $acNo'),
                       ],
                     ),
                   ),
@@ -159,52 +164,11 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-                _SectionCard(
-                  title: l10n.voter_personalInfo,
-                  icon: Icons.person_outline_rounded,
-                  children: [
-                    _FieldRow(l10n.voter_age, age),
-                    _FieldRow(l10n.voter_gender, gender),
-                    _FieldRow(
-                      l10n.voter_mobile,
-                      mobile,
-                      trailingIcon: mobile.isNotEmpty ? Icons.copy_rounded : null,
-                      onTap: mobile.isNotEmpty
-                          ? () => _copyValue(context, l10n.voter_mobile, rawMobile)
-                          : null,
-                    ),
-                    _FieldRow(l10n.voter_caste, caste),
-                    _FieldRow(l10n.voter_education, education),
-                    _FieldRow(l10n.voter_profession, profession),
-                  ],
+                VoterDetailsSections(
+                  voter: voter,
+                  onCopyValue: (label, raw) => _copyValue(context, label, raw),
                 ),
-                _SectionCard(
-                  title: l10n.voter_residentialAddress,
-                  icon: Icons.location_on_outlined,
-                  children: [
-                    _FieldRow(l10n.voter_address, address),
-                    _FieldRow(l10n.voter_houseNumber, houseNo),
-                    _FieldRow(l10n.voter_nagar, nagar),
-                    _FieldRow(l10n.voter_society, society),
-                  ],
-                ),
-                _SectionCard(
-                  title: l10n.voter_detailsTitle,
-                  icon: Icons.how_to_vote_outlined,
-                  children: [
-                    _FieldRow(
-                      l10n.voter_id,
-                      voterId,
-                      trailingIcon: voterId.isNotEmpty ? Icons.copy_rounded : null,
-                      onTap: voterId.isNotEmpty
-                          ? () => _copyValue(context, l10n.voter_id, rawVoterId)
-                          : null,
-                    ),
-                    _FieldRow(l10n.voter_serialNo, serialNo),
-                    _FieldRow(l10n.voter_partNo, partNo),
-                    _FieldRow(l10n.voter_boothAddress, boothAddr),
-                  ],
-                ),
+                VoterFamilySection(voter: voter),
               ],
             ),
           ),
@@ -254,122 +218,5 @@ class _HeroChip extends StatelessWidget {
       return GestureDetector(onTap: onTap, child: child);
     }
     return child;
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.children,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final nonEmpty = children.whereType<_FieldRow>().where((w) => w.value.isNotEmpty).toList();
-    if (nonEmpty.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: AppCard(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: AppTheme.brand50,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(icon, color: AppTheme.primaryDark, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.inkPrimary,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 22),
-            ...nonEmpty,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FieldRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData? trailingIcon;
-  final VoidCallback? onTap;
-
-  const _FieldRow(
-    this.label,
-    this.value, {
-    this.trailingIcon,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (value.isEmpty) return const SizedBox.shrink();
-
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 90, maxWidth: 116),
-            child: Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.inkMuted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: GoogleFonts.inter(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.inkPrimary,
-                height: 1.35,
-              ),
-            ),
-          ),
-          if (trailingIcon != null) ...[
-            const SizedBox(width: 8),
-            Icon(trailingIcon, size: 15, color: AppTheme.primaryColor),
-          ],
-        ],
-      ),
-    );
-
-    if (onTap != null) {
-      return InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: row,
-      );
-    }
-    return row;
   }
 }

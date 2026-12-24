@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/desktop/adaptive_shell.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
+import 'package:voter_pro_flutter/screens/my_team_screen.dart';
 import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
 import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
@@ -99,6 +102,39 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isOnSplash) return null;
       if (!isLoggedIn && !isOnAuth) return AppRoutes.login;
       if (isLoggedIn && isOnAuth) return AppRoutes.home;
+
+      if (isLoggedIn) {
+        final activeTenant = ref.read(activeTenantProvider);
+        if (activeTenant != null) {
+          final loc = state.matchedLocation;
+          if (loc == AppRoutes.myTeam && !activeTenant.canManageMembers) {
+            return AppRoutes.home;
+          }
+          if (loc != AppRoutes.home &&
+              loc != AppRoutes.login &&
+              loc != AppRoutes.splash &&
+              loc != AppRoutes.myTeam) {
+            final extra = state.extra is Map<String, dynamic>
+                ? state.extra as Map<String, dynamic>
+                : null;
+            if (loc == AppRoutes.search &&
+                extra?['searchType'] != null &&
+                activeTenant.hasFeature('reports')) {
+              return null;
+            }
+            if (loc == AppRoutes.userDetail &&
+                (activeTenant.hasFeature('search') ||
+                    activeTenant.hasFeature('reports') ||
+                    activeTenant.hasFeature('family_wise'))) {
+              return null;
+            }
+            final featureKey = AppFeatureCatalog.featureKeyForMobileRoute(loc);
+            if (featureKey != null && !activeTenant.hasFeature(featureKey)) {
+              return AppRoutes.home;
+            }
+          }
+        }
+      }
       return null;
     },
     routes: [
@@ -233,6 +269,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.settings,
         pageBuilder: (_, state) => _slidePage(state, const SettingsScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.myTeam,
+        pageBuilder: (_, state) => _slidePage(state, const MyTeamScreen()),
       ),
       GoRoute(
         path: AppRoutes.userManagement,

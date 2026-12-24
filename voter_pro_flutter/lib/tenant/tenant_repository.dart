@@ -90,4 +90,65 @@ class TenantRepository {
       return null;
     }
   }
+
+  Future<List<Map<String, dynamic>>> listTeamMembers(String tenantId) async {
+    final res = await _supabase.rpc('list_tenant_team_members', params: {
+      'p_tenant_id': tenantId,
+    });
+    return List<Map<String, dynamic>>.from(res as List);
+  }
+
+  Future<Map<String, dynamic>> createTeamMember({
+    required String tenantId,
+    required String loginId,
+    required String password,
+    required String fullName,
+    String? mobileNumber,
+    required String role,
+    List<String>? allowedFeatures,
+  }) async {
+    final res = await _supabase.rpc('create_tenant_team_member', params: {
+      'p_tenant_id': tenantId,
+      'p_login_id': loginId.trim(),
+      'p_password': password,
+      'p_full_name': fullName.trim(),
+      'p_mobile': mobileNumber?.trim(),
+      'p_role': role,
+      'p_allowed_features': allowedFeatures,
+    });
+    return Map<String, dynamic>.from(res as Map);
+  }
+
+  Future<void> updateTeamMember({
+    required String tenantId,
+    required String targetUserId,
+    required String fullName,
+    String? mobileNumber,
+    required String role,
+    required String status,
+    List<String>? allowedFeatures,
+    String? newPassword,
+  }) async {
+    await _supabase.rpc('update_tenant_team_member', params: {
+      'p_tenant_id': tenantId,
+      'p_target_user_id': targetUserId,
+      'p_full_name': fullName.trim(),
+      'p_mobile': mobileNumber?.trim(),
+      'p_role': role,
+      'p_status': status,
+      'p_allowed_features': allowedFeatures,
+      'p_new_password':
+          (newPassword == null || newPassword.isEmpty) ? null : newPassword,
+    });
+  }
+
+  Future<void> deleteTeamMember({
+    required String tenantId,
+    required String targetUserId,
+  }) async {
+    await _supabase.rpc('delete_tenant_team_member', params: {
+      'p_tenant_id': tenantId,
+      'p_target_user_id': targetUserId,
+    });
+  }
 }

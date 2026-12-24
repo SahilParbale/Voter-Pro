@@ -43,7 +43,7 @@ class VoterProApp extends ConsumerWidget {
 
     return MaterialApp.router(
       onGenerateTitle: (context) =>
-          AppLocalizations.of(context)?.appName ?? 'Voter Pro',
+          AppLocalizations.of(context)?.appName ?? 'Votors Pro',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

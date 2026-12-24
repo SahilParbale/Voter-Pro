@@ -12,6 +12,7 @@ import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
 import 'package:voter_pro_flutter/screens/booth_management/booth_management_screen.dart';
 import 'package:voter_pro_flutter/screens/election_management/election_management_screen.dart';
+import 'package:voter_pro_flutter/screens/my_team_screen.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/group_views/address_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
@@ -109,6 +110,8 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
         return const WardMapScreen();
       case 'about':
         return const AboutScreen();
+      case 'my_team':
+        return const MyTeamScreen();
       case 'notifications':
         return const NotificationScreen();
       case 'scanner':
@@ -151,10 +154,32 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
   @override
   Widget build(BuildContext context) {
     final navState = ref.watch(desktopNavProvider);
+    final activeTenant = ref.watch(activeTenantProvider);
     final activeTenantId = ref.watch(activeTenantIdProvider);
     final tenantEpoch = ref.watch(tenantEpochProvider);
+
+    final isPermitted = activeTenant == null ||
+        (navState.activeKey == 'my_team'
+            ? activeTenant.canManageMembers
+            : (navState.activeKey == 'search' && navState.searchType != null
+                ? (activeTenant.hasFeature('reports') ||
+                    activeTenant.hasFeature('search'))
+                : activeTenant.hasFeature(navState.activeKey)));
+    final fallbackKey = activeTenant?.firstAllowedFeatureKey() ?? 'dashboard';
+    final effectiveNavState = isPermitted
+        ? navState
+        : DesktopScreenState(activeKey: fallbackKey);
+
+    if (!isPermitted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(desktopNavProvider.notifier).setScreen(fallbackKey);
+      });
+    }
+
     final canGoBack =
-        navState.activeKey != 'dashboard' || ref.read(desktopNavProvider.notifier).canGoBack;
+        effectiveNavState.activeKey != fallbackKey ||
+        ref.read(desktopNavProvider.notifier).canGoBack;
 
     return PopScope(
       canPop: !canGoBack,
@@ -192,9 +217,9 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
                           switchInCurve: Curves.easeOut,
                           child: KeyedSubtree(
                             key: ValueKey(
-                              '$activeTenantId-$tenantEpoch-${navState.activeKey}-${navState.searchType}-${navState.title}-${navState.preloadedVoters?.length ?? 0}-${navState.initialFilters?.cacheKeySignature() ?? ''}',
+                              '$activeTenantId-$tenantEpoch-${effectiveNavState.activeKey}-${effectiveNavState.searchType}-${effectiveNavState.title}-${effectiveNavState.preloadedVoters?.length ?? 0}-${effectiveNavState.initialFilters?.cacheKeySignature() ?? ''}',
                             ),
-                            child: _buildActiveView(navState),
+                            child: _buildActiveView(effectiveNavState),
                           ),
                         ),
                       ),

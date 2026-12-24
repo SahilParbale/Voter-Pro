@@ -9,13 +9,13 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
-  String get appName => 'वोटर प्रो';
+  String get appName => 'वोटर्स प्रो';
 
   @override
   String get login_welcome => 'पुन्हा स्वागत आहे';
 
   @override
-  String get login_subtitle => 'वोटर प्रो मध्ये सुरू ठेवण्यासाठी साइन इन करा';
+  String get login_subtitle => 'वोटर्स प्रो मध्ये सुरू ठेवण्यासाठी साइन इन करा';
 
   @override
   String get login_portalSubtitle => 'अधिकृत प्रशासकीय पोर्टल';
@@ -74,7 +74,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String login_copyright(String year) {
-    return '© $year वोटर प्रो इंटेलिजन्स सिस्टीम्स';
+    return '© $year वोटर्स प्रो इंटेलिजन्स सिस्टीम्स';
   }
 
   @override
@@ -777,7 +777,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get notification_time10Am => 'सकाळी १०';
 
   @override
-  String get about_companyName => 'कृष्णा कन्सल्टंट, पुणे';
+  String get about_companyName => 'कोडक्राफ्ट सोल्यूशन्स';
 
   @override
   String about_experienceBadge(String years) {
@@ -786,44 +786,52 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String about_description(String years, String candidates) {
-    return 'गेल्या $years वर्षांपासून खासदार, आमदार, नगरसेवक तसेच विविध राजकीय पदांवर काम करणाऱ्या लोकप्रतिनिधींना सल्ला आणि सेवा पुरवण्याचा आमचा समृद्ध अनुभव आहे.\n\nआजवर $candidates पेक्षा अधिक उमेदवारांना विजयाची दिशा दाखवण्याचे कार्य आम्ही यशस्वीरीत्या केले आहे.\n\nआमचे कार्यक्षेत्र सहा राज्यांपर्यंत विस्तारले असून, आधुनिक तंत्रज्ञानाचा वापर करून राजकीय मोहिमांसाठी प्रभावी उपाययोजना तयार करण्यामध्ये आम्ही अग्रस्थानी आहोत.';
+    return 'कोडक्राफ्ट सोल्यूशन्स येथे आम्ही आधुनिक व्यवसाय आणि संस्थांसाठी स्केलेबल वेब, मोबाइल, एआय आणि एंटरप्राइझ सॉफ्टवेअर विकसित करतो.\n\n$years+ वर्षांच्या अभियांत्रिकी अनुभवासह आमची ६-टप्प्यांची कार्यपद्धती Discover → Plan → Design → Develop → Deploy → Support अशी आहे.\n\nआमची मूल्ये: साधेपणा • गुणवत्ता • सहकार्य • जबाबदारी • प्रभाव';
   }
 
   @override
-  String get about_softwareTitle => 'आमची सॉफ्टवेअर्स';
+  String get about_softwareTitle => 'उत्पादने आणि सोल्यूशन्स';
 
   @override
   String get about_softwareIntro =>
-      'देशातील राजकारण्यांसाठी पहिली तीन सॉफ्टवेअर्स तयार करण्याचा मान कृष्णा कन्सल्टंटला मिळाला आहे:';
+      'कोडक्राफ्ट सोल्यूशन्स निवडणूक व्यवस्थापन, एआय आणि व्यवसाय कामकाजासाठी प्रगत डिजिटल उत्पादने तयार करते:';
 
   @override
-  String get about_software1 => 'चाणक्य';
+  String get about_software1 =>
+      'कृष्णनीती — राजकीय व्यवस्थापन प्लॅटफॉर्म (वेब / क्लाउड)';
 
   @override
-  String get about_software2 => 'ऑटो डायल';
+  String get about_software2 =>
+      'वोटर कनेक्ट प्रो — निवडणूक व्यवस्थापन अ‍ॅप (Android / iOS)';
 
   @override
-  String get about_software3 => 'ऑनलाईन ऑफिस';
+  String get about_software3 =>
+      'बिल्डव्हिजन AI — 3D / AR / VR बांधकाम तंत्रज्ञान';
+
+  @override
+  String get about_software4 =>
+      'लेजरओएस (LedgerOS) — क्लाउड व्यवसाय आणि ERP प्रणाली';
 
   @override
   String get about_servicesTitle => 'आमच्या सेवा';
 
   @override
   String get about_servicesDesc =>
-      'निवडणुकीतील सर्व प्रकारच्या सेवा, डेटा व्यवस्थापन, रणनीती नियोजन, प्रचार प्रणालीकरण, बूथ व्यवस्थापनपासून ते डिजिटल मोहीमपर्यंत— सर्व सुविधा आम्ही एकाच छताखाली उपलब्ध करून देतो.';
+      'सॉफ्टवेअर अभियांत्रिकी, सिस्टीम आर्किटेक्चर आणि UI/UX डिझाइनपासून ते कस्टम वेब व मोबाइल अ‍ॅप्स, AI व ऑटोमेशन सोल्यूशन्स आणि २४/७ क्लाउड सपोर्टपर्यंत सर्व तांत्रिक सेवा एकाच छताखाली उपलब्ध आहेत.';
 
   @override
   String get about_contactUs => 'संपर्क';
 
   @override
-  String get about_office => 'कार्यालय';
+  String get about_office => 'पुणे मुख्यालय';
 
   @override
-  String get about_officeAddress => 'पुणे, महाराष्ट्र';
+  String get about_officeAddress =>
+      'विनायक, फ्लॅट क्र. १/१३, तळमजला, प्रभात रोड लेन क्र. १०, संजीवन आयुर्वेद जवळ, डेक्कन, पुणे ४११००४, महाराष्ट्र';
 
   @override
   String about_copyright(String year) {
-    return '© $year कृष्णा कन्सल्टंट. सर्व हक्क राखीव.';
+    return '© $year कोडक्राफ्ट सोल्यूशन्स. सर्व हक्क राखीव.';
   }
 
   @override
@@ -1226,7 +1234,7 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get about_brandShort => 'कृष्णा कन्सल्टंट';
+  String get about_brandShort => 'कोडक्राफ्ट सोल्यूशन्स';
 
   @override
   String get about_overview => 'संक्षिप्त माहिती';
@@ -1764,4 +1772,238 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get common_apply => 'लागू करा';
+
+  @override
+  String get voter_relation => 'नातेसंबंध';
+
+  @override
+  String get voter_relationType => 'नात्याचा प्रकार';
+
+  @override
+  String get voter_relFather => 'वडील';
+
+  @override
+  String get voter_relHusband => 'पती';
+
+  @override
+  String get voter_relMother => 'आई';
+
+  @override
+  String get voter_relWife => 'पत्नी';
+
+  @override
+  String get voter_relOther => 'इतर';
+
+  @override
+  String get voter_relGuardian => 'पालक';
+
+  @override
+  String get voter_familyMembers => 'कुटुंबातील सदस्य';
+
+  @override
+  String get voter_noFamilyMembers =>
+      'या बुथ/घरामध्ये इतर कुटुंबातील सदस्य आढळले नाहीत.';
+
+  @override
+  String get voter_relSon => 'मुलगा';
+
+  @override
+  String get voter_relDaughter => 'मुलगी';
+
+  @override
+  String get voter_relBrother => 'भाऊ';
+
+  @override
+  String get voter_relSister => 'बहीण';
+
+  @override
+  String get voter_relHead => 'कुटुंबप्रमुख';
+
+  @override
+  String get voter_relDaughterInLaw => 'सून';
+
+  @override
+  String get voter_relGrandson => 'नातू';
+
+  @override
+  String get voter_relGranddaughter => 'नात';
+
+  @override
+  String get voter_relGranddaughterInLaw => 'नातसून';
+
+  @override
+  String get voter_relSisterInLaw => 'भावजय';
+
+  @override
+  String get voter_relNephew => 'पुतण्या';
+
+  @override
+  String get voter_relNiece => 'पुतणी';
+
+  @override
+  String get voter_relGreatGrandson => 'पणतू';
+
+  @override
+  String get voter_relGreatGranddaughter => 'पणती';
+
+  @override
+  String get voter_relRelative => 'कुटुंब';
+
+  @override
+  String get voter_acNo => 'विधानसभा क्र.';
+
+  @override
+  String get voter_birthday => 'वाढदिवस';
+
+  @override
+  String get voter_campaignSurveyTitle => 'सर्वेक्षण व मोहीम स्थिती';
+
+  @override
+  String get voter_votingStatus => 'मतदान स्थिती';
+
+  @override
+  String get voter_visitedBy => 'भेट देणारा / कार्यकर्ता';
+
+  @override
+  String get voter_favourStatus => 'समर्थन स्थिती';
+
+  @override
+  String get voter_surveyStatus => 'सर्वेक्षण स्थिती';
+
+  @override
+  String get voter_roleTag => 'भूमिका / विभाग टॅग';
+
+  @override
+  String get voter_specialVoter => 'विशेष मतदार';
+
+  @override
+  String get voter_deceased => 'मयत';
+
+  @override
+  String get voter_yes => 'होय';
+
+  @override
+  String get voter_visited => 'भेट दिली';
+
+  @override
+  String get voter_notVisited => 'प्रलंबित';
+
+  @override
+  String get voter_editDetails => 'माहिती संपादित करा';
+
+  @override
+  String get voter_updateDetails => 'माहिती अद्ययावत करा';
+
+  @override
+  String get voter_editExistingTitle => 'उपलब्ध माहिती संपादित करा';
+
+  @override
+  String get voter_editExistingSubtitle =>
+      'या मतदार प्रोफाइलवर सध्या उपलब्ध असलेली माहिती बदला.';
+
+  @override
+  String get voter_updateMissingTitle => 'उर्वरित माहिती भरा';
+
+  @override
+  String get voter_updateMissingSubtitle =>
+      'या मतदार प्रोफाइलवर उपलब्ध नसलेली माहिती येथे भरा.';
+
+  @override
+  String get voter_noExistingEditable =>
+      'संपादित करण्याजोगी सध्याची माहिती नाही. नवीन माहिती जोडण्यासाठी माहिती अद्ययावत करा वापरा.';
+
+  @override
+  String get voter_allFieldsFilled =>
+      'सर्व माहिती आधीच भरलेली आहे. बदलासाठी माहिती संपादित करा वापरा.';
+
+  @override
+  String get voter_fullNameLocal => 'पूर्ण नाव (मराठी)';
+
+  @override
+  String get voter_fullNameEng => 'पूर्ण नाव (इंग्रजी)';
+
+  @override
+  String get voter_relationLocal => 'नातेवाईकाचे नाव (मराठी)';
+
+  @override
+  String get voter_relationEng => 'नातेवाईकाचे नाव (इंग्रजी)';
+
+  @override
+  String get voter_saveChanges => 'बदल जतन करा';
+
+  @override
+  String get voter_saving => 'जतन करत आहे...';
+
+  @override
+  String get voter_detailsUpdated => 'मतदाराची माहिती अद्ययावत झाली';
+
+  @override
+  String get team_title => 'माझी टीम';
+
+  @override
+  String get team_subtitle => 'आयडी व फीचर प्रवेश व्यवस्थापित करा';
+
+  @override
+  String get team_addMember => 'सदस्य जोडा';
+
+  @override
+  String get team_editMember => 'सदस्य संपादित करा';
+
+  @override
+  String get team_deleteMember => 'सदस्य काढा';
+
+  @override
+  String team_deleteConfirm(String name) {
+    return '$name यांना काढायचे का?';
+  }
+
+  @override
+  String get team_loginId => 'लॉगिन आयडी';
+
+  @override
+  String get team_loginIdHint => 'उदा. booth_01 किंवा ईमेल';
+
+  @override
+  String get team_password => 'पासवर्ड';
+
+  @override
+  String get team_newPasswordHint => 'सध्याचा ठेवण्यासाठी रिकामे सोडा';
+
+  @override
+  String get team_role => 'भूमिका';
+
+  @override
+  String get team_status => 'स्थिती';
+
+  @override
+  String get team_active => 'सक्रिय';
+
+  @override
+  String get team_suspended => 'निलंबित';
+
+  @override
+  String get team_fullAccess => 'संपूर्ण प्रवेश';
+
+  @override
+  String team_selectedFeatures(String count) {
+    return '$count वैशिष्ट्ये';
+  }
+
+  @override
+  String get team_selectAll => 'सर्व';
+
+  @override
+  String get team_clearAll => 'काहीही नाही';
+
+  @override
+  String get team_noMembers => 'टीम सदस्य नाहीत';
+
+  @override
+  String get team_noMembersSubtitle => 'सदस्य आयडी जोडा व वैशिष्ट्ये निवडा.';
+
+  @override
+  String get team_credentialsReady => 'खाते तयार झाले';
+
+  @override
+  String get team_featurePermissions => 'वैशिष्ट्य प्रवेश';
 }

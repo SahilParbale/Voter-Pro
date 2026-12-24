@@ -69,6 +69,7 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
   String _selectedPart = 'all';
   String _searchQuery = '';
   List<Map<String, dynamic>> _groups = [];
+  Map<String, dynamic>? _focusedGroup;
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -185,6 +186,14 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
       setState(() {
         if (isFirst) {
           _groups = res.items;
+          if (_focusedGroup != null) {
+            final fk = (_focusedGroup!['group_key'] ?? '').toString();
+            final updated = res.items.cast<Map<String, dynamic>?>().firstWhere(
+                  (e) => e != null && (e['group_key'] ?? '').toString() == fk,
+                  orElse: () => null,
+                );
+            _focusedGroup = updated;
+          }
         } else {
           _groups.addAll(res.items);
         }
@@ -251,12 +260,17 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
   void _shareFamilySlip(Map<String, dynamic> group) {
     final members = List<Map<String, dynamic>>.from(group['members'] as List? ?? const []);
     if (members.isEmpty) return;
+    final headMember = members.firstWhere(
+      (m) => m['role_key'] == 'head',
+      orElse: () => members.first,
+    );
+    final headName = L10nFormat.voterName(context, headMember);
     final part = group['part_no']?.toString() ?? '-';
     final house = group['house_number']?.toString() ?? '-';
     final address = group['address']?.toString() ?? '';
 
     final buf = StringBuffer()
-      ..writeln('Family Voting List • Part $part • House $house')
+      ..writeln('$headName • Part $part • House $house')
       ..writeln(address.isNotEmpty ? address : '')
       ..writeln('------------------------------------');
 
@@ -289,6 +303,7 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
         _generation++;
         setState(() {
           _groups = [];
+          _focusedGroup = null;
           _partNumbers = [];
           _selectedPart = 'all';
         });
@@ -298,168 +313,256 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
 
     final r = DesktopResponsive.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final visibleGroups = _focusedGroup != null ? [_focusedGroup!] : _groups;
 
-    return RefreshIndicator(
-      color: AppTheme.primaryDark,
-      onRefresh: () => _fetchGroups(0, forceRefresh: true),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: CustomScrollView(
-            controller: _scrollCtrl,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
-                  r.isDesktop ? r.contentPadding : 10,
-                  r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
-                  24,
-                ),
-                sliver: SliverMainAxisGroup(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: AppCard(
-                        padding: EdgeInsets.all(r.isDesktop ? 14 : 10),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final wide = r.isDesktop && constraints.maxWidth >= 600;
-                            return Wrap(
-                              spacing: 12,
-                              runSpacing: 10,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: wide ? 320 : constraints.maxWidth,
-                                  child: AppSearchBar(
-                                    controller: _searchCtrl,
-                                    hintText: 'Search house no, member name, EPIC...',
-                                    hasText: _searchQuery.isNotEmpty,
-                                    onChanged: (v) {
-                                      setState(() => _searchQuery = v);
-                                      _debounce?.cancel();
-                                      _debounce = Timer(const Duration(milliseconds: 500), () {
-                                        if (mounted) _fetchGroups(0);
-                                      });
-                                    },
-                                    onSubmitted: (v) {
-                                      _debounce?.cancel();
-                                      setState(() => _searchQuery = v);
-                                      if (mounted) _fetchGroups(0);
-                                    },
-                                    onClear: () {
-                                      _debounce?.cancel();
-                                      _searchCtrl.clear();
-                                      setState(() => _searchQuery = '');
-                                      _fetchGroups(0);
-                                    },
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: wide ? 230 : constraints.maxWidth,
-                                  child: AppDropdown<String>(
-                                    value: _selectedPart == 'all' ||
-                                            _partNumbers.contains(_selectedPart)
-                                        ? _selectedPart
-                                        : 'all',
-                                    prefixIcon: const Icon(Icons.ballot_outlined),
-                                    items: [
-                                      DropdownMenuItem(
-                                        value: 'all',
-                                        child: Text(
-                                          l10n.group_allPartBooths(
-                                            L10nFormat.number(context, _partNumbers.length),
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+    return PopScope(
+      canPop: _focusedGroup == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _focusedGroup != null) {
+          setState(() => _focusedGroup = null);
+        }
+      },
+      child: RefreshIndicator(
+        color: AppTheme.primaryDark,
+        onRefresh: () => _fetchGroups(0, forceRefresh: true),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: CustomScrollView(
+              controller: _scrollCtrl,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
+                    r.isDesktop ? r.contentPadding : 10,
+                    r.isDesktop ? r.contentPadding : AppTheme.pagePadding,
+                    24,
+                  ),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: AppCard(
+                          padding: EdgeInsets.all(r.isDesktop ? 14 : 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final wide = r.isDesktop && constraints.maxWidth >= 600;
+                                  return Wrap(
+                                    spacing: 12,
+                                    runSpacing: 10,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: wide ? 320 : constraints.maxWidth,
+                                        child: AppSearchBar(
+                                          controller: _searchCtrl,
+                                          hintText: 'Search head name, member, house no, EPIC...',
+                                          hasText: _searchQuery.isNotEmpty,
+                                          onChanged: (v) {
+                                            setState(() {
+                                              _searchQuery = v;
+                                              _focusedGroup = null;
+                                            });
+                                            _debounce?.cancel();
+                                            _debounce = Timer(const Duration(milliseconds: 500), () {
+                                              if (mounted) _fetchGroups(0);
+                                            });
+                                          },
+                                          onSubmitted: (v) {
+                                            _debounce?.cancel();
+                                            setState(() {
+                                              _searchQuery = v;
+                                              _focusedGroup = null;
+                                            });
+                                            if (mounted) _fetchGroups(0);
+                                          },
+                                          onClear: () {
+                                            _debounce?.cancel();
+                                            _searchCtrl.clear();
+                                            setState(() {
+                                              _searchQuery = '';
+                                              _focusedGroup = null;
+                                            });
+                                            _fetchGroups(0);
+                                          },
                                         ),
                                       ),
-                                      ..._partNumbers.map(
-                                        (p) => DropdownMenuItem(
-                                          value: p,
-                                          child: Text(
-                                            l10n.group_partBoothItem(p),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                      SizedBox(
+                                        width: wide ? 230 : constraints.maxWidth,
+                                        child: AppDropdown<String>(
+                                          value: _selectedPart == 'all' ||
+                                                  _partNumbers.contains(_selectedPart)
+                                              ? _selectedPart
+                                              : 'all',
+                                          prefixIcon: const Icon(Icons.ballot_outlined),
+                                          items: [
+                                            DropdownMenuItem(
+                                              value: 'all',
+                                              child: Text(
+                                                l10n.group_allPartBooths(
+                                                  L10nFormat.number(context, _partNumbers.length),
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            ..._partNumbers.map(
+                                              (p) => DropdownMenuItem(
+                                                value: p,
+                                                child: Text(
+                                                  l10n.group_partBoothItem(p),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                          onChanged: (val) {
+                                            if (val == null) return;
+                                            setState(() {
+                                              _selectedPart = val;
+                                              _focusedGroup = null;
+                                            });
+                                            _fetchGroups(0);
+                                          },
                                         ),
                                       ),
+                                      if (_isLoading)
+                                        const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppTheme.primaryDark,
+                                          ),
+                                        ),
                                     ],
-                                    onChanged: (val) {
-                                      if (val == null) return;
-                                      setState(() => _selectedPart = val);
-                                      _fetchGroups(0);
-                                    },
+                                  );
+                                },
+                              ),
+                              if (_isLoading) ...[
+                                const SizedBox(height: 10),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: const LinearProgressIndicator(
+                                    minHeight: 3,
+                                    color: AppTheme.primaryDark,
+                                    backgroundColor: AppTheme.brand100,
                                   ),
                                 ),
                               ],
-                            );
-                          },
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                    if (_isLoading)
-                      const SliverToBoxAdapter(
-                        child: AppListShimmer(itemCount: 5, cardHeight: 130),
-                      )
-                    else if (_error != null && _groups.isEmpty)
-                      SliverToBoxAdapter(
-                        child: AppErrorState(
-                          message: _error!,
-                          retryLabel: l10n.common_retry,
-                          onRetry: () => _fetchGroups(0, forceRefresh: true),
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                      if (_focusedGroup != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: OutlinedButton.icon(
+                                onPressed: () => setState(() => _focusedGroup = null),
+                                icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                                label: Text(l10n.common_back),
+                              ),
+                            ),
+                          ),
                         ),
-                      )
-                    else if (_groups.isEmpty)
-                      const SliverToBoxAdapter(
-                        child: AppEmptyState(
-                          icon: Icons.family_restroom_rounded,
-                          title: 'No Family Groups Found',
-                          subtitle: 'Try another booth number or search filter.',
-                        ),
-                      )
-                    else
-                      SliverList.separated(
-                        itemCount: _groups.length + (_isLoadingMore ? 1 : 0),
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, idx) {
-                          if (idx >= _groups.length) {
-                            return const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Center(child: CircularProgressIndicator()),
+                      if (_isLoading && _groups.isEmpty)
+                        const SliverToBoxAdapter(
+                          child: AppListShimmer(itemCount: 5, cardHeight: 130),
+                        )
+                      else if (_error != null && _groups.isEmpty)
+                        SliverToBoxAdapter(
+                          child: AppErrorState(
+                            message: _error!,
+                            retryLabel: l10n.common_retry,
+                            onRetry: () => _fetchGroups(0, forceRefresh: true),
+                          ),
+                        )
+                      else if (_groups.isEmpty)
+                        const SliverToBoxAdapter(
+                          child: AppEmptyState(
+                            icon: Icons.family_restroom_rounded,
+                            title: 'No Family Groups Found',
+                            subtitle: 'Try another booth number or search filter.',
+                          ),
+                        )
+                      else
+                        SliverList.separated(
+                          itemCount: visibleGroups.length +
+                              (_focusedGroup == null && _isLoadingMore ? 1 : 0),
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (context, idx) {
+                            if (idx >= visibleGroups.length) {
+                              return const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(child: CircularProgressIndicator()),
+                              );
+                            }
+                            final g = visibleGroups[idx];
+                            final gKey = (g['group_key'] ?? idx.toString()).toString();
+                            final members = List<Map<String, dynamic>>.from(
+                              g['members'] as List? ?? const [],
                             );
-                          }
-                          final g = _groups[idx];
-                          final members = List<Map<String, dynamic>>.from(
-                            g['members'] as List? ?? const [],
-                          );
-                          final total = (g['total_members'] as num?)?.toInt() ?? members.length;
-                          final voted = (g['voted_members'] as num?)?.toInt() ?? 0;
-                          final unvotedIds = members
-                              .where((m) => m['has_voted'] != true)
-                              .map((m) => m['id'].toString())
-                              .toList();
+                            final total = (g['total_members'] as num?)?.toInt() ?? members.length;
+                            final voted = (g['voted_members'] as num?)?.toInt() ?? 0;
+                            final unvotedIds = members
+                                .where((m) => m['has_voted'] != true)
+                                .map((m) => m['id'].toString())
+                                .toList();
 
-                          return AppCard(
-                            padding: EdgeInsets.zero,
-                            child: ExpansionTile(
-                              tilePadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 6,
-                              ),
-                              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                              leading: CircleAvatar(
-                                backgroundColor: voted == total
-                                    ? AppTheme.successColor.withValues(alpha: 0.14)
-                                    : AppTheme.brand50,
-                                foregroundColor: voted == total
-                                    ? AppTheme.successColor
-                                    : AppTheme.primaryDark,
-                                child: const Icon(Icons.home_rounded, size: 20),
-                              ),
+                            return AppCard(
+                              padding: EdgeInsets.zero,
+                              child: ExpansionTile(
+                                key: ValueKey('${_focusedGroup != null ? 'focused' : 'list'}_$gKey'),
+                                initiallyExpanded: _focusedGroup != null,
+                                onExpansionChanged: (expanded) {
+                                  if (_focusedGroup == null && expanded) {
+                                    setState(() => _focusedGroup = g);
+                                  }
+                                },
+                                tilePadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
+                                childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                                leading: CircleAvatar(
+                                  backgroundColor: voted == total
+                                      ? AppTheme.successColor.withValues(alpha: 0.14)
+                                      : AppTheme.brand50,
+                                  foregroundColor: voted == total
+                                      ? AppTheme.successColor
+                                      : AppTheme.primaryDark,
+                                  child: const Icon(Icons.family_restroom_rounded, size: 20),
+                                ),
                               title: Text(
-                                'Booth ${g['part_no']}  •  House ${g['house_number']}',
+                                () {
+                                  final headMember = members.cast<Map<String, dynamic>?>().firstWhere(
+                                        (m) => m != null && m['role_key'] == 'head',
+                                        orElse: () => members.isNotEmpty ? members.first : null,
+                                      );
+                                  final headName = headMember != null
+                                      ? L10nFormat.voterName(context, headMember)
+                                      : '';
+                                  final boothStr = L10nFormat.digits(
+                                    context,
+                                    (g['part_no'] ?? '-').toString(),
+                                  );
+                                  final houseStr = L10nFormat.digits(
+                                    context,
+                                    (g['house_number'] ?? '-').toString(),
+                                  );
+                                  if (headName.isNotEmpty) {
+                                    return headName;
+                                  }
+                                  return 'Booth $boothStr  •  House $houseStr';
+                                }(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
@@ -469,9 +572,22 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
                                 ),
                               ),
                               subtitle: Text(
-                                (g['address']?.toString() ?? '').isNotEmpty
-                                    ? g['address'].toString()
-                                    : '$total members',
+                                () {
+                                  final boothStr = L10nFormat.digits(
+                                    context,
+                                    (g['part_no'] ?? '-').toString(),
+                                  );
+                                  final houseStr = L10nFormat.digits(
+                                    context,
+                                    (g['house_number'] ?? '-').toString(),
+                                  );
+                                  final locAddr = L10nFormat.voterAddress(context, g);
+                                  final rawAddr = (g['address']?.toString() ?? '').trim();
+                                  final addr = locAddr.isNotEmpty
+                                      ? locAddr
+                                      : L10nFormat.digits(context, rawAddr);
+                                  return 'Booth $boothStr • House $houseStr${addr.isNotEmpty ? ' • $addr' : ''}';
+                                }(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
@@ -513,42 +629,83 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
                                   final vid = m['id'].toString();
                                   final isVoted = m['has_voted'] == true;
                                   final isBusy = _busyIds.contains(vid);
-                                  return ListTile(
-                                    contentPadding: EdgeInsets.zero,
-                                    dense: true,
-                                    onTap: () => _openVoter(m),
-                                    title: Text(
-                                      L10nFormat.voterName(context, m),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: 13.5,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      'Sr #${m['slnoinpart'] ?? '-'} • ${m['epic_number'] ?? '-'} • Age ${m['age'] ?? '-'}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        color: AppTheme.inkMuted,
-                                      ),
-                                    ),
-                                    trailing: isBusy
-                                        ? const SizedBox(
-                                            width: 20,
-                                            height: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
+                                  final roleKey = (m['role_key'] ?? '').toString();
+                                  final roleLabel = roleKey.isNotEmpty
+                                      ? L10nFormat.familyRoleLabel(context, roleKey)
+                                      : '';
+                                  final treeLevel =
+                                      ((m['tree_level'] as num?)?.toInt() ?? 1).clamp(1, 5);
+                                  return Padding(
+                                    padding: EdgeInsets.only(left: (treeLevel - 1) * 12.0),
+                                    child: ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      dense: true,
+                                      onTap: () => _openVoter(m),
+                                      title: Row(
+                                        children: [
+                                          if (treeLevel > 1)
+                                            const Padding(
+                                              padding: EdgeInsets.only(right: 4),
+                                              child: Icon(
+                                                Icons.subdirectory_arrow_right_rounded,
+                                                size: 15,
+                                                color: AppTheme.inkMuted,
+                                              ),
                                             ),
-                                          )
-                                        : Switch(
-                                            value: isVoted,
-                                            activeTrackColor: AppTheme.successColor,
-                                            onChanged: (next) =>
-                                                _toggleMembersVoted([vid], next),
+                                          Expanded(
+                                            child: Text(
+                                              L10nFormat.voterName(context, m),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: GoogleFonts.inter(
+                                                fontWeight: roleKey == 'head'
+                                                    ? FontWeight.w600
+                                                    : FontWeight.w500,
+                                                fontSize: 13.5,
+                                              ),
+                                            ),
                                           ),
+                                          if (roleLabel.isNotEmpty) ...[
+                                            const SizedBox(width: 6),
+                                            AppStatusPill(
+                                              label: roleLabel,
+                                              color: roleKey == 'head'
+                                                  ? AppTheme.primaryDark
+                                                  : AppTheme.inkMuted,
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      subtitle: Text(
+                                        () {
+                                          final rel = L10nFormat.voterRelationOptional(context, m);
+                                          final sr = L10nFormat.digits(context, '${m['slnoinpart'] ?? '-'}');
+                                          final age = L10nFormat.digits(context, '${m['age'] ?? '-'}');
+                                          final ep = m['epic_number'] ?? '-';
+                                          return 'Sr #$sr • $ep • Age $age${rel.isNotEmpty ? ' • $rel' : ''}';
+                                        }(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 12,
+                                          color: AppTheme.inkMuted,
+                                        ),
+                                      ),
+                                      trailing: isBusy
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Switch(
+                                              value: isVoted,
+                                              activeTrackColor: AppTheme.successColor,
+                                              onChanged: (next) =>
+                                                  _toggleMembersVoted([vid], next),
+                                            ),
+                                    ),
                                   );
                                 }),
                               ],
@@ -562,6 +719,7 @@ class _FamilyVotingBodyState extends ConsumerState<_FamilyVotingBody> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

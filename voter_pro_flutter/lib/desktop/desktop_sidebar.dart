@@ -45,6 +45,8 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
     final navState = ref.watch(desktopNavProvider);
     final activeKey = navState.activeKey;
     final user = ref.watch(authProvider).user;
+    final activeTenant = ref.watch(activeTenantProvider);
+    bool canSee(String key) => activeTenant?.hasFeature(key) ?? true;
 
     final primaryItems = [
       _NavItem(key: 'dashboard', label: l10n.dashboard_title, icon: Icons.dashboard_rounded),
@@ -54,7 +56,13 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
       _NavItem(key: 'election_management', label: l10n.dashboard_electionMgt, icon: Icons.ballot_rounded),
       _NavItem(key: 'statistics', label: l10n.dashboard_statistics, icon: Icons.pie_chart_rounded),
       _NavItem(key: 'users', label: l10n.dashboard_users, icon: Icons.group_rounded),
-    ];
+      if (activeTenant?.canManageMembers ?? false)
+        _NavItem(
+          key: 'my_team',
+          label: l10n.team_title,
+          icon: Icons.admin_panel_settings_rounded,
+        ),
+    ].where((item) => item.key == 'my_team' || canSee(item.key)).toList();
 
     final fieldItems = [
       _NavItem(key: 'survey', label: l10n.dashboard_survey, icon: Icons.assignment_outlined),
@@ -63,7 +71,7 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
       _NavItem(key: 'family_slip', label: l10n.reports_familySlip, icon: Icons.receipt_long_outlined),
       _NavItem(key: 'family_member_slip', label: l10n.reports_familyMemberSlip, icon: Icons.receipt_outlined),
       _NavItem(key: 'family_voting', label: l10n.reports_familyVoting, icon: Icons.how_to_vote_outlined),
-    ];
+    ].where((item) => canSee(item.key)).toList();
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
@@ -95,19 +103,26 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                _buildNavGroup(
-                  title: l10n.desktop_fieldFamily,
-                  icon: Icons.layers_outlined,
-                  items: fieldItems,
-                  activeKey: activeKey,
-                  isOpen: _fieldGroupOpen,
-                  onToggle: () => setState(() => _fieldGroupOpen = !_fieldGroupOpen),
-                ),
+                if (fieldItems.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _buildNavGroup(
+                    title: l10n.desktop_fieldFamily,
+                    icon: Icons.layers_outlined,
+                    items: fieldItems,
+                    activeKey: activeKey,
+                    isOpen: _fieldGroupOpen,
+                    onToggle: () => setState(() => _fieldGroupOpen = !_fieldGroupOpen),
+                  ),
+                ],
               ],
             ),
           ),
-          _buildFooter(user, l10n, activeKey == 'settings'),
+          _buildFooter(
+            user,
+            l10n,
+            activeKey == 'settings' || activeKey == 'my_team',
+            showSettings: canSee('settings'),
+          ),
         ],
       ),
     );
@@ -131,17 +146,13 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                 borderRadius: BorderRadius.circular(10),
                 child: Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryDark,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.how_to_vote_rounded,
-                        color: Colors.white,
-                        size: 20,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        width: 36,
+                        height: 36,
+                        fit: BoxFit.cover,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -189,17 +200,13 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
               child: InkWell(
                 onTap: widget.onToggleCollapse,
                 borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryDark,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.how_to_vote_rounded,
-                    color: Colors.white,
-                    size: 20,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    'assets/images/app_icon.png',
+                    width: 38,
+                    height: 38,
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
@@ -482,7 +489,12 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
     );
   }
 
-  Widget _buildFooter(AppUser? user, AppLocalizations l10n, bool isSettingsActive) {
+  Widget _buildFooter(
+    AppUser? user,
+    AppLocalizations l10n,
+    bool isSettingsActive, {
+    bool showSettings = true,
+  }) {
     final name = (user?.name.trim().isNotEmpty ?? false)
         ? L10nFormat.digits(context, user!.name.trim())
         : l10n.dashboard_officialUser;
@@ -501,16 +513,17 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
-                  tooltip: l10n.dashboard_settings,
-                  onPressed: () =>
-                      ref.read(desktopNavProvider.notifier).setScreen('settings'),
-                  icon: Icon(
-                    isSettingsActive ? Icons.settings_rounded : Icons.settings_outlined,
-                    color: isSettingsActive ? AppTheme.primaryDark : AppTheme.inkSecondary,
-                    size: 20,
+                if (showSettings)
+                  IconButton(
+                    tooltip: l10n.dashboard_settings,
+                    onPressed: () =>
+                        ref.read(desktopNavProvider.notifier).setScreen('settings'),
+                    icon: Icon(
+                      isSettingsActive ? Icons.settings_rounded : Icons.settings_outlined,
+                      color: isSettingsActive ? AppTheme.primaryDark : AppTheme.inkSecondary,
+                      size: 20,
+                    ),
                   ),
-                ),
                 IconButton(
                   tooltip: l10n.dashboard_logout,
                   onPressed: () => _confirmLogout(l10n),
@@ -557,24 +570,25 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n.dashboard_settings,
-                  onPressed: () =>
-                      ref.read(desktopNavProvider.notifier).setScreen('settings'),
-                  style: isSettingsActive
-                      ? IconButton.styleFrom(
-                          backgroundColor: AppTheme.brand100,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        )
-                      : null,
-                  icon: Icon(
-                    isSettingsActive ? Icons.settings_rounded : Icons.settings_outlined,
-                    size: 18,
-                    color: isSettingsActive ? AppTheme.primaryDark : AppTheme.inkSecondary,
+                if (showSettings)
+                  IconButton(
+                    tooltip: l10n.dashboard_settings,
+                    onPressed: () =>
+                        ref.read(desktopNavProvider.notifier).setScreen('settings'),
+                    style: isSettingsActive
+                        ? IconButton.styleFrom(
+                            backgroundColor: AppTheme.brand100,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          )
+                        : null,
+                    icon: Icon(
+                      isSettingsActive ? Icons.settings_rounded : Icons.settings_outlined,
+                      size: 18,
+                      color: isSettingsActive ? AppTheme.primaryDark : AppTheme.inkSecondary,
+                    ),
                   ),
-                ),
                 IconButton(
                   tooltip: l10n.dashboard_logout,
                   onPressed: () => _confirmLogout(l10n),

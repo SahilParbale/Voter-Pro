@@ -55,31 +55,50 @@ void main() {
       );
       final male = L10nFormat.gender(capturedContext, 'M');
       final female = L10nFormat.gender(capturedContext, 'F');
+      final relFather = L10nFormat.relationType(capturedContext, 'FTHR');
+      final relOptionalEmpty = L10nFormat.voterRelationOptional(capturedContext, {});
+      final relShweta = L10nFormat.voterRelationOptional(capturedContext, {
+        'relation_full_name': 'श्वेता पाटिल',
+        'relation_full_name_l1': 'Shweta Patil',
+      });
+      expect(relOptionalEmpty, '');
 
       if (locale.languageCode == 'en') {
-        expect(l10n.appName, 'Voter Pro');
+        expect(l10n.appName, 'Votors Pro');
         expect(formattedNum, '12,458');
         expect(formattedDate, '02/12/2026');
         expect(male, 'Male');
         expect(female, 'Female');
+        expect(l10n.voter_relation, 'Relation');
+        expect(relFather, 'Father');
+        expect(relShweta, 'Shweta Patil');
       } else if (locale.languageCode == 'hi') {
-        expect(l10n.appName, 'वोटर प्रो');
+        expect(l10n.appName, 'वोटर्स प्रो');
         expect(formattedNum, '१२,४५८');
         expect(formattedDate, '०२/१२/२०२६');
         expect(male, 'पुरुष');
         expect(female, 'महिला');
+        expect(l10n.voter_relation, 'संबंधित नाम');
+        expect(relFather, 'पिता');
+        expect(relShweta, 'श्वेता पाटिल');
       } else if (locale.languageCode == 'mr') {
-        expect(l10n.appName, 'वोटर प्रो');
+        expect(l10n.appName, 'वोटर्स प्रो');
         expect(formattedNum, '१२,४५८');
         expect(formattedDate, '०२/१२/२०२६');
         expect(male, 'पुरुष');
         expect(female, 'महिला');
+        expect(l10n.voter_relation, 'नातेसंबंध');
+        expect(relFather, 'वडील');
+        expect(relShweta, 'श्वेता पाटिल');
       } else if (locale.languageCode == 'ta') {
-        expect(l10n.appName, 'வோட்டர் ப்ரோ');
+        expect(l10n.appName, 'வோட்டர்ஸ் ப்ரோ');
         expect(formattedNum, '௧௨,௪௫௮');
         expect(formattedDate, '௦௨/௧௨/௨௦௨௬');
         expect(male, 'ஆண்');
         expect(female, 'பெண்');
+        expect(l10n.voter_relation, 'உறவினர் பெயர்');
+        expect(relFather, 'தந்தை');
+        expect(relShweta, 'Shweta Patil');
       }
     }
 

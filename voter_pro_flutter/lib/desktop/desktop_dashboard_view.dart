@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -47,6 +48,8 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(authProvider).user;
+    final activeTenant = ref.watch(activeTenantProvider);
+    bool canSee(String key) => activeTenant?.hasFeature(key) ?? true;
     final voterCountAsync = ref.watch(voterCountProvider);
     final votedCountAsync = ref.watch(votedCountProvider);
     final r = DesktopResponsive.of(context);
@@ -125,7 +128,7 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
         icon: Icons.info_outline_rounded,
         color: AppTheme.brand900,
       ),
-    ];
+    ].where((m) => canSee(m.key)).toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -233,7 +236,9 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
                         ),
                         icon: Icons.people_rounded,
                         color: AppTheme.primaryDark,
-                        onTap: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
+                        onTap: canSee('search')
+                            ? () => ref.read(desktopNavProvider.notifier).setScreen('search')
+                            : () {},
                       ),
                       _DesktopKpiCard(
                         title: l10n.dashboard_votedToday,
@@ -244,7 +249,9 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
                         ),
                         icon: Icons.how_to_vote_rounded,
                         color: AppTheme.successColor,
-                        onTap: () => ref.read(desktopNavProvider.notifier).setScreen('reports'),
+                        onTap: canSee('reports')
+                            ? () => ref.read(desktopNavProvider.notifier).setScreen('reports')
+                            : () {},
                       ),
                       _DesktopKpiCard(
                         title: l10n.stats_totalBooths,
@@ -252,7 +259,9 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
                         badge: l10n.desktop_viewBadge,
                         icon: Icons.apartment_rounded,
                         color: AppTheme.primaryColor,
-                        onTap: () => ref.read(desktopNavProvider.notifier).setScreen('booth_wise'),
+                        onTap: canSee('booth_wise')
+                            ? () => ref.read(desktopNavProvider.notifier).setScreen('booth_wise')
+                            : () {},
                       ),
                       _DesktopKpiCard(
                         title: l10n.dashboard_statistics,
@@ -260,7 +269,9 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
                         badge: l10n.desktop_chartsBadge,
                         icon: Icons.pie_chart_rounded,
                         color: AppTheme.brand800,
-                        onTap: () => ref.read(desktopNavProvider.notifier).setScreen('statistics'),
+                        onTap: canSee('statistics')
+                            ? () => ref.read(desktopNavProvider.notifier).setScreen('statistics')
+                            : () {},
                       ),
                     ],
                   ),

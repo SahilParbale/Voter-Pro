@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_manager.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
@@ -118,8 +119,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
+      final resolvedEmail = AppFeatureCatalog.normalizeLoginEmail(email);
       final res = await _supabase.auth.signInWithPassword(
-        email: email.trim(),
+        email: resolvedEmail,
         password: password,
       );
       final session = res.session;

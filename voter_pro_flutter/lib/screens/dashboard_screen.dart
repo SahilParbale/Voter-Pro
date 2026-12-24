@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
@@ -64,7 +65,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final hasMultipleTenants = tenantState.availableTenants.length > 1;
     final initials = _initials(displayName);
 
-    final actions = _getActions(l10n);
+    final actions = _getActions(l10n).where((item) {
+      final key = AppFeatureCatalog.featureKeyForMobileRoute(item.route);
+      if (key == null) return true;
+      return activeTenant?.hasFeature(key) ?? true;
+    }).toList();
+    final canSearch = activeTenant?.hasFeature('search') ?? true;
+    final canScan = activeTenant?.hasFeature('scanner') ?? true;
+    final canNotify = activeTenant?.hasFeature('notifications') ?? true;
+    final canStats = activeTenant?.hasFeature('statistics') ?? true;
+    final canReports = activeTenant?.hasFeature('reports') ?? true;
 
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
@@ -111,19 +121,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    AppHeaderActionButton(
-                      icon: Icons.qr_code_scanner_rounded,
-                      tooltip: l10n.scanner_title,
-                      onTap: () => context.push(AppRoutes.scanner),
-                    ),
-                    const SizedBox(width: 6),
-                    AppHeaderActionButton(
-                      icon: Icons.notifications_outlined,
-                      tooltip: l10n.notification_title,
-                      showBadge: true,
-                      onTap: () => context.push(AppRoutes.notifications),
-                    ),
+                    if (canScan) ...[
+                      const SizedBox(width: 6),
+                      AppHeaderActionButton(
+                        icon: Icons.qr_code_scanner_rounded,
+                        tooltip: l10n.scanner_title,
+                        onTap: () => context.push(AppRoutes.scanner),
+                      ),
+                    ],
+                    if (canNotify) ...[
+                      const SizedBox(width: 6),
+                      AppHeaderActionButton(
+                        icon: Icons.notifications_outlined,
+                        tooltip: l10n.notification_title,
+                        showBadge: true,
+                        onTap: () => context.push(AppRoutes.notifications),
+                      ),
+                    ],
                     const SizedBox(width: 6),
                     AppHeaderActionButton(
                       icon: Icons.logout_rounded,
@@ -271,7 +285,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ],
             ),
             // Quick Search Launcher
-            bottom: Material(
+            bottom: !canSearch
+                ? null
+                : Material(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
               elevation: 0,
@@ -359,7 +375,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               error: (_, _) => '-',
                             ),
                             color: AppTheme.primaryDark,
-                            onTap: () => ref.read(mainNavProvider.notifier).state = 2,
+                            onTap: canStats
+                                ? () => ref.read(mainNavProvider.notifier).state = 2
+                                : () {},
                           );
                           final votedCard = _QuickStatCard(
                             icon: Icons.how_to_vote_rounded,
@@ -370,7 +388,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               error: (_, _) => '-',
                             ),
                             color: AppTheme.successColor,
-                            onTap: () => ref.read(mainNavProvider.notifier).state = 1,
+                            onTap: canReports
+                                ? () => ref.read(mainNavProvider.notifier).state = 1
+                                : () {},
                           );
 
                           if (constraints.maxWidth < 240) {

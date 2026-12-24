@@ -135,14 +135,19 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                                 width: 64,
                                 height: 64,
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
                                   borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.25),
+                                    width: 1.5,
+                                  ),
                                   boxShadow: AppTheme.floatingShadow,
                                 ),
-                                child: const Icon(
-                                  Icons.how_to_vote_rounded,
-                                  size: 34,
-                                  color: AppTheme.primaryDark,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(16.5),
+                                  child: Image.asset(
+                                    'assets/images/app_icon.png',
+                                    fit: BoxFit.cover,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 24),
@@ -319,9 +324,9 @@ class _DesktopLoginScreenState extends ConsumerState<DesktopLoginScreen> {
                                     ),
                                   ),
                                   validator: (v) {
-                                    final email = v?.trim() ?? '';
-                                    if (email.isEmpty || !email.contains('@')) {
-                                      return 'Enter a valid email address';
+                                    final id = v?.trim() ?? '';
+                                    if (id.length < 3) {
+                                      return 'Enter a valid Login ID or email address';
                                     }
                                     return null;
                                   },

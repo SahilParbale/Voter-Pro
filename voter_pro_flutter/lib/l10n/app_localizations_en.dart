@@ -9,13 +9,13 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Voter Pro';
+  String get appName => 'Votors Pro';
 
   @override
   String get login_welcome => 'Welcome Back';
 
   @override
-  String get login_subtitle => 'Sign in to continue to Voter Pro';
+  String get login_subtitle => 'Sign in to continue to Votors Pro';
 
   @override
   String get login_portalSubtitle => 'Official Administrative Portal';
@@ -74,7 +74,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String login_copyright(String year) {
-    return '© $year Voter Pro Intelligence Systems';
+    return '© $year Votors Pro Intelligence Systems';
   }
 
   @override
@@ -776,7 +776,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notification_time10Am => '10 AM';
 
   @override
-  String get about_companyName => 'Krishna Consultant, Pune';
+  String get about_companyName => 'CodeCraft Solutions';
 
   @override
   String about_experienceBadge(String years) {
@@ -785,44 +785,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String about_description(String years, String candidates) {
-    return 'For the past $years years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over $candidates candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.';
+    return 'At CodeCraft Solutions, we build scalable web, mobile, AI, and enterprise software tailored to solve real problems and drive business growth.\n\nWith $years+ years of engineering craft, our 6-step delivery approach spans Discover → Plan → Design → Develop → Deploy → Support.\n\nCore Values: Simplicity • Quality • Collaboration • Ownership • Impact';
   }
 
   @override
-  String get about_softwareTitle => 'Our Software Solutions';
+  String get about_softwareTitle => 'Products & Solutions';
 
   @override
   String get about_softwareIntro =>
-      'Krishna Consultant proudly holds the distinction of creating India\'s first three software solutions designed exclusively for political leaders:';
+      'CodeCraft Solutions designs and delivers scalable proprietary products for civic, election, AI, and enterprise operations:';
 
   @override
-  String get about_software1 => 'Chanakya';
+  String get about_software1 =>
+      'Krishnaniti — Political Management Platform (Web / Cloud)';
 
   @override
-  String get about_software2 => 'Auto Dial';
+  String get about_software2 =>
+      'Voter Connect Pro — Election Management App (Android / iOS)';
 
   @override
-  String get about_software3 => 'Online Office';
+  String get about_software3 =>
+      'BuildVision AI — 3D / AR / VR Construction Tech';
+
+  @override
+  String get about_software4 => 'LedgerOS — Cloud Business Management & ERP';
 
   @override
   String get about_servicesTitle => 'Our Services';
 
   @override
   String get about_servicesDesc =>
-      'From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.';
+      'From Software Engineering, System Architecture & UI/UX Design to Custom Web & Mobile Apps, AI & Automation Solutions, and Cloud Deployment & 24/7 Support — we deliver end-to-end digital innovation under one roof.';
 
   @override
   String get about_contactUs => 'Contact Us';
 
   @override
-  String get about_office => 'Office';
+  String get about_office => 'Pune Headquarters';
 
   @override
-  String get about_officeAddress => 'Pune, Maharashtra';
+  String get about_officeAddress =>
+      'Vinayak, Flat No. 1/13, Ground Floor, Prabhat Road Lane No. 10, Near Sanjeevan Ayurved, Deccan, Pune 411004, Maharashtra';
 
   @override
   String about_copyright(String year) {
-    return '© $year Krishna Consultant. All rights reserved.';
+    return '© $year CodeCraft Solutions. All rights reserved.';
   }
 
   @override
@@ -1220,7 +1227,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get about_brandShort => 'Krishna Consultant';
+  String get about_brandShort => 'CodeCraft Solutions';
 
   @override
   String get about_overview => 'Overview';
@@ -1755,4 +1762,238 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get common_apply => 'Apply';
+
+  @override
+  String get voter_relation => 'Relation';
+
+  @override
+  String get voter_relationType => 'Relation Type';
+
+  @override
+  String get voter_relFather => 'Father';
+
+  @override
+  String get voter_relHusband => 'Husband';
+
+  @override
+  String get voter_relMother => 'Mother';
+
+  @override
+  String get voter_relWife => 'Wife';
+
+  @override
+  String get voter_relOther => 'Other';
+
+  @override
+  String get voter_relGuardian => 'Guardian';
+
+  @override
+  String get voter_familyMembers => 'Family Members';
+
+  @override
+  String get voter_noFamilyMembers =>
+      'No other family members found in this booth/household.';
+
+  @override
+  String get voter_relSon => 'Son';
+
+  @override
+  String get voter_relDaughter => 'Daughter';
+
+  @override
+  String get voter_relBrother => 'Brother';
+
+  @override
+  String get voter_relSister => 'Sister';
+
+  @override
+  String get voter_relHead => 'Head';
+
+  @override
+  String get voter_relDaughterInLaw => 'Daughter-in-Law';
+
+  @override
+  String get voter_relGrandson => 'Grandson';
+
+  @override
+  String get voter_relGranddaughter => 'Granddaughter';
+
+  @override
+  String get voter_relGranddaughterInLaw => 'Grandson\'s Wife';
+
+  @override
+  String get voter_relSisterInLaw => 'Sister-in-Law';
+
+  @override
+  String get voter_relNephew => 'Nephew';
+
+  @override
+  String get voter_relNiece => 'Niece';
+
+  @override
+  String get voter_relGreatGrandson => 'Great-Grandson';
+
+  @override
+  String get voter_relGreatGranddaughter => 'Great-Granddaughter';
+
+  @override
+  String get voter_relRelative => 'Family';
+
+  @override
+  String get voter_acNo => 'AC No.';
+
+  @override
+  String get voter_birthday => 'Birthday';
+
+  @override
+  String get voter_campaignSurveyTitle => 'Survey & Campaign Status';
+
+  @override
+  String get voter_votingStatus => 'Voting Status';
+
+  @override
+  String get voter_visitedBy => 'Visited By / Worker';
+
+  @override
+  String get voter_favourStatus => 'Favour Status';
+
+  @override
+  String get voter_surveyStatus => 'Survey Status';
+
+  @override
+  String get voter_roleTag => 'Role / Wing Tag';
+
+  @override
+  String get voter_specialVoter => 'Special Voter';
+
+  @override
+  String get voter_deceased => 'Deceased';
+
+  @override
+  String get voter_yes => 'Yes';
+
+  @override
+  String get voter_visited => 'Visited';
+
+  @override
+  String get voter_notVisited => 'Pending';
+
+  @override
+  String get voter_editDetails => 'Edit Details';
+
+  @override
+  String get voter_updateDetails => 'Update Details';
+
+  @override
+  String get voter_editExistingTitle => 'Edit Existing Details';
+
+  @override
+  String get voter_editExistingSubtitle =>
+      'Modify information currently available on this voter profile.';
+
+  @override
+  String get voter_updateMissingTitle => 'Update Missing Details';
+
+  @override
+  String get voter_updateMissingSubtitle =>
+      'Fill in information that is not yet available on this voter profile.';
+
+  @override
+  String get voter_noExistingEditable =>
+      'No existing editable fields found. Use Update Details to add information.';
+
+  @override
+  String get voter_allFieldsFilled =>
+      'All fields are already filled. Use Edit Details to modify them.';
+
+  @override
+  String get voter_fullNameLocal => 'Full Name (Regional)';
+
+  @override
+  String get voter_fullNameEng => 'Full Name (English)';
+
+  @override
+  String get voter_relationLocal => 'Relation Name (Regional)';
+
+  @override
+  String get voter_relationEng => 'Relation Name (English)';
+
+  @override
+  String get voter_saveChanges => 'Save Changes';
+
+  @override
+  String get voter_saving => 'Saving...';
+
+  @override
+  String get voter_detailsUpdated => 'Voter details updated';
+
+  @override
+  String get team_title => 'My Team';
+
+  @override
+  String get team_subtitle => 'Manage team IDs & feature access';
+
+  @override
+  String get team_addMember => 'Add Member';
+
+  @override
+  String get team_editMember => 'Edit Member';
+
+  @override
+  String get team_deleteMember => 'Remove Member';
+
+  @override
+  String team_deleteConfirm(String name) {
+    return 'Remove $name from this workspace?';
+  }
+
+  @override
+  String get team_loginId => 'Login ID';
+
+  @override
+  String get team_loginIdHint => 'e.g. booth_01 or email';
+
+  @override
+  String get team_password => 'Password';
+
+  @override
+  String get team_newPasswordHint => 'Blank to keep current';
+
+  @override
+  String get team_role => 'Role';
+
+  @override
+  String get team_status => 'Status';
+
+  @override
+  String get team_active => 'Active';
+
+  @override
+  String get team_suspended => 'Suspended';
+
+  @override
+  String get team_fullAccess => 'Full Access';
+
+  @override
+  String team_selectedFeatures(String count) {
+    return '$count features';
+  }
+
+  @override
+  String get team_selectAll => 'All';
+
+  @override
+  String get team_clearAll => 'None';
+
+  @override
+  String get team_noMembers => 'No Team Members';
+
+  @override
+  String get team_noMembersSubtitle => 'Add a member ID and select features.';
+
+  @override
+  String get team_credentialsReady => 'Account Created';
+
+  @override
+  String get team_featurePermissions => 'Feature Access';
 }

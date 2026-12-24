@@ -1,8 +1,8 @@
 {
   "@@locale": "en",
-  "appName": "Voter Pro",
+  "appName": "Votors Pro",
   "login_welcome": "Welcome Back",
-  "login_subtitle": "Sign in to continue to Voter Pro",
+  "login_subtitle": "Sign in to continue to Votors Pro",
   "login_portalSubtitle": "Official Administrative Portal",
   "login_authorizedOnly": "Authorized Access Only",
   "login_fullName": "Full Name",
@@ -21,7 +21,7 @@
   "login_loading": "Signing in...",
   "login_error": "Login Failed",
   "login_invalidKey": "Invalid Activation Key. Please enter the correct key.",
-  "login_copyright": "© {year} Voter Pro Intelligence Systems",
+  "login_copyright": "© {year} Votors Pro Intelligence Systems",
   "@login_copyright": {
     "placeholders": {
       "year": {
@@ -316,7 +316,7 @@
     }
   },
   "notification_time10Am": "10 AM",
-  "about_companyName": "Krishna Consultant, Pune",
+  "about_companyName": "CodeCraft Solutions",
   "about_experienceBadge": "{years}+ Years Experience",
   "@about_experienceBadge": {
     "placeholders": {
@@ -325,7 +325,7 @@
       }
     }
   },
-  "about_description": "For the past {years} years, Krishna Consultant has been a trusted name offering strategic advice and professional services to Members of Parliament, MLAs, Corporators, and political leaders across India.\n\nWe have successfully guided over {candidates} candidates in their election journeys.\n\nOur operations span across six states, delivering advanced and technology-driven solutions for modern political campaigns.",
+  "about_description": "At CodeCraft Solutions, we build scalable web, mobile, AI, and enterprise software tailored to solve real problems and drive business growth.\n\nWith {years}+ years of engineering craft, our 6-step delivery approach spans Discover → Plan → Design → Develop → Deploy → Support.\n\nCore Values: Simplicity • Quality • Collaboration • Ownership • Impact",
   "@about_description": {
     "placeholders": {
       "years": {
@@ -336,17 +336,18 @@
       }
     }
   },
-  "about_softwareTitle": "Our Software Solutions",
-  "about_softwareIntro": "Krishna Consultant proudly holds the distinction of creating India's first three software solutions designed exclusively for political leaders:",
-  "about_software1": "Chanakya",
-  "about_software2": "Auto Dial",
-  "about_software3": "Online Office",
+  "about_softwareTitle": "Products & Solutions",
+  "about_softwareIntro": "CodeCraft Solutions designs and delivers scalable proprietary products for civic, election, AI, and enterprise operations:",
+  "about_software1": "Krishnaniti — Political Management Platform (Web / Cloud)",
+  "about_software2": "Voter Connect Pro — Election Management App (Android / iOS)",
+  "about_software3": "BuildVision AI — 3D / AR / VR Construction Tech",
+  "about_software4": "LedgerOS — Cloud Business Management & ERP",
   "about_servicesTitle": "Our Services",
-  "about_servicesDesc": "From data management, booth planning, election strategy, and ground-level campaign execution to digital outreach— we provide end-to-end election services under one roof.",
+  "about_servicesDesc": "From Software Engineering, System Architecture & UI/UX Design to Custom Web & Mobile Apps, AI & Automation Solutions, and Cloud Deployment & 24/7 Support — we deliver end-to-end digital innovation under one roof.",
   "about_contactUs": "Contact Us",
-  "about_office": "Office",
-  "about_officeAddress": "Pune, Maharashtra",
-  "about_copyright": "© {year} Krishna Consultant. All rights reserved.",
+  "about_office": "Pune Headquarters",
+  "about_officeAddress": "Vinayak, Flat No. 1/13, Ground Floor, Prabhat Road Lane No. 10, Near Sanjeevan Ayurved, Deccan, Pune 411004, Maharashtra",
+  "about_copyright": "© {year} CodeCraft Solutions. All rights reserved.",
   "@about_copyright": {
     "placeholders": {
       "year": {
@@ -624,7 +625,7 @@
       }
     }
   },
-  "about_brandShort": "Krishna Consultant",
+  "about_brandShort": "CodeCraft Solutions",
   "about_overview": "Overview",
   "about_phoneCopied": "Copied {phone}",
   "@about_phoneCopied": {
@@ -997,5 +998,94 @@
   "search_ageFrom": "Age From",
   "search_ageTo": "Age To",
   "search_allGenders": "All Genders",
-  "common_apply": "Apply"
+  "common_apply": "Apply",
+  "voter_relation": "Relation",
+  "voter_relationType": "Relation Type",
+  "voter_relFather": "Father",
+  "voter_relHusband": "Husband",
+  "voter_relMother": "Mother",
+  "voter_relWife": "Wife",
+  "voter_relOther": "Other",
+  "voter_relGuardian": "Guardian",
+  "voter_familyMembers": "Family Members",
+  "voter_noFamilyMembers": "No other family members found in this booth/household.",
+  "voter_relSon": "Son",
+  "voter_relDaughter": "Daughter",
+  "voter_relBrother": "Brother",
+  "voter_relSister": "Sister",
+  "voter_relHead": "Head",
+  "voter_relDaughterInLaw": "Daughter-in-Law",
+  "voter_relGrandson": "Grandson",
+  "voter_relGranddaughter": "Granddaughter",
+  "voter_relGranddaughterInLaw": "Grandson's Wife",
+  "voter_relSisterInLaw": "Sister-in-Law",
+  "voter_relNephew": "Nephew",
+  "voter_relNiece": "Niece",
+  "voter_relGreatGrandson": "Great-Grandson",
+  "voter_relGreatGranddaughter": "Great-Granddaughter",
+  "voter_relRelative": "Family",
+  "voter_acNo": "AC No.",
+  "voter_birthday": "Birthday",
+  "voter_campaignSurveyTitle": "Survey & Campaign Status",
+  "voter_votingStatus": "Voting Status",
+  "voter_visitedBy": "Visited By / Worker",
+  "voter_favourStatus": "Favour Status",
+  "voter_surveyStatus": "Survey Status",
+  "voter_roleTag": "Role / Wing Tag",
+  "voter_specialVoter": "Special Voter",
+  "voter_deceased": "Deceased",
+  "voter_yes": "Yes",
+  "voter_visited": "Visited",
+  "voter_notVisited": "Pending",
+  "voter_editDetails": "Edit Details",
+  "voter_updateDetails": "Update Details",
+  "voter_editExistingTitle": "Edit Existing Details",
+  "voter_editExistingSubtitle": "Modify information currently available on this voter profile.",
+  "voter_updateMissingTitle": "Update Missing Details",
+  "voter_updateMissingSubtitle": "Fill in information that is not yet available on this voter profile.",
+  "voter_noExistingEditable": "No existing editable fields found. Use Update Details to add information.",
+  "voter_allFieldsFilled": "All fields are already filled. Use Edit Details to modify them.",
+  "voter_fullNameLocal": "Full Name (Regional)",
+  "voter_fullNameEng": "Full Name (English)",
+  "voter_relationLocal": "Relation Name (Regional)",
+  "voter_relationEng": "Relation Name (English)",
+  "voter_saveChanges": "Save Changes",
+  "voter_saving": "Saving...",
+  "voter_detailsUpdated": "Voter details updated",
+  "team_title": "My Team",
+  "team_subtitle": "Manage team IDs & feature access",
+  "team_addMember": "Add Member",
+  "team_editMember": "Edit Member",
+  "team_deleteMember": "Remove Member",
+  "team_deleteConfirm": "Remove {name} from this workspace?",
+  "@team_deleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "team_loginId": "Login ID",
+  "team_loginIdHint": "e.g. booth_01 or email",
+  "team_password": "Password",
+  "team_newPasswordHint": "Blank to keep current",
+  "team_role": "Role",
+  "team_status": "Status",
+  "team_active": "Active",
+  "team_suspended": "Suspended",
+  "team_fullAccess": "Full Access",
+  "team_selectedFeatures": "{count} features",
+  "@team_selectedFeatures": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "team_selectAll": "All",
+  "team_clearAll": "None",
+  "team_noMembers": "No Team Members",
+  "team_noMembersSubtitle": "Add a member ID and select features.",
+  "team_credentialsReady": "Account Created",
+  "team_featurePermissions": "Feature Access"
 }

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.voterpro" "\0"
-            VALUE "FileDescription", "voter_pro_flutter" "\0"
+            VALUE "FileDescription", "Votors Pro" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "voter_pro_flutter" "\0"
+            VALUE "InternalName", "Votors Pro" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.voterpro. All rights reserved." "\0"
             VALUE "OriginalFilename", "voter_pro_flutter.exe" "\0"
-            VALUE "ProductName", "voter_pro_flutter" "\0"
+            VALUE "ProductName", "Votors Pro" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -41,6 +42,8 @@ class DesktopHeader extends ConsumerWidget {
         return l10n.dashboard_map;
       case 'about':
         return l10n.dashboard_about;
+      case 'my_team':
+        return l10n.team_title;
       case 'notifications':
         return l10n.notification_title;
       case 'scanner':
@@ -108,12 +111,16 @@ class DesktopHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final navState = ref.watch(desktopNavProvider);
+    final activeTenant = ref.watch(activeTenantProvider);
+    final canNotify = activeTenant?.hasFeature('notifications') ?? true;
+    final canSearch = activeTenant?.hasFeature('search') ?? true;
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(languageProvider);
     final r = DesktopResponsive.of(context);
     final title = _titleForKey(navState.activeKey, l10n, navState.title);
     final nowFormatted = _formatHeaderDate(context, locale.languageCode);
-    final isDashboard = navState.activeKey == 'dashboard';
+    final rootKey = activeTenant?.firstAllowedFeatureKey() ?? 'dashboard';
+    final isDashboard = navState.activeKey == rootKey;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -132,7 +139,7 @@ class DesktopHeader extends ConsumerWidget {
                 flex: compactHeader ? 3 : 4,
                 child: Row(
                   children: [
-                    if (navState.activeKey != 'dashboard') ...[
+                    if (navState.activeKey != rootKey) ...[
                       IconButton(
                         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                         onPressed: () => ref.read(desktopNavProvider.notifier).goBack(),
@@ -294,53 +301,55 @@ class DesktopHeader extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(width: 8),
-
                 // Notifications Shortcut
-                IconButton(
-                  tooltip: l10n.notification_title,
-                  onPressed: () =>
-                      ref.read(desktopNavProvider.notifier).setScreen('notifications'),
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.surfaceSubtle,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(color: AppTheme.lightBorder),
+                if (canNotify) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: l10n.notification_title,
+                    onPressed: () =>
+                        ref.read(desktopNavProvider.notifier).setScreen('notifications'),
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.surfaceSubtle,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: const BorderSide(color: AppTheme.lightBorder),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.notifications_outlined,
+                      size: 19,
+                      color: AppTheme.inkPrimary,
                     ),
                   ),
-                  icon: const Icon(
-                    Icons.notifications_outlined,
-                    size: 19,
-                    color: AppTheme.inkPrimary,
-                  ),
-                ),
-
-                const SizedBox(width: 8),
+                ],
 
                 // Primary Quick CTA
-                if (compactHeader)
-                  Tooltip(
-                    message: l10n.dashboard_search,
-                    child: IconButton(
-                      onPressed: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppTheme.primaryDark,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                if (canSearch) ...[
+                  const SizedBox(width: 8),
+                  if (compactHeader)
+                    Tooltip(
+                      message: l10n.dashboard_search,
+                      child: IconButton(
+                        onPressed: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppTheme.primaryDark,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.person_search_rounded, size: 19),
                       ),
-                      icon: const Icon(Icons.person_search_rounded, size: 19),
+                    )
+                  else
+                    ElevatedButton.icon(
+                      onPressed: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
+                      icon: const Icon(Icons.person_search_rounded, size: 17),
+                      label: Text(l10n.dashboard_search),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                        textStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
+                      ),
                     ),
-                  )
-                else
-                  ElevatedButton.icon(
-                    onPressed: () => ref.read(desktopNavProvider.notifier).setScreen('search'),
-                    icon: const Icon(Icons.person_search_rounded, size: 17),
-                    label: Text(l10n.dashboard_search),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                      textStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
-                    ),
-                  ),
+                ],
               ],
             ],
           ),

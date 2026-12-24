@@ -1,5 +1,5 @@
 // App metadata
-const String kAppName = 'Voter Pro';
+const String kAppName = 'Votors Pro';
 const String kAppVersion = '2.0.0';
 
 // Default Tenant ID for migrated single-tenant roll (64,284 records)

@@ -14,6 +14,8 @@ import 'package:voter_pro_flutter/widgets/advanced_filter_card.dart';
 import 'package:voter_pro_flutter/widgets/age_gender_filter_bar.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
+import 'package:voter_pro_flutter/widgets/voter_details_sections.dart';
+import 'package:voter_pro_flutter/widgets/voter_family_section.dart';
 
 /// Master-Detail split desktop search & voter profile view.
 class DesktopSearchView extends ConsumerStatefulWidget {
@@ -736,6 +738,9 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
                       if (idx >= 0) _voters[idx] = updated;
                     });
                   },
+                  onSelectFamilyMember: (member) {
+                    setState(() => _selectedVoter = member);
+                  },
                 );
 
           if (isStacked) {
@@ -858,10 +863,12 @@ class _VoterRowTile extends StatelessWidget {
 class _DesktopVoterDetailPane extends StatelessWidget {
   final Map<String, dynamic> voter;
   final ValueChanged<Map<String, dynamic>>? onVoterUpdated;
+  final ValueChanged<Map<String, dynamic>>? onSelectFamilyMember;
 
   const _DesktopVoterDetailPane({
     required this.voter,
     this.onVoterUpdated,
+    this.onSelectFamilyMember,
   });
 
   void _copy(BuildContext context, String label, String rawValue) {
@@ -882,24 +889,11 @@ class _DesktopVoterDetailPane extends StatelessWidget {
     final name = L10nFormat.voterName(context, voter);
     final rawVoterId = (voter['voter_id'] ?? voter['epic_number'] ?? '').toString();
     final voterId = L10nFormat.digits(context, rawVoterId);
-    final rawMobile = (voter['mobile_no'] ?? voter['mobile_number'] ?? '').toString();
-    final mobile = L10nFormat.digits(context, rawMobile);
     final age = L10nFormat.digits(context, voter['age']?.toString() ?? '');
     final rawGender = (voter['gender'] ?? '').toString();
     final gender = rawGender.isNotEmpty ? L10nFormat.gender(context, rawGender) : '';
-    final address = L10nFormat.voterAddress(context, voter);
     final partNo = L10nFormat.digits(context, voter['part_no']?.toString() ?? '');
-    final serialNo = L10nFormat.digits(context, voter['slnoinpart']?.toString() ?? '');
-    final caste = L10nFormat.digits(
-      context,
-      (voter['caste_name'] ?? voter['caste'] ?? '').toString(),
-    );
-    final education = L10nFormat.digits(context, (voter['education'] ?? '').toString());
-    final profession = L10nFormat.digits(context, (voter['profession'] ?? '').toString());
-    final boothAddr = L10nFormat.voterBoothAddress(context, voter);
-    final houseNo = L10nFormat.digits(context, (voter['house_number'] ?? '').toString());
-    final nagar = L10nFormat.digits(context, (voter['nagar'] ?? '').toString());
-    final society = L10nFormat.digits(context, (voter['society'] ?? '').toString());
+    final acNo = L10nFormat.digits(context, voter['ac_no']?.toString() ?? '');
     final isFemale = rawGender.toUpperCase().startsWith('F');
 
     return AppCard(
@@ -950,6 +944,7 @@ class _DesktopVoterDetailPane extends StatelessWidget {
                           if (age.isNotEmpty) _badge(l10n.voter_ageYears(age)),
                           if (gender.isNotEmpty) _badge(gender),
                           if (partNo.isNotEmpty) _badge(l10n.voter_partChip(partNo)),
+                          if (acNo.isNotEmpty) _badge('${l10n.voter_acNo} $acNo'),
                         ],
                       ),
                     ],
@@ -967,40 +962,15 @@ class _DesktopVoterDetailPane extends StatelessWidget {
                   onVoterUpdated: onVoterUpdated,
                 ),
                 const SizedBox(height: 16),
-                _section(l10n.voter_personalInfo, Icons.person_outline_rounded, [
-                  _row(l10n.voter_age, age),
-                  _row(l10n.voter_gender, gender),
-                  _row(
-                    l10n.voter_mobile,
-                    mobile,
-                    onTap: mobile.isNotEmpty
-                        ? () => _copy(context, l10n.voter_mobile, rawMobile)
-                        : null,
-                  ),
-                  _row(l10n.voter_caste, caste),
-                  _row(l10n.voter_education, education),
-                  _row(l10n.voter_profession, profession),
-                ]),
-                const SizedBox(height: 16),
-                _section(l10n.voter_residentialAddress, Icons.location_on_outlined, [
-                  _row(l10n.voter_address, address),
-                  _row(l10n.voter_houseNumber, houseNo),
-                  _row(l10n.voter_nagar, nagar),
-                  _row(l10n.voter_society, society),
-                ]),
-                const SizedBox(height: 16),
-                _section(l10n.desktop_electoralDetails, Icons.how_to_vote_outlined, [
-                  _row(
-                    l10n.voter_id,
-                    voterId,
-                    onTap: voterId.isNotEmpty
-                        ? () => _copy(context, l10n.voter_id, rawVoterId)
-                        : null,
-                  ),
-                  _row(l10n.voter_serialNo, serialNo),
-                  _row(l10n.voter_partNo, partNo),
-                  _row(l10n.voter_boothAddress, boothAddr),
-                ]),
+                VoterDetailsSections(
+                  voter: voter,
+                  desktopCardStyle: true,
+                  onCopyValue: (label, raw) => _copy(context, label, raw),
+                ),
+                VoterFamilySection(
+                  voter: voter,
+                  onMemberTap: onSelectFamilyMember,
+                ),
               ],
             ),
           ),
@@ -1026,72 +996,5 @@ class _DesktopVoterDetailPane extends StatelessWidget {
       ),
     );
     return onTap != null ? GestureDetector(onTap: onTap, child: child) : child;
-  }
-
-  Widget _section(String title, IconData icon, List<Widget> rows) {
-    final visible = rows.where((w) => w is! SizedBox).toList();
-    if (visible.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceSubtle,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.lightBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 17, color: AppTheme.primaryDark),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.inkPrimary,
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 20),
-          ...visible,
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value, {VoidCallback? onTap}) {
-    if (value.isEmpty) return const SizedBox.shrink();
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 92, maxWidth: 120),
-            child: Text(
-              label,
-              style: GoogleFonts.inter(fontSize: 13, color: AppTheme.inkMuted),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: GoogleFonts.inter(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.inkPrimary,
-              ),
-            ),
-          ),
-          if (onTap != null)
-            const Icon(Icons.copy_rounded, size: 14, color: AppTheme.primaryColor),
-        ],
-      ),
-    );
-    return onTap != null ? InkWell(onTap: onTap, child: content) : content;
   }
 }

@@ -35,5 +35,6 @@ class AppRoutes {
   static const electionManagement = '/election-management';
   static const statistics = '/statistics';
   static const settings = '/settings';
+  static const myTeam = '/my-team';
   static const userManagement = '/user-management';
 }

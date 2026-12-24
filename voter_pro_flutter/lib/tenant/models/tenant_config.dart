@@ -9,6 +9,7 @@ class TenantConfig {
   final String? wardTitle;
   final Map<String, dynamic>? wardBoundaryGeojson;
   final Map<String, dynamic> featureFlags;
+  final List<String>? allowedFeatures;
   final int summaryVersion;
 
   const TenantConfig({
@@ -21,10 +22,16 @@ class TenantConfig {
     this.wardTitle,
     this.wardBoundaryGeojson,
     this.featureFlags = const {},
+    this.allowedFeatures,
     this.summaryVersion = 1,
   });
 
   factory TenantConfig.fromRpcMap(Map<String, dynamic> map) {
+    final rawAllowed = map['allowed_features'];
+    List<String>? parsedAllowed;
+    if (rawAllowed is List) {
+      parsedAllowed = rawAllowed.map((e) => e.toString()).toList();
+    }
     return TenantConfig(
       tenantId: (map['tenant_id'] ?? map['id'] ?? '').toString(),
       name: (map['name'] ?? 'Default Constituency').toString(),
@@ -39,6 +46,7 @@ class TenantConfig {
       featureFlags: map['feature_flags'] is Map
           ? Map<String, dynamic>.from(map['feature_flags'] as Map)
           : const {},
+      allowedFeatures: parsedAllowed,
       summaryVersion: (map['summary_version'] as num?)?.toInt() ?? 1,
     );
   }
@@ -50,5 +58,20 @@ class TenantConfig {
   bool get canEditSurvey => isManagerOrAbove || role == 'OPERATOR';
   bool get canEditRoll => isManagerOrAbove;
   bool get canDeleteVoters => isTenantAdmin;
-  bool get canManageMembers => isTenantAdmin;
+  bool get canManageMembers =>
+      isSuperAdmin || (role == 'TENANT_ADMIN' && allowedFeatures == null);
+
+  /// Checks whether [featureKey] is visible/permitted for this membership.
+  /// `null` `allowedFeatures` grants unrestricted role-based access; a non-null
+  /// list restricts visibility strictly to checked keys.
+  bool hasFeature(String featureKey) {
+    if (isSuperAdmin || allowedFeatures == null) return true;
+    return allowedFeatures!.contains(featureKey);
+  }
+
+  String firstAllowedFeatureKey({String fallback = 'dashboard'}) {
+    if (allowedFeatures == null || allowedFeatures!.isEmpty) return fallback;
+    if (allowedFeatures!.contains('dashboard')) return 'dashboard';
+    return allowedFeatures!.first;
+  }
 }

@@ -114,23 +114,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             height: 112,
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(30),
                               color: Colors.white.withValues(alpha: 0.14),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.25),
                                 width: 1.5,
                               ),
                             ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: AppTheme.floatingShadow,
-                              ),
-                              child: const Icon(
-                                Icons.how_to_vote_rounded,
-                                size: 46,
-                                color: AppTheme.primaryDark,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: Image.asset(
+                                'assets/images/app_icon.png',
+                                fit: BoxFit.cover,
                               ),
                             ),
                           ),

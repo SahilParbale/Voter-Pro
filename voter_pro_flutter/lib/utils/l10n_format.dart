@@ -147,13 +147,103 @@ class L10nFormat {
     BuildContext context,
     Map<String, dynamic> voter,
   ) {
-    final picked = _pickLocalizedField(
+    final picked = voterRelationOptional(context, voter);
+    return picked.isNotEmpty ? picked : AppLocalizations.of(context)!.users_unknown;
+  }
+
+  /// Localized relation name (`relation_full_name` / `relation_full_name_l1`),
+  /// returning `''` when absent so detail views can hide empty rows cleanly.
+  static String voterRelationOptional(
+    BuildContext context,
+    Map<String, dynamic> voter,
+  ) {
+    return _pickLocalizedField(
       context,
       voter,
       'relation_full_name',
       'relation_full_name_l1',
     );
-    return picked.isNotEmpty ? picked : AppLocalizations.of(context)!.users_unknown;
+  }
+
+  /// Translates raw Excel/DB relation codes (`FTHR`, `HSBN`, `MTHR`, `WIFE`,
+  /// `GRDN`, `OTHER`, etc.) into the active locale.
+  static String relationType(BuildContext context, String rawType) {
+    final clean = rawType.trim();
+    if (clean.isEmpty) return '';
+    final l10n = AppLocalizations.of(context)!;
+    switch (clean.toUpperCase()) {
+      case 'FTHR':
+      case 'FATHER':
+      case 'F':
+        return l10n.voter_relFather;
+      case 'HSBN':
+      case 'HUSBAND':
+      case 'H':
+        return l10n.voter_relHusband;
+      case 'MTHR':
+      case 'MOTHER':
+      case 'M':
+        return l10n.voter_relMother;
+      case 'WIFE':
+      case 'W':
+        return l10n.voter_relWife;
+      case 'GRDN':
+      case 'GUARDIAN':
+      case 'G':
+        return l10n.voter_relGuardian;
+      case 'OTHER':
+      case 'OTH':
+      case 'O':
+        return l10n.voter_relOther;
+      default:
+        return digits(context, clean);
+    }
+  }
+
+  /// Localized family relationship label from canonical keys produced by
+  /// `VoterService.inferFamilyRelationKey` and `buildFamilyTreesFromVoters`.
+  static String familyRoleLabel(BuildContext context, String roleKey) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (roleKey) {
+      case 'head':
+        return l10n.voter_relHead;
+      case 'father':
+        return l10n.voter_relFather;
+      case 'mother':
+        return l10n.voter_relMother;
+      case 'husband':
+        return l10n.voter_relHusband;
+      case 'wife':
+        return l10n.voter_relWife;
+      case 'son':
+        return l10n.voter_relSon;
+      case 'daughter':
+        return l10n.voter_relDaughter;
+      case 'daughter_in_law':
+        return l10n.voter_relDaughterInLaw;
+      case 'grandson':
+        return l10n.voter_relGrandson;
+      case 'granddaughter':
+        return l10n.voter_relGranddaughter;
+      case 'granddaughter_in_law':
+        return l10n.voter_relGranddaughterInLaw;
+      case 'brother':
+        return l10n.voter_relBrother;
+      case 'sister':
+        return l10n.voter_relSister;
+      case 'sister_in_law':
+        return l10n.voter_relSisterInLaw;
+      case 'nephew':
+        return l10n.voter_relNephew;
+      case 'niece':
+        return l10n.voter_relNiece;
+      case 'great_grandson':
+        return l10n.voter_relGreatGrandson;
+      case 'great_granddaughter':
+        return l10n.voter_relGreatGranddaughter;
+      default:
+        return l10n.voter_relRelative;
+    }
   }
 }
 

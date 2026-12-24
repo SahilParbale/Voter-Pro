@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
-class ReportsScreen extends StatefulWidget {
+class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
 
   @override
-  State<ReportsScreen> createState() => _ReportsScreenState();
+  ConsumerState<ReportsScreen> createState() => _ReportsScreenState();
 }
 
 enum _ReportCategory { all, voterLists, location, demographics, family }
 
-class _ReportsScreenState extends State<ReportsScreen> {
+class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
   _ReportCategory _selectedCategory = _ReportCategory.all;
@@ -254,7 +257,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final activeTenant = ref.watch(activeTenantProvider);
     final filteredOptions = _allOptions.where((option) {
+      final hasPerm = option.searchType != null
+          ? ((activeTenant?.hasFeature('reports') ?? true) ||
+              (activeTenant?.hasFeature('search') ?? true))
+          : (activeTenant?.hasFeature(
+                  AppFeatureCatalog.featureKeyForMobileRoute(option.id) ??
+                      'reports',
+                ) ??
+              true);
+      if (!hasPerm) return false;
       final matchesCategory =
           _selectedCategory == _ReportCategory.all || option.category == _selectedCategory;
       final matchesQuery =

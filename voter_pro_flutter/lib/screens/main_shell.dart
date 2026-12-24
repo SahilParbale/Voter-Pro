@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/screens/reports_screen.dart';
 import 'package:voter_pro_flutter/screens/settings_screen.dart';
 import 'package:voter_pro_flutter/screens/statistics_screen.dart';
 import 'package:voter_pro_flutter/screens/user_management_screen.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 
 /// MainShell — bottom navigation shell with non-looping horizontal screen slider.
 class MainShell extends ConsumerStatefulWidget {
@@ -60,7 +61,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     controller.jumpToPage(targetIndex);
   }
 
-  void _handleBackNavigation() {
+  void _handleBackNavigation(int defaultTabIndex) {
     if (_tabHistory.length > 1) {
       _tabHistory.removeLast();
       final previousTab = _tabHistory.last;
@@ -71,22 +72,47 @@ class _MainShellState extends ConsumerState<MainShell> {
       return;
     }
 
-    if (ref.read(mainNavProvider) != 0) {
+    if (ref.read(mainNavProvider) != defaultTabIndex) {
       _tabHistory
         ..clear()
-        ..add(0);
+        ..add(defaultTabIndex);
       _isNavigatingBack = true;
-      ref.read(mainNavProvider.notifier).state = 0;
+      ref.read(mainNavProvider.notifier).state = defaultTabIndex;
       _isNavigatingBack = false;
       setState(() {});
     }
   }
 
+  static const List<String> _tabFeatureKeys = [
+    'dashboard',
+    'reports',
+    'statistics',
+    'users',
+    'settings',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final currentIndex = ref.watch(mainNavProvider);
+    final activeTenant = ref.watch(activeTenantProvider);
     final controller = _ensureController();
     final l10n = AppLocalizations.of(context)!;
+
+    final allowedIndices = <int>[
+      for (int i = 0; i < _tabFeatureKeys.length; i++)
+        if (activeTenant?.hasFeature(_tabFeatureKeys[i]) ?? true) i,
+    ];
+    final effectiveAllowedIndices =
+        allowedIndices.isEmpty ? const [4] : allowedIndices;
+    final defaultTabIndex = effectiveAllowedIndices.first;
+
+    if (!effectiveAllowedIndices.contains(currentIndex)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(mainNavProvider.notifier).state = defaultTabIndex;
+        _switchToPage(defaultTabIndex);
+      });
+    }
 
     // Sync programmatic tab changes (e.g. from Dashboard quick actions) cleanly without swipe
     ref.listen<int>(mainNavProvider, (previous, next) {
@@ -135,13 +161,13 @@ class _MainShellState extends ConsumerState<MainShell> {
       ),
     ];
 
-    final canPopApp = currentIndex == 0 && _tabHistory.length <= 1;
+    final canPopApp = currentIndex == defaultTabIndex && _tabHistory.length <= 1;
 
     return PopScope(
       canPop: canPopApp,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        _handleBackNavigation();
+        _handleBackNavigation(defaultTabIndex);
       },
       child: Scaffold(
         backgroundColor: AppTheme.lightBg,
@@ -150,7 +176,9 @@ class _MainShellState extends ConsumerState<MainShell> {
           physics: const NeverScrollableScrollPhysics(),
           children: _pages,
         ),
-      bottomNavigationBar: Container(
+      bottomNavigationBar: effectiveAllowedIndices.length < 2
+          ? null
+          : Container(
         decoration: BoxDecoration(
           color: AppTheme.lightSurface,
           border: const Border(top: BorderSide(color: AppTheme.lightBorder, width: 1)),
@@ -171,7 +199,7 @@ class _MainShellState extends ConsumerState<MainShell> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 child: Row(
-                  children: List.generate(navItems.length, (i) {
+                  children: effectiveAllowedIndices.map((i) {
                 final item = navItems[i];
                 final isActive = currentIndex == i;
                 return Expanded(
@@ -219,7 +247,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     ),
                   ),
                 );
-              }),
+              }).toList(),
                 ),
               ),
             ),

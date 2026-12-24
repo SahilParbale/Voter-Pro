@@ -649,6 +649,7 @@ class AppListShimmer extends StatelessWidget {
       baseColor: AppTheme.brand100.withValues(alpha: 0.7),
       highlightColor: Colors.white,
       child: ListView.builder(
+        shrinkWrap: true,
         padding: const EdgeInsets.all(AppTheme.pagePadding),
         physics: const NeverScrollableScrollPhysics(),
         itemCount: itemCount,

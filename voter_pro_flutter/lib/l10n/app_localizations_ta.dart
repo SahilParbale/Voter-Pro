@@ -9,13 +9,13 @@ class AppLocalizationsTa extends AppLocalizations {
   AppLocalizationsTa([String locale = 'ta']) : super(locale);
 
   @override
-  String get appName => 'வோட்டர் ப்ரோ';
+  String get appName => 'வோட்டர்ஸ் ப்ரோ';
 
   @override
   String get login_welcome => 'மீண்டும் வரவேற்கிறோம்';
 
   @override
-  String get login_subtitle => 'வோட்டர் ப்ரோ-ல் தொடர உள்நுழையவும்';
+  String get login_subtitle => 'வோட்டர்ஸ் ப்ரோ-ல் தொடர உள்நுழையவும்';
 
   @override
   String get login_portalSubtitle => 'அதிகாரப்பூர்வ நிர்வாக தளம்';
@@ -75,7 +75,7 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String login_copyright(String year) {
-    return '© $year வோட்டர் ப்ரோ நுண்ணறிவு அமைப்புகள்';
+    return '© $year வோட்டர்ஸ் ப்ரோ நுண்ணறிவு அமைப்புகள்';
   }
 
   @override
@@ -787,7 +787,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get notification_time10Am => 'காலை ௧௦';
 
   @override
-  String get about_companyName => 'கிருஷ்ணா கன்சல்டன்ட், புனே';
+  String get about_companyName => 'கோட்கிராஃப்ட் சொல்யூஷன்ஸ்';
 
   @override
   String about_experienceBadge(String years) {
@@ -796,44 +796,52 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String about_description(String years, String candidates) {
-    return 'கடந்த $years ஆண்டுகளாக, கிருஷ்ணா கன்சல்டன்ட் இந்தியா முழுவதும் உள்ள நாடாளுமன்ற உறுப்பினர்கள், சட்டமன்ற உறுப்பினர்கள், மாநகராட்சி உறுப்பினர்கள் மற்றும் அரசியல் தலைவர்களுக்கு மூலோபாய ஆலோசனை மற்றும் தொழில்முறை சேவைகளை வழங்கும் நம்பகமான நிறுவனமாகத் திகழ்கிறது.\n\nதேர்தல் பயணத்தில் $candidates-க்கும் மேற்பட்ட வேட்பாளர்களுக்கு வெற்றிகரமாக வழிகாட்டியுள்ளோம்.\n\nஎங்கள் செயல்பாடுகள் ஆறு மாநிலங்களில் விரிந்துள்ளன; நவீன அரசியல் பிரச்சாரங்களுக்கான மேம்பட்ட மற்றும் தொழில்நுட்பம் சார்ந்த தீர்வுகளை வழங்குகிறோம்.';
+    return 'கோட்கிராஃப்ட் சொல்யூஷன்ஸில் நவீன வணிகங்கள் மற்றும் நிறுவனங்களுக்கான வலை, மொபைல், AI மற்றும் எண்டர்பிரைஸ் மென்பொருட்களை நாங்கள் உருவாக்குகிறோம்.\n\n$years+ ஆண்டுகள் பொறியியல் அனுபவத்துடன் எங்கள் 6-படி செயல்முறை Discover → Plan → Design → Develop → Deploy → Support என அமைந்துள்ளது.\n\nமுதன்மை மதிப்புகள்: எளிமை • தரம் • ஒத்துழைப்பு • பொறுப்பு • தாக்கம்';
   }
 
   @override
-  String get about_softwareTitle => 'எங்கள் மென்பொருள் தீர்வுகள்';
+  String get about_softwareTitle => 'தயாரிப்புகள் மற்றும் தீர்வுகள்';
 
   @override
   String get about_softwareIntro =>
-      'இந்தியாவில் அரசியல் தலைவர்களுக்காக பிரத்யேகமாக உருவாக்கப்பட்ட முதல் மூன்று மென்பொருள் தீர்வுகளை உருவாக்கிய பெருமையை கிருஷ்ணா கன்சல்டன்ட் கொண்டுள்ளது:';
+      'கோட்கிராஃப்ட் சொல்யூஷன்ஸ் தேர்தல் மேலாண்மை, AI மற்றும் வணிக செயல்பாடுகளுக்கான நவீன டிஜிட்டல் தயாரிப்புகளை உருவாக்குகிறது:';
 
   @override
-  String get about_software1 => 'சாணக்யா';
+  String get about_software1 =>
+      'கிருஷ்ணநீதி — அரசியல் மேலாண்மை தளம் (வெப் / கிளவுட்)';
 
   @override
-  String get about_software2 => 'ஆட்டோ டயல்';
+  String get about_software2 =>
+      'வோட்டர் கனெக்ட் ப்ரோ — தேர்தல் மேலாண்மை செயலி (Android / iOS)';
 
   @override
-  String get about_software3 => 'ஆன்லைன் அலுவலகம்';
+  String get about_software3 =>
+      'பில்ட்விஷன் AI — 3D / AR / VR கட்டுமானத் தொழில்நுட்பம்';
+
+  @override
+  String get about_software4 =>
+      'லெட்ஜர் ஓஎஸ் (LedgerOS) — கிளவுட் வணிக மேலாண்மை & ERP';
 
   @override
   String get about_servicesTitle => 'எங்கள் சேவைகள்';
 
   @override
   String get about_servicesDesc =>
-      'தரவு மேலாண்மை, சாவடி திட்டமிடல், தேர்தல் வியூகம் மற்றும் களப் பிரச்சார செயல்பாடு முதல் டிஜிட்டல் தொடர்பு வரை — அனைத்து தேர்தல் சேவைகளையும் ஒரே கூரையின் கீழ் வழங்குகிறோம்.';
+      'மென்பொருள் பொறியியல், சிஸ்டம் ஆர்க்கிடெக்சர் மற்றும் UI/UX வடிவமைப்பிலிருந்து கஸ்டம் வெப் & மொபைல் செயலிகள், AI & ஆட்டோமேஷன் தீர்வுகள் மற்றும் 24/7 கிளவுட் ஆதரவு வரை அனைத்தையும் ஒரே கூரையின் கீழ் வழங்குகிறோம்.';
 
   @override
   String get about_contactUs => 'எங்களைத் தொடர்பு கொள்ள';
 
   @override
-  String get about_office => 'அலுவலகம்';
+  String get about_office => 'புனே தலைமையகம்';
 
   @override
-  String get about_officeAddress => 'புனே, மகாராஷ்டிரா';
+  String get about_officeAddress =>
+      'விநாயக், பிளாட் எண் 1/13, தரைத்தளம், பிரபாத் ரோடு லேன் எண் 10, சஞ்சீவன் ஆயுர்வேத் அருகில், டெக்கான், புனே 411004, மகாராஷ்டிரா';
 
   @override
   String about_copyright(String year) {
-    return '© $year கிருஷ்ணா கன்சல்டன்ட். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.';
+    return '© $year கோட்கிராஃப்ட் சொல்யூஷன்ஸ். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.';
   }
 
   @override
@@ -1235,7 +1243,7 @@ class AppLocalizationsTa extends AppLocalizations {
   }
 
   @override
-  String get about_brandShort => 'கிருஷ்ணா கன்சல்டன்ட்';
+  String get about_brandShort => 'கோட்கிராஃப்ட் சொல்யூஷன்ஸ்';
 
   @override
   String get about_overview => 'மேலோட்டம்';
@@ -1788,4 +1796,239 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get common_apply => 'பயன்படுத்து';
+
+  @override
+  String get voter_relation => 'உறவினர் பெயர்';
+
+  @override
+  String get voter_relationType => 'உறவு வகை';
+
+  @override
+  String get voter_relFather => 'தந்தை';
+
+  @override
+  String get voter_relHusband => 'கணவர்';
+
+  @override
+  String get voter_relMother => 'தாய்';
+
+  @override
+  String get voter_relWife => 'மனைவி';
+
+  @override
+  String get voter_relOther => 'மற்றவை';
+
+  @override
+  String get voter_relGuardian => 'பாதுகாவலர்';
+
+  @override
+  String get voter_familyMembers => 'குடும்ப உறுப்பினர்கள்';
+
+  @override
+  String get voter_noFamilyMembers =>
+      'இந்த வாக்குச்சாவடி/வீட்டில் வேறு குடும்ப உறுப்பினர்கள் இல்லை.';
+
+  @override
+  String get voter_relSon => 'மகன்';
+
+  @override
+  String get voter_relDaughter => 'மகள்';
+
+  @override
+  String get voter_relBrother => 'சகோதரன்';
+
+  @override
+  String get voter_relSister => 'சகோதரி';
+
+  @override
+  String get voter_relHead => 'குடும்பத் தலைவர்';
+
+  @override
+  String get voter_relDaughterInLaw => 'மருமகள்';
+
+  @override
+  String get voter_relGrandson => 'பேரன்';
+
+  @override
+  String get voter_relGranddaughter => 'பேத்தி';
+
+  @override
+  String get voter_relGranddaughterInLaw => 'பேரன் மனைவி';
+
+  @override
+  String get voter_relSisterInLaw => 'மைத்துனி';
+
+  @override
+  String get voter_relNephew => 'மருமகன்';
+
+  @override
+  String get voter_relNiece => 'மருமகள்';
+
+  @override
+  String get voter_relGreatGrandson => 'கொள்ளுப் பேரன்';
+
+  @override
+  String get voter_relGreatGranddaughter => 'கொள்ளுப் பேத்தி';
+
+  @override
+  String get voter_relRelative => 'குடும்பம்';
+
+  @override
+  String get voter_acNo => 'தொகுதி எண்';
+
+  @override
+  String get voter_birthday => 'பிறந்தநாள்';
+
+  @override
+  String get voter_campaignSurveyTitle => 'ஆய்வு மற்றும் பிரச்சார நிலை';
+
+  @override
+  String get voter_votingStatus => 'வாக்களிப்பு நிலை';
+
+  @override
+  String get voter_visitedBy => 'சந்தித்தவர் / பணியாளர்';
+
+  @override
+  String get voter_favourStatus => 'ஆதரவு நிலை';
+
+  @override
+  String get voter_surveyStatus => 'ஆய்வு நிலை';
+
+  @override
+  String get voter_roleTag => 'பங்கு / பிரிவு';
+
+  @override
+  String get voter_specialVoter => 'சிறப்பு வாக்காளர்';
+
+  @override
+  String get voter_deceased => 'இறந்தவர்';
+
+  @override
+  String get voter_yes => 'ஆம்';
+
+  @override
+  String get voter_visited => 'சந்தித்தது';
+
+  @override
+  String get voter_notVisited => 'நிலுவையில்';
+
+  @override
+  String get voter_editDetails => 'விவரங்களைத் திருத்து';
+
+  @override
+  String get voter_updateDetails => 'விவரங்களைப் புதுப்பி';
+
+  @override
+  String get voter_editExistingTitle => 'உள்ள விவரங்களைத் திருத்து';
+
+  @override
+  String get voter_editExistingSubtitle =>
+      'இந்த வாக்காளர் சுயவிவரத்தில் ஏற்கனவே உள்ள தகவலை மாற்றவும்.';
+
+  @override
+  String get voter_updateMissingTitle => 'இல்லாத விவரங்களைப் புதுப்பி';
+
+  @override
+  String get voter_updateMissingSubtitle =>
+      'இந்த வாக்காளர் சுயவிவரத்தில் இன்னும் இல்லாத தகவலை நிரப்பவும்.';
+
+  @override
+  String get voter_noExistingEditable =>
+      'திருத்தக்கூடிய தற்போதைய விவரங்கள் இல்லை. தகவலைச் சேர்க்க விவரங்களைப் புதுப்பி என்பதைப் பயன்படுத்தவும்.';
+
+  @override
+  String get voter_allFieldsFilled =>
+      'அனைத்து விவரங்களும் ஏற்கனவே நிரப்பப்பட்டுள்ளன. மாற்ற விவரங்களைத் திருத்து என்பதைப் பயன்படுத்தவும்.';
+
+  @override
+  String get voter_fullNameLocal => 'முழுப் பெயர் (வட்டார மொழி)';
+
+  @override
+  String get voter_fullNameEng => 'முழுப் பெயர் (ஆங்கிலம்)';
+
+  @override
+  String get voter_relationLocal => 'உறவினர் பெயர் (வட்டார மொழி)';
+
+  @override
+  String get voter_relationEng => 'உறவினர் பெயர் (ஆங்கிலம்)';
+
+  @override
+  String get voter_saveChanges => 'மாற்றங்களைச் சேமி';
+
+  @override
+  String get voter_saving => 'சேமிக்கிறது...';
+
+  @override
+  String get voter_detailsUpdated => 'வாக்காளர் விவரங்கள் புதுப்பிக்கப்பட்டன';
+
+  @override
+  String get team_title => 'என் குழு';
+
+  @override
+  String get team_subtitle => 'ஐடி மற்றும் அம்ச அணுகல்';
+
+  @override
+  String get team_addMember => 'உறுப்பினர் சேர்';
+
+  @override
+  String get team_editMember => 'உறுப்பினர் திருத்து';
+
+  @override
+  String get team_deleteMember => 'உறுப்பினர் நீக்கு';
+
+  @override
+  String team_deleteConfirm(String name) {
+    return '$name ஐ நீக்கவா?';
+  }
+
+  @override
+  String get team_loginId => 'உள்நுழைவு ஐடி';
+
+  @override
+  String get team_loginIdHint => 'எ.கா. booth_01 அல்லது மின்னஞ்சல்';
+
+  @override
+  String get team_password => 'கடவுச்சொல்';
+
+  @override
+  String get team_newPasswordHint => 'தற்போதையதை வைத்திருக்க காலியாக விடவும்';
+
+  @override
+  String get team_role => 'பங்கு';
+
+  @override
+  String get team_status => 'நிலை';
+
+  @override
+  String get team_active => 'செயலில்';
+
+  @override
+  String get team_suspended => 'நிறுத்தப்பட்டது';
+
+  @override
+  String get team_fullAccess => 'முழு அணுகல்';
+
+  @override
+  String team_selectedFeatures(String count) {
+    return '$count அம்சங்கள்';
+  }
+
+  @override
+  String get team_selectAll => 'அனைத்தும்';
+
+  @override
+  String get team_clearAll => 'ஏதுமில்லை';
+
+  @override
+  String get team_noMembers => 'குழு உறுப்பினர்கள் இல்லை';
+
+  @override
+  String get team_noMembersSubtitle =>
+      'ஐடி சேர்த்து அம்சங்களைத் தேர்ந்தெடுக்கவும்.';
+
+  @override
+  String get team_credentialsReady => 'கணக்கு உருவாக்கப்பட்டது';
+
+  @override
+  String get team_featurePermissions => 'அம்ச அணுகல்';
 }

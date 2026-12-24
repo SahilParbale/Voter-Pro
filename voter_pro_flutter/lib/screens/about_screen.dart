@@ -14,22 +14,20 @@ import 'package:voter_pro_flutter/widgets/app_ui.dart';
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
 
-  Future<void> _makePhoneCall(
+  Future<void> _launchUriOrCopy(
     BuildContext context,
     AppLocalizations l10n,
-    String phoneNumber,
+    Uri uri,
+    String copyValue,
   ) async {
-    final Uri launchUri = Uri(scheme: 'tel', path: phoneNumber);
-    if (await canLaunchUrl(launchUri)) {
-      await launchUrl(launchUri);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
     } else if (context.mounted) {
-      await Clipboard.setData(ClipboardData(text: phoneNumber));
+      await Clipboard.setData(ClipboardData(text: copyValue));
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              l10n.about_phoneCopied(L10nFormat.digits(context, phoneNumber)),
-            ),
+            content: Text(l10n.about_phoneCopied(copyValue)),
           ),
         );
       }
@@ -45,10 +43,15 @@ class AboutScreen extends ConsumerWidget {
       l10n.about_software1,
       l10n.about_software2,
       l10n.about_software3,
+      l10n.about_software4,
     ];
 
-    const contactNumbers = ['8788114603', '7774035759', '7744907807'];
-    final yearsStr = L10nFormat.digits(context, '30');
+    const contactNumbers = ['8788114603', '7058731515'];
+    const contactEmail = 'info@codecraft.net.in';
+    const websiteDisplay = 'www.codecraft.net.in';
+    const websiteUrl = 'https://www.codecraft.net.in';
+    const mapsUrl = 'https://maps.google.com/?q=Prabhat+Road+Pune+411004';
+    final yearsStr = L10nFormat.digits(context, '15');
     final candidatesStr = L10nFormat.digits(context, '1500');
     final yearStr = L10nFormat.digits(context, '2026');
 
@@ -66,22 +69,21 @@ class AboutScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     Container(
-                      width: 88,
-                      height: 88,
+                      width: 96,
+                      height: 96,
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: AppTheme.brand50,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(24),
                         border: Border.all(color: AppTheme.brand200, width: 1.5),
                       ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.business_rounded,
-                            size: 42,
-                            color: AppTheme.primaryDark,
-                          ),
+                      child: Image.asset(
+                        'assets/images/codecraft_logo.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.business_rounded,
+                          size: 42,
+                          color: AppTheme.primaryDark,
                         ),
                       ),
                     ),
@@ -164,12 +166,14 @@ class AboutScreen extends ConsumerWidget {
                               color: AppTheme.primaryDark,
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              software,
-                              style: GoogleFonts.inter(
-                                fontWeight: FontWeight.w500,
-                                color: AppTheme.primaryDark,
-                                fontSize: 14.5,
+                            Expanded(
+                              child: Text(
+                                software,
+                                style: GoogleFonts.inter(
+                                  fontWeight: FontWeight.w500,
+                                  color: AppTheme.primaryDark,
+                                  fontSize: 14.5,
+                                ),
                               ),
                             ),
                           ],
@@ -213,94 +217,101 @@ class AboutScreen extends ConsumerWidget {
                     ),
                     const Divider(height: 22),
                     ...contactNumbers.map(
-                      (number) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: InkWell(
-                          onTap: () => _makePhoneCall(context, l10n, number),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: AppTheme.surfaceSubtle,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppTheme.lightBorder),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.successColor.withValues(alpha: 0.12),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.call_rounded,
-                                    size: 16,
-                                    color: AppTheme.successColor,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    L10nFormat.digits(context, number),
-                                    style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppTheme.inkPrimary,
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                    ),
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.arrow_outward_rounded,
-                                  size: 16,
-                                  color: AppTheme.inkMuted,
-                                ),
-                              ],
-                            ),
-                          ),
+                      (number) => _buildContactTile(
+                        onTap: () => _launchUriOrCopy(
+                          context,
+                          l10n,
+                          Uri(scheme: 'tel', path: '+91$number'),
+                          L10nFormat.digits(context, number),
                         ),
+                        icon: Icons.call_rounded,
+                        iconColor: AppTheme.successColor,
+                        iconBg: AppTheme.successColor.withValues(alpha: 0.12),
+                        label: L10nFormat.digits(context, number),
+                        tabularFigures: true,
                       ),
                     ),
-                    const Divider(height: 22),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: const BoxDecoration(
-                            color: AppTheme.brand50,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.location_on_rounded,
-                            size: 18,
-                            color: AppTheme.primaryDark,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.about_office,
-                                style: GoogleFonts.inter(
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 14,
-                                  color: AppTheme.inkPrimary,
-                                ),
+                    _buildContactTile(
+                      onTap: () => _launchUriOrCopy(
+                        context,
+                        l10n,
+                        Uri(scheme: 'mailto', path: contactEmail),
+                        contactEmail,
+                      ),
+                      icon: Icons.email_rounded,
+                      iconColor: AppTheme.primaryDark,
+                      iconBg: AppTheme.brand50,
+                      label: contactEmail,
+                    ),
+                    _buildContactTile(
+                      onTap: () => _launchUriOrCopy(
+                        context,
+                        l10n,
+                        Uri.parse(websiteUrl),
+                        websiteUrl,
+                      ),
+                      icon: Icons.language_rounded,
+                      iconColor: AppTheme.primaryDark,
+                      iconBg: AppTheme.brand50,
+                      label: websiteDisplay,
+                    ),
+                    const Divider(height: 16),
+                    InkWell(
+                      onTap: () => _launchUriOrCopy(
+                        context,
+                        l10n,
+                        Uri.parse(mapsUrl),
+                        l10n.about_officeAddress,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(9),
+                              decoration: const BoxDecoration(
+                                color: AppTheme.brand50,
+                                shape: BoxShape.circle,
                               ),
-                              Text(
-                                l10n.about_officeAddress,
-                                style: GoogleFonts.inter(
-                                  color: AppTheme.inkMuted,
-                                  fontSize: 13,
-                                ),
+                              child: const Icon(
+                                Icons.location_on_rounded,
+                                size: 18,
+                                color: AppTheme.primaryDark,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.about_office,
+                                    style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14,
+                                      color: AppTheme.inkPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    l10n.about_officeAddress,
+                                    style: GoogleFonts.inter(
+                                      color: AppTheme.inkMuted,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.arrow_outward_rounded,
+                              size: 16,
+                              color: AppTheme.inkMuted,
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
@@ -331,6 +342,62 @@ class AboutScreen extends ConsumerWidget {
           ),
           Expanded(child: content),
         ],
+      ),
+    );
+  }
+
+  Widget _buildContactTile({
+    required VoidCallback onTap,
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String label,
+    bool tabularFigures = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceSubtle,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.lightBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 16, color: iconColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.inkPrimary,
+                    fontFeatures: tabularFigures
+                        ? const [FontFeature.tabularFigures()]
+                        : null,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.arrow_outward_rounded,
+                size: 16,
+                color: AppTheme.inkMuted,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

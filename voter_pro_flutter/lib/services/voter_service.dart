@@ -2448,7 +2448,7 @@ class VoterService {
         : 'p0:$pageSize';
 
     final raw = await _cache.getOrFetch<Map<String, dynamic>>(
-      key: 'tenant:$tenantId:family_voting:$normPart:${safeSearch.toLowerCase()}:$cursorSig',
+      key: 'tenant:$tenantId:family_voting:v5:$normPart:${safeSearch.toLowerCase()}:$cursorSig',
       softTtl: const Duration(minutes: 1),
       hardTtl: const Duration(minutes: 15),
       forceRefresh: forceRefresh,
@@ -2456,65 +2456,966 @@ class VoterService {
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
         try {
-          final res = await _supabase.rpc('get_tenant_family_voting_groups', params: {
-            'p_tenant_id': tenantId,
-            'p_part_no': normPart,
-            'p_search': safeSearch,
-            'p_cursor_total': cursorTotal,
-            'p_cursor_part': cursorPart,
-            'p_cursor_house': cursorHouse,
-            'p_limit': pageSize,
-          });
-          return Map<String, dynamic>.from(res as Map);
-        } on PostgrestException catch (e) {
-          if (!_isStatementTimeout(e) || safeSearch.isEmpty) rethrow;
-          final matched = await _runPartitionedVoterQuery(
-            page: 0,
-            pageSize: 100,
-            alreadySinglePart: normPart != 'ALL',
-            omitDbOrderOnScan: true,
-            stopEarlyOnFirstPage: true,
-            applyFilters: (q) {
-              if (normPart != 'ALL') q = q.eq('part_no', normPart);
-              return _applyComplaintTermFilter(q, safeSearch);
-            },
-          );
-          final grouped = <String, Map<String, dynamic>>{};
-          for (final r in matched) {
-            final p = (r['part_no']?.toString() ?? '').trim();
-            final h = (r['house_number']?.toString() ?? '').trim();
-            if (p.isEmpty || h.isEmpty) continue;
-            final gk = '$p::$h';
-            final g = grouped.putIfAbsent(gk, () {
-              final voted = (r['has_voted'] == true || r['favor_status'] == 'voted') ? 1 : 0;
-              return {
-                'part_no': p,
-                'house_number': h,
-                'total_count': 1,
-                'voted_count': voted,
-                'sample_head': r['applicant_full_name'] ?? r['applicant_full_name_l1'] ?? '',
-              };
-            });
-            if (g['sample_head'] != (r['applicant_full_name'] ?? r['applicant_full_name_l1'] ?? '')) {
-              g['total_count'] = (g['total_count'] as int) + 1;
-              if (r['has_voted'] == true || r['favor_status'] == 'voted') {
-                g['voted_count'] = (g['voted_count'] as int) + 1;
+          final res = await _supabase
+              .rpc('get_tenant_family_voting_groups', params: {
+                'p_tenant_id': tenantId,
+                'p_part_no': normPart,
+                'p_search': safeSearch,
+                'p_cursor_total': cursorTotal,
+                'p_cursor_part': cursorPart,
+                'p_cursor_house': cursorHouse,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 8));
+          final parsed = Map<String, dynamic>.from(res as Map);
+          // Only apply the old >20 chawl-crowd guard if the backend is still
+          // running the legacy un-migrated house-number RPC (without `family_code`).
+          if (safeSearch.isEmpty && pageSize > 0) {
+            final groups = List<Map<String, dynamic>>.from(
+              (parsed['groups'] as List?) ?? const [],
+            );
+            final hasTreeSchema = groups.any((g) => g.containsKey('family_code'));
+            if (!hasTreeSchema) {
+              final sanitized = groups.where((g) {
+                final cnt = (g['total_members'] as num?)?.toInt() ?? 0;
+                return cnt >= 2 && cnt <= 20;
+              }).toList();
+              if (sanitized.length != groups.length && sanitized.isNotEmpty) {
+                parsed['groups'] = sanitized;
               }
             }
           }
-          final groups = grouped.values.take(pageSize).toList();
-          return {'groups': groups};
+          return parsed;
+        } on TimeoutException {
+          return _fallbackFamilyVotingGroups(
+            normPart: normPart,
+            safeSearch: safeSearch,
+            pageSize: pageSize,
+          );
+        } on PostgrestException catch (e) {
+          if (!_isStatementTimeout(e) || safeSearch.isEmpty) rethrow;
+          return _fallbackFamilyVotingGroups(
+            normPart: normPart,
+            safeSearch: safeSearch,
+            pageSize: pageSize,
+          );
         }
       },
     );
 
-    final groups = (raw['groups'] as List?) ?? const [];
+    final groups = ((raw['groups'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where(
+          (g) => safeSearch.isEmpty || familyGroupMatchesStrictSearch(g, safeSearch),
+        )
+        .toList();
     return CursorMapPage(
-      items: groups.map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+      items: groups,
       nextCursorInt: (raw['next_cursor_total'] as num?)?.toInt(),
       nextCursorText: raw['next_cursor_part']?.toString(),
       nextCursorSubText: raw['next_cursor_house']?.toString(),
       nextCursorId: raw['next_cursor_house']?.toString(),
+    );
+  }
+
+  /// Enforces strict whole-word first/last name matching on family search results
+  /// so searching `"arun"` never surfaces `"Varun"`, `"Varuna"`, `"Karuna"`, or
+  /// middle-name-only matches.
+  @visibleForTesting
+  static bool familyGroupMatchesStrictSearch(
+    Map<String, dynamic> group,
+    String rawQuery,
+  ) {
+    final clean = _sanitizeFilterTerm(rawQuery);
+    if (clean.isEmpty) return true;
+    final members = (group['members'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    if (members.any((m) => matchesLocalSearchQuery(m, clean))) {
+      return true;
+    }
+    if (_digitsOnlyRe.hasMatch(clean)) {
+      final groupHouse = (group['house_number'] ?? '').toString();
+      if (_houseNumberParts(groupHouse).contains(clean)) return true;
+    }
+    return false;
+  }
+
+  Future<Map<String, dynamic>> _fallbackFamilyVotingGroups({
+    required String normPart,
+    required String safeSearch,
+    required int pageSize,
+  }) async {
+    final matched = await _runPartitionedVoterQuery(
+      page: 0,
+      pageSize: safeSearch.isNotEmpty ? 45 : 160,
+      alreadySinglePart: normPart != 'ALL',
+      omitDbOrderOnScan: true,
+      stopEarlyOnFirstPage: true,
+      applyFilters: (q) {
+        if (normPart != 'ALL') q = q.eq('part_no', normPart);
+        if (safeSearch.isNotEmpty) {
+          q = _applyComplaintTermFilter(q, safeSearch);
+        }
+        return q;
+      },
+    );
+
+    if (matched.isEmpty) return {'groups': const []};
+
+    List<Map<String, dynamic>> cohortRows = matched;
+    if (safeSearch.isNotEmpty) {
+      // Fetch full (part_no, surname) cohorts around the search hits so single
+      // matched individuals link up with their complete families (spouse,
+      // parents, children) before building trees.
+      final orPairs = <String>[];
+      final seenPairs = <String>{};
+      for (final m in matched) {
+        final part = (m['part_no'] ?? '').toString().trim();
+        final lnEn = (m['applicant_last_name_l1'] ?? '').toString().trim();
+        final lnMr = (m['applicant_last_name'] ?? '').toString().trim();
+        if (part.isEmpty) continue;
+        if (lnEn.isNotEmpty && seenPairs.add('$part:en:$lnEn')) {
+          orPairs.add(
+            'and(part_no.eq.${_quotePostgrestVal(part)},applicant_last_name_l1.eq.${_quotePostgrestVal(lnEn)})',
+          );
+        } else if (lnMr.isNotEmpty && seenPairs.add('$part:mr:$lnMr')) {
+          orPairs.add(
+            'and(part_no.eq.${_quotePostgrestVal(part)},applicant_last_name.eq.${_quotePostgrestVal(lnMr)})',
+          );
+        }
+        if (orPairs.length >= 25) break;
+      }
+      if (orPairs.isNotEmpty) {
+        try {
+          final resp = await _supabase
+              .from(kVotersTable)
+              .select(listColumns)
+              .eq('tenant_id', tenantId)
+              .or(orPairs.join(','))
+              .limit(600)
+              .timeout(const Duration(seconds: 8));
+          cohortRows = List<Map<String, dynamic>>.from(resp);
+        } catch (_) {}
+      }
+    }
+
+    final trees = buildFamilyTreesFromVoters(cohortRows)
+        .where(
+          (g) => safeSearch.isEmpty || familyGroupMatchesStrictSearch(g, safeSearch),
+        )
+        .toList();
+    return {'groups': trees.take(pageSize).toList()};
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hierarchical Family-Wise Tree Builder (Steps 1-6 + Edge Cases)
+  // ---------------------------------------------------------------------------
+
+  static final RegExp _numTokensRe = RegExp(r'\d+');
+  static const Set<String> _junkHouses = {
+    '0',
+    'na',
+    'n/a',
+    'nil',
+    'none',
+    'others',
+    '-',
+  };
+
+  static List<String> _nameTokens(String raw) {
+    final norm = _sanitizeFilterTerm(raw).toLowerCase();
+    if (norm.isEmpty) return const [];
+    return norm.split(_tokenSplitRe).where((t) => t.isNotEmpty).toList();
+  }
+
+  static List<String> _houseNumberParts(String raw) {
+    final norm = L10nFormat.normalizeAsciiDigits(raw).trim();
+    if (norm.isEmpty || _junkHouses.contains(norm.toLowerCase())) {
+      return const [];
+    }
+    return _numTokensRe.allMatches(norm).map((m) => m.group(0)!).toList();
+  }
+
+  static String _primaryLastToken(Map<String, dynamic> v) {
+    final lnEn = _nameTokens((v['applicant_last_name_l1'] ?? '').toString());
+    if (lnEn.isNotEmpty) return lnEn.last;
+    final fullEn = _nameTokens((v['applicant_full_name_l1'] ?? '').toString());
+    if (fullEn.isNotEmpty) return fullEn.last;
+    final lnMr = _nameTokens((v['applicant_last_name'] ?? '').toString());
+    if (lnMr.isNotEmpty) return lnMr.last;
+    final fullMr = _nameTokens((v['applicant_full_name'] ?? '').toString());
+    if (fullMr.isNotEmpty) return fullMr.last;
+    return '';
+  }
+
+  static List<String> _fullTokensEn(Map<String, dynamic> v) {
+    final en = _nameTokens((v['applicant_full_name_l1'] ?? '').toString());
+    return en.isNotEmpty
+        ? en
+        : _nameTokens((v['applicant_full_name'] ?? '').toString());
+  }
+
+  static List<String> _relTokens(Map<String, dynamic> v) {
+    final en = _nameTokens((v['relation_full_name_l1'] ?? '').toString());
+    return en.isNotEmpty
+        ? en
+        : _nameTokens((v['relation_full_name'] ?? '').toString());
+  }
+
+  static bool _relMentionsPerson(
+    List<String> relTokens,
+    List<String> personTokens,
+  ) {
+    if (relTokens.isEmpty || personTokens.isEmpty) return false;
+    return relTokens.first == personTokens.first &&
+        relTokens.last == personTokens.last;
+  }
+
+  static bool _famTokenClose(String a, String b) {
+    if (a == b) return true;
+    if (a.length < 5 || b.length < 5 || (a.length - b.length).abs() > 1) {
+      return false;
+    }
+    if (a.length == b.length) {
+      var diffs = 0;
+      for (var i = 0; i < a.length; i++) {
+        if (a.codeUnitAt(i) != b.codeUnitAt(i)) {
+          diffs++;
+          if (diffs > 1) return false;
+        }
+      }
+      return true;
+    }
+    final longer = a.length > b.length ? a : b;
+    final shorter = a.length > b.length ? b : a;
+    var i = 0;
+    var j = 0;
+    var diffs = 0;
+    while (i < longer.length && j < shorter.length) {
+      if (longer.codeUnitAt(i) != shorter.codeUnitAt(j)) {
+        diffs++;
+        if (diffs > 1) return false;
+        i++;
+      } else {
+        i++;
+        j++;
+      }
+    }
+    return true;
+  }
+
+  static bool _famNameMatches(
+    String rf,
+    String rl,
+    String pf,
+    String pl,
+  ) {
+    if (rf.isEmpty || pf.isEmpty) return false;
+    if (rl.isNotEmpty && pl.isNotEmpty && rl != pl && !_famTokenClose(rl, pl)) {
+      return false;
+    }
+    return rf == pf || _famTokenClose(rf, pf);
+  }
+
+  static String _normAddrForBucket(Map<String, dynamic> v) {
+    final raw = (v['v_address_l1'] ?? '').toString().trim().isNotEmpty
+        ? (v['v_address_l1'] ?? '').toString()
+        : (v['v_address'] ?? '').toString();
+    return _sanitizeFilterTerm(raw).toLowerCase();
+  }
+
+  static String _normHouseRaw(Map<String, dynamic> v) {
+    final raw = (v['house_number'] ?? '').toString().trim();
+    final low = raw.toLowerCase();
+    if (low.isEmpty || _junkHouses.contains(low) || low == '00' || low == '.') {
+      return '';
+    }
+    return low.replaceAll(RegExp(r'\s+'), ' ');
+  }
+
+  static String _normGenderChar(Map<String, dynamic> v) {
+    final g = (v['gender'] ?? '').toString().trim().toUpperCase();
+    if (g.isEmpty) return '';
+    return g[0];
+  }
+
+  static bool _samePlaceInBucket(
+    Map<String, dynamic> a,
+    Map<String, dynamic> b, {
+    required String aHraw,
+    required String bHraw,
+    required Set<String> aHnums,
+    required Set<String> bHnums,
+    required String aAddr,
+    required String bAddr,
+    required String aRf,
+    required String aRl,
+    required String bRf,
+    required String bRl,
+    required String aF,
+    required String aL,
+    required String bF,
+    required String bL,
+  }) {
+    if (aHraw.isNotEmpty && bHraw.isNotEmpty) {
+      if (aHraw == bHraw) {
+        final aPre = aAddr.length > 24 ? aAddr.substring(0, 24) : aAddr;
+        final bPre = bAddr.length > 24 ? bAddr.substring(0, 24) : bAddr;
+        if (aAddr.isEmpty || bAddr.isEmpty || aPre == bPre) return true;
+      }
+      if (aHnums.isNotEmpty &&
+          bHnums.isNotEmpty &&
+          (aHnums.containsAll(bHnums) || bHnums.containsAll(aHnums))) {
+        return true;
+      }
+      return false;
+    }
+
+    if (aAddr.isNotEmpty && bAddr.isNotEmpty && aAddr == bAddr) return true;
+    if (_famNameMatches(aRf, aRl, bF, bL) || _famNameMatches(bRf, bRl, aF, aL)) {
+      return true;
+    }
+    if (aRf.isNotEmpty && aRf == bRf && aRl == bRl) return true;
+    return false;
+  }
+
+  /// Builds hierarchical family trees (`FAM-001`, `FAM-002`, ...) from [voters]
+  /// using Steps 1-6 + Both Real-Life Missing-Parent Edge Cases, returning
+  /// groups ordered largest-first with members ordered in DFS tree preorder.
+  @visibleForTesting
+  static List<Map<String, dynamic>> buildFamilyTreesFromVoters(
+    List<Map<String, dynamic>> voters, {
+    int startingSeq = 1,
+    int minMembers = 2,
+  }) {
+    // Dedup input voters by id/epic
+    final seen = <String>{};
+    final items = <_FamItem>[];
+    for (var i = 0; i < voters.length; i++) {
+      final v = voters[i];
+      if (v['is_dead'] == true) continue;
+      final vid = (v['id'] ?? v['epic_number'] ?? 'row_$i').toString();
+      if (!seen.add(vid)) continue;
+
+      final toks = _fullTokensEn(v);
+      final explicitLast = _primaryLastToken(v);
+      final last = toks.isNotEmpty ? toks.last : explicitLast;
+      if (last.isEmpty) continue;
+      final first = toks.isNotEmpty ? toks.first : '';
+      final mid = toks.length >= 3 ? toks[1] : '';
+
+      final rToks = _relTokens(v);
+      final rFirst = rToks.isNotEmpty ? rToks.first : '';
+      final rLast = rToks.length >= 2 ? rToks.last : '';
+      final rType = (v['relation_type'] ?? '').toString().trim().toUpperCase();
+
+      final hraw = _normHouseRaw(v);
+      final hnums = hraw.isEmpty
+          ? const <String>{}
+          : _houseNumberParts((v['house_number'] ?? '').toString()).toSet();
+
+      items.add(_FamItem(
+        raw: v,
+        key: vid,
+        part: (v['part_no'] ?? '').toString().trim().isEmpty
+            ? 'Others'
+            : (v['part_no'] ?? '').toString().trim(),
+        first: first,
+        middle: mid,
+        last: last,
+        rFirst: rFirst,
+        rLast: rLast,
+        rType: rType,
+        hraw: hraw,
+        hnums: hnums,
+        addr: _normAddrForBucket(v),
+        age: (v['age'] as num?)?.toInt(),
+        gender: _normGenderChar(v),
+        slno: int.tryParse((v['slnoinpart'] ?? '').toString()) ?? 999999999,
+      ));
+    }
+
+    // Group by (part_no, surname)
+    final byPs = <String, List<_FamItem>>{};
+    for (final it in items) {
+      byPs.putIfAbsent('${it.part}::${it.last}', () => []).add(it);
+    }
+
+    final builtGroups = <_BuiltFamTree>[];
+
+    for (final psEntry in byPs.entries) {
+      final slice = psEntry.value;
+      if (slice.length < minMembers) continue;
+
+      // Sort slice oldest -> youngest, Male first, slno ASC
+      slice.sort((a, b) {
+        final ageCmp = (b.age ?? -1).compareTo(a.age ?? -1);
+        if (ageCmp != 0) return ageCmp;
+        final mA = a.gender == 'M' ? 0 : 1;
+        final mB = b.gender == 'M' ? 0 : 1;
+        if (mA != mB) return mA.compareTo(mB);
+        final slCmp = a.slno.compareTo(b.slno);
+        if (slCmp != 0) return slCmp;
+        return a.key.compareTo(b.key);
+      });
+
+      // Step 1: Partition (part, surname) into connected place buckets
+      final n = slice.length;
+      final bucketIds = List<int>.filled(n, 0);
+      var bCount = 0;
+      for (var i = 0; i < n; i++) {
+        if (bucketIds[i] != 0) continue;
+        bCount++;
+        bucketIds[i] = bCount;
+        final q = <int>[i];
+        var qHead = 0;
+        while (qHead < q.length) {
+          final u = slice[q[qHead++]];
+          for (var w = 0; w < n; w++) {
+            if (bucketIds[w] != 0) continue;
+            final v = slice[w];
+            if (_samePlaceInBucket(
+              u.raw,
+              v.raw,
+              aHraw: u.hraw,
+              bHraw: v.hraw,
+              aHnums: u.hnums,
+              bHnums: v.hnums,
+              aAddr: u.addr,
+              bAddr: v.addr,
+              aRf: u.rFirst,
+              aRl: u.rLast,
+              bRf: v.rFirst,
+              bRl: v.rLast,
+              aF: u.first,
+              aL: u.last,
+              bF: v.first,
+              bL: v.last,
+            )) {
+              bucketIds[w] = bCount;
+              q.add(w);
+            }
+          }
+        }
+      }
+
+      // Steps 2-6 inside each bucket
+      final assigned = <String>{};
+      var localSeq = 0;
+      for (var b = 1; b <= bCount; b++) {
+        final bucket = <_FamItem>[];
+        for (var i = 0; i < n; i++) {
+          if (bucketIds[i] == b) bucket.add(slice[i]);
+        }
+        if (bucket.length < minMembers) continue;
+
+        for (final candH in bucket) {
+          if (assigned.contains(candH.key)) continue;
+
+          // Safeguard: if oldest unassigned is Female HSBN pointing to a living
+          // unassigned Male in the same bucket, promote that husband as Head.
+          var head = candH;
+          if (head.gender == 'F' &&
+              head.rType == 'HSBN' &&
+              head.rFirst.isNotEmpty) {
+            for (final m in bucket) {
+              if (!assigned.contains(m.key) &&
+                  m.gender == 'M' &&
+                  _famNameMatches(head.rFirst, head.rLast, m.first, m.last)) {
+                head = m;
+                break;
+              }
+            }
+          }
+
+          final nodes = <String, _FamNode>{};
+          final queue = <_FamNode>[];
+          var qHead = 0;
+
+          void attach(_FamItem item, String role, int level, _FamItem? parent) {
+            assigned.add(item.key);
+            final node = _FamNode(
+              item: item,
+              roleKey: role,
+              level: level,
+              parentKey: parent?.key,
+            );
+            nodes[item.key] = node;
+            queue.add(node);
+          }
+
+          attach(head, 'head', 1, null);
+
+          // Real-Life Case 1: Father passed away -> Widow is Head, children point FTHR/OTHER to missing Husband
+          if (head.gender == 'F' &&
+              head.rType == 'HSBN' &&
+              head.rFirst.isNotEmpty) {
+            for (final c in bucket) {
+              if (assigned.contains(c.key)) continue;
+              final ageOk = head.age == null ||
+                  c.age == null ||
+                  (head.age! - c.age!) >= 15;
+              if (!ageOk) continue;
+              final relMatchesMissing =
+                  (c.rType == 'FTHR' || c.rType == 'OTHER' || c.rType.isEmpty) &&
+                      c.rFirst.isNotEmpty &&
+                      _famNameMatches(
+                        c.rFirst,
+                        c.rLast,
+                        head.rFirst,
+                        head.rLast,
+                      );
+              final middleMatchesMissing =
+                  (c.rType.isEmpty || c.rType == 'OTHER') &&
+                      c.middle.isNotEmpty &&
+                      _famNameMatches(
+                        c.middle,
+                        c.last,
+                        head.rFirst,
+                        head.rLast,
+                      );
+              if (relMatchesMissing || middleMatchesMissing) {
+                attach(c, c.gender == 'F' ? 'daughter' : 'son', 2, head);
+              }
+            }
+          }
+
+          // Real-Life Case 2: Both parents passed away -> eldest child is Head, siblings share missing FTHR/MTHR
+          if ((head.rType == 'FTHR' || head.rType == 'MTHR') &&
+              head.rFirst.isNotEmpty) {
+            for (final c in bucket) {
+              if (assigned.contains(c.key)) continue;
+              if (c.rType == head.rType &&
+                  c.rFirst.isNotEmpty &&
+                  _famNameMatches(c.rFirst, c.rLast, head.rFirst, head.rLast)) {
+                attach(c, c.gender == 'F' ? 'sister' : 'brother', 1, head);
+              }
+            }
+          }
+
+          // Steps 3, 4, 5, 6: Expand spouses & descendants recursively downward
+          while (qHead < queue.length) {
+            final pNode = queue[qHead++];
+            final pv = pNode.item;
+
+            // Spouse (HSBN / WIFE when Male anchor)
+            if (pv.gender == 'M') {
+              for (final c in bucket) {
+                if (assigned.contains(c.key)) continue;
+                if (c.gender == 'F' &&
+                    (c.rType == 'HSBN' || c.rType == 'WIFE') &&
+                    _famNameMatches(c.rFirst, c.rLast, pv.first, pv.last)) {
+                  final sRole = switch (pNode.roleKey) {
+                    'head' => 'wife',
+                    'son' => 'daughter_in_law',
+                    'brother' => 'sister_in_law',
+                    'grandson' => 'granddaughter_in_law',
+                    _ => 'wife',
+                  };
+                  attach(c, sRole, pNode.level, pv);
+                }
+              }
+            }
+
+            // Children (Sons / Daughters / Grandchildren / Nephews / Great-Grandchildren)
+            for (final c in bucket) {
+              if (assigned.contains(c.key)) continue;
+              if (c.rType != 'FTHR' &&
+                  c.rType != 'MTHR' &&
+                  c.rType != 'OTHER' &&
+                  c.rType.isNotEmpty) {
+                continue;
+              }
+              if (c.rType == 'FTHR' && pv.gender != 'M') continue;
+              if (c.rType == 'MTHR' && pv.gender != 'F') continue;
+              if (pv.age != null &&
+                  c.age != null &&
+                  (pv.age! - c.age!) < 15) {
+                continue;
+              }
+              if (!_famNameMatches(c.rFirst, c.rLast, pv.first, pv.last)) {
+                continue;
+              }
+
+              final cRole = switch (pNode.roleKey) {
+                'head' || 'wife' => c.gender == 'F' ? 'daughter' : 'son',
+                'son' || 'daughter_in_law' =>
+                  c.gender == 'F' ? 'granddaughter' : 'grandson',
+                'brother' || 'sister_in_law' =>
+                  c.gender == 'F' ? 'niece' : 'nephew',
+                'grandson' || 'granddaughter_in_law' =>
+                  c.gender == 'F' ? 'great_granddaughter' : 'great_grandson',
+                _ => c.gender == 'F' ? 'daughter' : 'son',
+              };
+              attach(c, cRole, pNode.level + 1, pv);
+            }
+          }
+
+          if (nodes.length < minMembers) continue;
+
+          // Build DFS Preorder list: Head -> Spouse -> Children -> Siblings
+          final childrenByParent = <String, List<_FamNode>>{};
+          for (final nd in nodes.values) {
+            if (nd.parentKey != null) {
+              childrenByParent.putIfAbsent(nd.parentKey!, () => []).add(nd);
+            }
+          }
+          int dfsRank(String role) {
+            if (const {
+              'wife',
+              'daughter_in_law',
+              'sister_in_law',
+              'granddaughter_in_law',
+            }.contains(role)) {
+              return 0;
+            }
+            if (role == 'brother' || role == 'sister') return 2;
+            return 1;
+          }
+          for (final list in childrenByParent.values) {
+            list.sort((a, b) {
+              final rCmp = dfsRank(a.roleKey).compareTo(dfsRank(b.roleKey));
+              if (rCmp != 0) return rCmp;
+              final ageCmp = (b.item.age ?? -1).compareTo(a.item.age ?? -1);
+              if (ageCmp != 0) return ageCmp;
+              return a.item.slno.compareTo(b.item.slno);
+            });
+          }
+
+          final orderedMembers = <Map<String, dynamic>>[];
+          var ord = 0;
+          void walk(_FamNode node) {
+            ord++;
+            final copy = Map<String, dynamic>.from(node.item.raw);
+            copy['parent_voter_id'] = node.parentKey;
+            copy['tree_level'] = node.level;
+            copy['tree_order'] = ord;
+            copy['role_key'] = node.roleKey;
+            orderedMembers.add(copy);
+            final kids = childrenByParent[node.item.key];
+            if (kids != null) {
+              for (final k in kids) {
+                walk(k);
+              }
+            }
+          }
+          walk(nodes[head.key]!);
+
+          localSeq++;
+          builtGroups.add(_BuiltFamTree(
+            groupKey: '${head.part}::${head.last}::$localSeq',
+            partNo: head.part,
+            surname: head.last,
+            head: head,
+            members: orderedMembers,
+          ));
+        }
+      }
+    }
+
+    builtGroups.sort((a, b) {
+      final lenCmp = b.members.length.compareTo(a.members.length);
+      if (lenCmp != 0) return lenCmp;
+      final pCmp = a.partNo.compareTo(b.partNo);
+      if (pCmp != 0) return pCmp;
+      return a.groupKey.compareTo(b.groupKey);
+    });
+
+    final result = <Map<String, dynamic>>[];
+    for (var i = 0; i < builtGroups.length; i++) {
+      final g = builtGroups[i];
+      final seq = startingSeq + i;
+      final code = 'FAM-${seq.toString().padLeft(3, '0')}';
+      for (final m in g.members) {
+        m['family_code'] = code;
+      }
+      final voted = g.members
+          .where((m) => m['has_voted'] == true || m['favor_status'] == 'voted')
+          .length;
+      final hr = (g.head.raw['house_number'] ?? '').toString().trim();
+      final va = (g.head.raw['v_address'] ?? '').toString();
+      final va1 = (g.head.raw['v_address_l1'] ?? '').toString();
+      result.add({
+        'group_key': g.groupKey,
+        'family_code': code,
+        'part_no': g.partNo,
+        'surname': g.surname,
+        'house_number': hr.isEmpty ? '-' : hr,
+        'address': va.trim().isNotEmpty ? va : va1,
+        'v_address': va,
+        'v_address_l1': va1,
+        'total_members': g.members.length,
+        'voted_members': voted,
+        'members': g.members,
+      });
+    }
+    return result;
+  }
+
+  /// Infers canonical relationship key for [member] relative to [currentVoter].
+  /// Supports full hierarchical tree roles (head, spouse, children, daughters-in-law,
+  /// grandchildren, siblings, nephews/nieces) plus legacy direct-pair fallback.
+  static String inferFamilyRelationKey(
+    Map<String, dynamic> currentVoter,
+    Map<String, dynamic> member,
+  ) {
+    final curRole = (currentVoter['role_key'] ?? '').toString();
+    final memRole = (member['role_key'] ?? '').toString();
+    final curId = (currentVoter['id'] ?? currentVoter['epic_number'] ?? '').toString();
+    final memId = (member['id'] ?? member['epic_number'] ?? '').toString();
+    final curParent = (currentVoter['parent_voter_id'] ?? '').toString();
+    final memParent = (member['parent_voter_id'] ?? '').toString();
+    final memGender = (member['gender'] ?? '').toString().trim().toUpperCase();
+    final isMemFemale = memGender == 'F' || memGender == 'FEMALE';
+    final isMemMale = memGender == 'M' || memGender == 'MALE';
+
+    // When both belong to the built tree:
+    if (curRole == 'head' && memRole.isNotEmpty) {
+      return memRole;
+    }
+    if (memRole == 'head' && curRole.isNotEmpty) {
+      if (curRole == 'wife') return 'husband';
+      if (curRole == 'son' || curRole == 'daughter') {
+        return isMemFemale ? 'mother' : 'father';
+      }
+      if (curRole == 'brother' || curRole == 'sister') {
+        return isMemFemale ? 'sister' : 'brother';
+      }
+      if (curRole == 'grandson' || curRole == 'granddaughter') {
+        return 'relative';
+      }
+    }
+    if (curId.isNotEmpty && memParent == curId && memRole.isNotEmpty) {
+      if (memRole == 'wife' ||
+          memRole == 'daughter_in_law' ||
+          memRole == 'sister_in_law' ||
+          memRole == 'granddaughter_in_law') {
+        return 'wife';
+      }
+      return isMemFemale ? 'daughter' : (isMemMale ? 'son' : 'relative');
+    }
+    if (memId.isNotEmpty && curParent == memId) {
+      if (curRole == 'wife' ||
+          curRole == 'daughter_in_law' ||
+          curRole == 'sister_in_law' ||
+          curRole == 'granddaughter_in_law') {
+        return 'husband';
+      }
+      return isMemFemale ? 'mother' : 'father';
+    }
+    if (curParent.isNotEmpty && curParent == memParent) {
+      if ((curRole == 'son' || curRole == 'daughter') &&
+          (memRole == 'son' || memRole == 'daughter')) {
+        return isMemFemale ? 'sister' : (isMemMale ? 'brother' : 'relative');
+      }
+      if ((curRole == 'grandson' || curRole == 'granddaughter') &&
+          (memRole == 'grandson' || memRole == 'granddaughter')) {
+        return isMemFemale ? 'sister' : (isMemMale ? 'brother' : 'relative');
+      }
+    }
+
+    final curTokens = _fullTokensEn(currentVoter);
+    final memTokens = _fullTokensEn(member);
+    final curRel = _relTokens(currentVoter);
+    final memRel = _relTokens(member);
+
+    final curType = (currentVoter['relation_type'] ?? '').toString().trim().toUpperCase();
+    final memType = (member['relation_type'] ?? '').toString().trim().toUpperCase();
+
+    final curAge = (currentVoter['age'] as num?)?.toInt();
+    final memAge = (member['age'] as num?)?.toInt();
+
+    if (_relMentionsPerson(curRel, memTokens)) {
+      if (curType.startsWith('F') || curType == 'FTHR') return 'father';
+      if (curType.startsWith('M') || curType == 'MTHR') return 'mother';
+      if (curType.startsWith('H') || curType == 'HSBN') return 'husband';
+      if (curType.startsWith('W')) return 'wife';
+    }
+
+    if (_relMentionsPerson(memRel, curTokens)) {
+      if (memType.startsWith('H') || memType == 'HSBN') return 'wife';
+      if (memType.startsWith('W')) return 'husband';
+      if (memType.startsWith('F') || memType.startsWith('M')) {
+        return isMemFemale ? 'daughter' : (isMemMale ? 'son' : 'relative');
+      }
+    }
+
+    if (curRel.isNotEmpty &&
+        memRel.isNotEmpty &&
+        curRel.first == memRel.first &&
+        curRel.last == memRel.last) {
+      if ((memType.startsWith('H') || memType == 'HSBN') &&
+          (curType.startsWith('F') ||
+              curType == 'FTHR' ||
+              (memAge != null && curAge != null && memAge - curAge >= 15))) {
+        return 'mother';
+      }
+      if ((curType.startsWith('H') || curType == 'HSBN') &&
+          (memType.startsWith('F') ||
+              memType == 'FTHR' ||
+              (memAge != null && curAge != null && curAge - memAge >= 15))) {
+        return isMemFemale ? 'daughter' : (isMemMale ? 'son' : 'relative');
+      }
+      if (curAge == null || memAge == null || (curAge - memAge).abs() <= 14) {
+        return isMemFemale ? 'sister' : (isMemMale ? 'brother' : 'relative');
+      }
+    }
+
+    final curMid = curTokens.length >= 3 ? curTokens[1] : '';
+    final memMid = memTokens.length >= 3 ? memTokens[1] : '';
+    final last = _primaryLastToken(currentVoter);
+    if (curMid.isNotEmpty &&
+        last.isNotEmpty &&
+        memRel.isNotEmpty &&
+        memRel.first == curMid &&
+        memRel.last == last &&
+        (memType.startsWith('H') || memType == 'HSBN' || isMemFemale)) {
+      if (curAge == null || memAge == null || memAge - curAge >= 14) {
+        return 'mother';
+      }
+    }
+    if (memMid.isNotEmpty &&
+        last.isNotEmpty &&
+        curRel.isNotEmpty &&
+        curRel.first == memMid &&
+        curRel.last == last &&
+        (curType.startsWith('H') || curType == 'HSBN')) {
+      if (curAge == null || memAge == null || curAge - memAge >= 14) {
+        return isMemFemale ? 'daughter' : (isMemMale ? 'son' : 'relative');
+      }
+    }
+
+    if (curAge != null && memAge != null) {
+      final diff = memAge - curAge;
+      if (diff >= 18) return isMemFemale ? 'mother' : 'father';
+      if (diff <= -18) return isMemFemale ? 'daughter' : 'son';
+      if (diff.abs() <= 12 &&
+          ((curMid.isNotEmpty && curMid == memMid) ||
+              (curRel.isNotEmpty &&
+                  memRel.isNotEmpty &&
+                  curRel.first == memRel.first))) {
+        return isMemFemale ? 'sister' : (isMemMale ? 'brother' : 'relative');
+      }
+    }
+    return memRole.isNotEmpty ? memRole : 'relative';
+  }
+
+  /// Resolves the ordered family tree members (excluding [currentVoter]) for a
+  /// voter profile using Steps 1-6 + Both Edge Cases.
+  @visibleForTesting
+  static List<Map<String, dynamic>> extractFamilyMembersForVoter(
+    Map<String, dynamic> currentVoter,
+    List<Map<String, dynamic>> candidates,
+  ) {
+    final curId = (currentVoter['id'] ?? '').toString();
+    final curEpic = (currentVoter['epic_number'] ?? '').toString().toUpperCase();
+
+    final combined = <Map<String, dynamic>>[currentVoter, ...candidates];
+    final trees = buildFamilyTreesFromVoters(combined);
+    for (final g in trees) {
+      final members = List<Map<String, dynamic>>.from(
+        g['members'] as List? ?? const [],
+      );
+      final me = members.cast<Map<String, dynamic>?>().firstWhere(
+            (m) {
+              if (m == null) return false;
+              final mid = (m['id'] ?? '').toString();
+              final mepic = (m['epic_number'] ?? '').toString().toUpperCase();
+              return (curId.isNotEmpty && mid == curId) ||
+                  (curEpic.isNotEmpty && mepic == curEpic);
+            },
+            orElse: () => null,
+          );
+      if (me != null) {
+        try {
+          if (me['family_code'] != null) {
+            currentVoter['family_code'] = me['family_code'];
+          }
+          if (me['role_key'] != null) {
+            currentVoter['role_key'] = me['role_key'];
+          }
+          if (me['tree_level'] != null) {
+            currentVoter['tree_level'] = me['tree_level'];
+          }
+          if (me['parent_voter_id'] != null) {
+            currentVoter['parent_voter_id'] = me['parent_voter_id'];
+          }
+        } catch (_) {}
+        return members.where((m) {
+          final mid = (m['id'] ?? '').toString();
+          final mepic = (m['epic_number'] ?? '').toString().toUpperCase();
+          return !((curId.isNotEmpty && mid == curId) ||
+              (curEpic.isNotEmpty && mepic == curEpic));
+        }).toList();
+      }
+    }
+    return const [];
+  }
+
+  /// Fetches and resolves the hierarchical family tree for [voter].
+  Future<List<Map<String, dynamic>>> getFamilyMembersForVoter(
+    Map<String, dynamic> voter,
+  ) async {
+    final partNo = (voter['part_no'] ?? '').toString().trim();
+    final voterId = (voter['id'] ?? voter['epic_number'] ?? '').toString().trim();
+    if (partNo.isEmpty || voterId.isEmpty) return const [];
+
+    final house = (voter['house_number'] ?? '').toString().trim();
+    final lnMr = (voter['applicant_last_name'] ?? '').toString().trim();
+    final lnEn = (voter['applicant_last_name_l1'] ?? '').toString().trim();
+    final fallbackLast = _primaryLastToken(voter);
+
+    final sig = '$partNo:${lnEn.isNotEmpty ? lnEn : lnMr}:$house:$voterId';
+    return _cache.getOrFetch<List<Map<String, dynamic>>>(
+      key: 'tenant:$tenantId:family_profile:v2:$sig',
+      softTtl: const Duration(minutes: 5),
+      hardTtl: const Duration(hours: 6),
+      decode: _decodeList,
+      fetcher: () async {
+        // Fast precomputed RPC path when voter.id is UUID
+        final rawId = (voter['id'] ?? '').toString().trim();
+        if (rawId.length == 36 && rawId.contains('-')) {
+          try {
+            final res = await _supabase
+                .rpc('get_voter_family_tree', params: {
+                  'p_tenant_id': tenantId,
+                  'p_voter_id': rawId,
+                })
+                .timeout(const Duration(seconds: 4));
+            if (res is Map) {
+              final members = List<Map<String, dynamic>>.from(
+                (res['members'] as List?) ?? const [],
+              );
+              if (members.length >= 2) {
+                return members.where((m) => (m['id'] ?? '').toString() != rawId).toList();
+              }
+            }
+          } catch (_) {}
+        }
+
+        // Pure-Dart Step 1-6 fallback (when RPC is not migrated or singletons)
+        final orParts = <String>[
+          if (lnMr.isNotEmpty) 'applicant_last_name.eq.${_quotePostgrestVal(lnMr)}',
+          if (lnEn.isNotEmpty) 'applicant_last_name_l1.eq.${_quotePostgrestVal(lnEn)}',
+          if (lnEn.isEmpty && fallbackLast.isNotEmpty)
+            'applicant_last_name_l1.ilike.${_quotePostgrestVal(fallbackLast)}',
+          if (house.isNotEmpty && !_junkHouses.contains(house.toLowerCase()))
+            'house_number.eq.${_quotePostgrestVal(house)}',
+        ];
+        if (orParts.isEmpty) return const [];
+
+        final resp = await _supabase
+            .from(kVotersTable)
+            .select(listColumns)
+            .eq('tenant_id', tenantId)
+            .eq('part_no', partNo)
+            .or(orParts.join(','))
+            .limit(150)
+            .timeout(const Duration(seconds: 5));
+        final rows = List<Map<String, dynamic>>.from(resp);
+        return extractFamilyMembersForVoter(voter, rows);
+      },
     );
   }
 
@@ -3203,4 +4104,70 @@ class VoterService {
         .eq('id', id);
     await _cache.invalidateByPrefix('tenant:$tenantId:workers:');
   }
+}
+
+class _FamItem {
+  final Map<String, dynamic> raw;
+  final String key;
+  final String part;
+  final String first;
+  final String middle;
+  final String last;
+  final String rFirst;
+  final String rLast;
+  final String rType;
+  final String hraw;
+  final Set<String> hnums;
+  final String addr;
+  final int? age;
+  final String gender;
+  final int slno;
+
+  const _FamItem({
+    required this.raw,
+    required this.key,
+    required this.part,
+    required this.first,
+    required this.middle,
+    required this.last,
+    required this.rFirst,
+    required this.rLast,
+    required this.rType,
+    required this.hraw,
+    required this.hnums,
+    required this.addr,
+    required this.age,
+    required this.gender,
+    required this.slno,
+  });
+}
+
+class _FamNode {
+  final _FamItem item;
+  final String roleKey;
+  final int level;
+  final String? parentKey;
+
+  const _FamNode({
+    required this.item,
+    required this.roleKey,
+    required this.level,
+    required this.parentKey,
+  });
+}
+
+class _BuiltFamTree {
+  final String groupKey;
+  final String partNo;
+  final String surname;
+  final _FamItem head;
+  final List<Map<String, dynamic>> members;
+
+  const _BuiltFamTree({
+    required this.groupKey,
+    required this.partNo,
+    required this.surname,
+    required this.head,
+    required this.members,
+  });
 }

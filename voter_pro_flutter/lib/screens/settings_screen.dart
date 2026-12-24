@@ -13,6 +13,7 @@ import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
 import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/printer_service.dart';
+import 'package:voter_pro_flutter/tenant/models/tenant_config.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
@@ -216,6 +217,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     return ListView(
       padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
+        if (activeTenant == null && (tenantState.error != null || tenantState.isLoading))
+          _SettingsGroup(
+            title: 'Active Workspace',
+            icon: Icons.apartment_rounded,
+            children: [
+              if (tenantState.isLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12),
+                      Text('Loading workspace permissions...'),
+                    ],
+                  ),
+                )
+              else ...[
+                Text(
+                  tenantState.error ?? 'Workspace not loaded.',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: AppTheme.errorColor,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      ref.read(tenantManagerProvider.notifier).refreshActiveTenant(),
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: Text(l10n.common_retry),
+                ),
+              ],
+            ],
+          ),
         if (activeTenant != null)
           _SettingsGroup(
             title: 'Active Workspace',
@@ -268,6 +307,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ],
                 ),
+              if (activeTenant.canManageMembers) ...[
+                const Divider(height: 18),
+                _buildToolLinkTile(
+                  icon: Icons.admin_panel_settings_rounded,
+                  color: AppTheme.primaryDark,
+                  title: l10n.team_title,
+                  subtitle: l10n.team_subtitle,
+                  onTap: () => _openModule('my_team', AppRoutes.myTeam, isDesktop),
+                ),
+              ],
             ],
           ),
         _SettingsGroup(
@@ -312,53 +361,71 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ],
         ),
-        _SettingsGroup(
-          title: l10n.settings_toolsTitle,
-          icon: Icons.apps_rounded,
-          children: [
-            _buildToolLinkTile(
-              icon: Icons.support_agent_rounded,
-              color: AppTheme.successColor,
-              title: l10n.dashboard_query,
-              subtitle: l10n.dashboard_queryDesc,
-              onTap: () => _openModule('query', AppRoutes.query, isDesktop),
-            ),
-            const Divider(height: 12),
-            _buildToolLinkTile(
-              icon: Icons.notifications_outlined,
-              color: AppTheme.primaryColor,
-              title: l10n.notification_title,
-              subtitle: l10n.settings_notificationsDesc,
-              onTap: () => _openModule('notifications', AppRoutes.notifications, isDesktop),
-            ),
-            const Divider(height: 12),
-            _buildToolLinkTile(
-              icon: Icons.info_outline_rounded,
-              color: AppTheme.brand900,
-              title: l10n.dashboard_about,
-              subtitle: l10n.dashboard_aboutDesc,
-              onTap: () => _openModule('about', AppRoutes.about, isDesktop),
-            ),
-            const Divider(height: 12),
-            _buildToolLinkTile(
-              icon: Icons.print_rounded,
-              color: AppTheme.primaryDark,
-              title: 'Printer & Election Slip Setup',
-              subtitle: ref.watch(printerServiceProvider).isConnected
-                  ? 'Connected: ${ref.watch(printerServiceProvider).connectedName} (${ref.watch(printerServiceProvider).paperSize.label})'
-                  : 'Connect Bluetooth thermal printer or configure ${ref.watch(printerServiceProvider).paperSize.label}',
-              onTap: () => showPrinterConnectionSheet(context, ref),
-            ),
-            const Divider(height: 12),
-            _buildToolLinkTile(
-              icon: Icons.qr_code_scanner_rounded,
-              color: AppTheme.primaryDark,
-              title: l10n.scanner_qrTitle,
-              subtitle: l10n.settings_scannerDesc,
-              onTap: () => _openModule('scanner', AppRoutes.scanner, isDesktop),
-            ),
-          ],
+        _buildToolsGroup(l10n, activeTenant, isDesktop),
+      ],
+    );
+  }
+
+  Widget _buildToolsGroup(
+    AppLocalizations l10n,
+    TenantConfig? activeTenant,
+    bool isDesktop,
+  ) {
+    bool canSee(String key) => activeTenant?.hasFeature(key) ?? true;
+    final printerState = ref.watch(printerServiceProvider);
+    final tiles = <Widget>[
+      if (canSee('query'))
+        _buildToolLinkTile(
+          icon: Icons.support_agent_rounded,
+          color: AppTheme.successColor,
+          title: l10n.dashboard_query,
+          subtitle: l10n.dashboard_queryDesc,
+          onTap: () => _openModule('query', AppRoutes.query, isDesktop),
         ),
+      if (canSee('notifications'))
+        _buildToolLinkTile(
+          icon: Icons.notifications_outlined,
+          color: AppTheme.primaryColor,
+          title: l10n.notification_title,
+          subtitle: l10n.settings_notificationsDesc,
+          onTap: () =>
+              _openModule('notifications', AppRoutes.notifications, isDesktop),
+        ),
+      if (canSee('about'))
+        _buildToolLinkTile(
+          icon: Icons.info_outline_rounded,
+          color: AppTheme.brand900,
+          title: l10n.dashboard_about,
+          subtitle: l10n.dashboard_aboutDesc,
+          onTap: () => _openModule('about', AppRoutes.about, isDesktop),
+        ),
+      _buildToolLinkTile(
+        icon: Icons.print_rounded,
+        color: AppTheme.primaryDark,
+        title: 'Printer & Election Slip Setup',
+        subtitle: printerState.isConnected
+            ? 'Connected: ${printerState.connectedName} (${printerState.paperSize.label})'
+            : 'Connect Bluetooth thermal printer or configure ${printerState.paperSize.label}',
+        onTap: () => showPrinterConnectionSheet(context, ref),
+      ),
+      if (canSee('scanner'))
+        _buildToolLinkTile(
+          icon: Icons.qr_code_scanner_rounded,
+          color: AppTheme.primaryDark,
+          title: l10n.scanner_qrTitle,
+          subtitle: l10n.settings_scannerDesc,
+          onTap: () => _openModule('scanner', AppRoutes.scanner, isDesktop),
+        ),
+    ];
+
+    return _SettingsGroup(
+      title: l10n.settings_toolsTitle,
+      icon: Icons.apps_rounded,
+      children: [
+        for (int i = 0; i < tiles.length; i++) ...[
+          if (i > 0) const Divider(height: 12),
+          tiles[i],
+        ],
       ],
     );
   }

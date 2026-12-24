@@ -5,6 +5,7 @@ import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 
@@ -268,7 +269,13 @@ class _DesktopReportsViewState extends ConsumerState<DesktopReportsView> {
       ),
     ];
 
+    final activeTenant = ref.watch(activeTenantProvider);
     final filtered = options.where((o) {
+      final hasPerm = o.searchType != null
+          ? ((activeTenant?.hasFeature('reports') ?? true) ||
+              (activeTenant?.hasFeature('search') ?? true))
+          : (activeTenant?.hasFeature(o.targetKey) ?? true);
+      if (!hasPerm) return false;
       final matchesCat =
           _selectedCategory == _DesktopReportCategory.all || o.category == _selectedCategory;
       final matchesQuery = o.label.toLowerCase().contains(_searchQuery.trim().toLowerCase());

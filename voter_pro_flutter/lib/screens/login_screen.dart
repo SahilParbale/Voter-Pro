@@ -192,18 +192,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.16),
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(22),
                             ),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: AppTheme.floatingShadow,
-                              ),
-                              child: const Icon(
-                                Icons.how_to_vote_rounded,
-                                size: 32,
-                                color: AppTheme.primaryDark,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Image.asset(
+                                'assets/images/app_icon.png',
+                                fit: BoxFit.cover,
                               ),
                             ),
                           ),
@@ -307,9 +302,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   hintText: l10n.login_emailPlaceholder,
                                 ),
                                 validator: (v) {
-                                  final email = v?.trim() ?? '';
-                                  if (email.isEmpty || !email.contains('@')) {
-                                    return 'Enter a valid email address';
+                                  final id = v?.trim() ?? '';
+                                  if (id.length < 3) {
+                                    return 'Enter a valid Login ID or email address';
                                   }
                                   return null;
                                 },

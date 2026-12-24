@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
 
     <application
-        android:label="voter_pro_flutter"
+        android:label="Votors Pro"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

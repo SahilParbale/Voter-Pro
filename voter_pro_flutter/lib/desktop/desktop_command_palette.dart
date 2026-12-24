@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 class _CommandEntry {
@@ -21,7 +23,7 @@ class _CommandEntry {
   });
 }
 
-class DesktopCommandPalette extends StatefulWidget {
+class DesktopCommandPalette extends ConsumerStatefulWidget {
   final void Function(String key, {String? searchType, String? title}) onSelect;
 
   const DesktopCommandPalette({super.key, required this.onSelect});
@@ -38,10 +40,11 @@ class DesktopCommandPalette extends StatefulWidget {
   }
 
   @override
-  State<DesktopCommandPalette> createState() => _DesktopCommandPaletteState();
+  ConsumerState<DesktopCommandPalette> createState() =>
+      _DesktopCommandPaletteState();
 }
 
-class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
+class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
   final _searchCtrl = TextEditingController();
   final _focusNode = FocusNode();
   final _keyboardFocusNode = FocusNode();
@@ -102,7 +105,24 @@ class _DesktopCommandPaletteState extends State<DesktopCommandPalette> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final allEntries = _buildEntries(context, l10n);
+    final activeTenant = ref.watch(activeTenantProvider);
+    final rawEntries = _buildEntries(context, l10n);
+    final allEntries = [
+      ...rawEntries.where((e) {
+        if (e.searchType != null) {
+          return (activeTenant?.hasFeature('reports') ?? true) ||
+              (activeTenant?.hasFeature('search') ?? true);
+        }
+        return activeTenant?.hasFeature(e.key) ?? true;
+      }),
+      if (activeTenant?.canManageMembers ?? false)
+        _CommandEntry(
+          key: 'my_team',
+          title: l10n.team_title,
+          category: l10n.desktop_catSystem,
+          icon: Icons.admin_panel_settings_rounded,
+        ),
+    ];
     final query = _searchCtrl.text.trim().toLowerCase();
     final filtered = query.isEmpty
         ? allEntries

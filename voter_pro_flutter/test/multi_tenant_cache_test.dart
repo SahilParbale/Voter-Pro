@@ -41,6 +41,40 @@ class _FakeTenantRepository implements TenantRepository {
 
   @override
   Future<Map<String, dynamic>?> fetchUserProfile(String userId) async => null;
+
+  @override
+  Future<List<Map<String, dynamic>>> listTeamMembers(String tenantId) async =>
+      const [];
+
+  @override
+  Future<Map<String, dynamic>> createTeamMember({
+    required String tenantId,
+    required String loginId,
+    required String password,
+    required String fullName,
+    String? mobileNumber,
+    required String role,
+    List<String>? allowedFeatures,
+  }) async =>
+      const {};
+
+  @override
+  Future<void> updateTeamMember({
+    required String tenantId,
+    required String targetUserId,
+    required String fullName,
+    String? mobileNumber,
+    required String role,
+    required String status,
+    List<String>? allowedFeatures,
+    String? newPassword,
+  }) async {}
+
+  @override
+  Future<void> deleteTeamMember({
+    required String tenantId,
+    required String targetUserId,
+  }) async {}
 }
 
 void main() {
