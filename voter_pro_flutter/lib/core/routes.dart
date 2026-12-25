@@ -26,9 +26,7 @@ class AppRoutes {
   static const professionWise = '/profession-wise';
   static const duplicateVoters = '/duplicate-voters';
   static const specialVoters = '/special-voters';
-  static const familySlip = '/family-slip';
   static const familyVoting = '/family-voting-list';
-  static const familyMemberSlip = '/family-member-slip';
 
   // App Menus
   static const boothManagement = '/booth-management';

@@ -175,6 +175,23 @@ class CursorMapPage {
       items.length >= pageSize && (nextCursorId != null || nextCursorText != null);
 }
 
+class NagarBucketPage {
+  final List<Map<String, dynamic>> items;
+  final int totalCount;
+  final int? nextCursorCount;
+  final String? nextCursorKey;
+
+  const NagarBucketPage({
+    required this.items,
+    required this.totalCount,
+    this.nextCursorCount,
+    this.nextCursorKey,
+  });
+
+  bool hasMore(int pageSize) =>
+      items.length >= pageSize && nextCursorKey != null;
+}
+
 /// Tenant-aware Supabase voter service enforcing strict `tenant_id` scoping,
 /// `tenant:{tenant_id}:...` L1/L2 caching with SWR, cursor pagination, and
 /// idempotent retries on transient lock contention (`40P01` / `55P03`).
@@ -1087,6 +1104,30 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if ((filters.groupColumn == 'nagar_bucket' ||
+                filters.groupColumn == 'society_bucket') &&
+            filters.groupValue != null &&
+            filters.groupValue!.trim().isNotEmpty) {
+          final bucketRes = filters.groupColumn == 'society_bucket'
+              ? await getSocietyBucketVotersPage(
+                  societyKey: filters.groupValue!.trim(),
+                  partNo: filters.boothNo ?? 'all',
+                  searchQuery: filters.term ?? '',
+                  page: page,
+                  pageSize: pageSize,
+                  forceRefresh: forceRefresh,
+                )
+              : await getNagarBucketVotersPage(
+                  nagarKey: filters.groupValue!.trim(),
+                  partNo: filters.boothNo ?? 'all',
+                  searchQuery: filters.term ?? '',
+                  page: page,
+                  pageSize: pageSize,
+                  forceRefresh: forceRefresh,
+                );
+          return bucketRes.items;
+        }
+
         final hasSinglePart =
             (filters.boothNo != null && filters.boothNo!.trim().isNotEmpty) ||
                 (filters.groupColumn == 'part_no' &&
@@ -1145,24 +1186,34 @@ class VoterService {
         }
 
         List<String>? resolvedSocietyKeys;
+        List<String>? resolvedSocietyEnKeys;
         var needSocietyIlike = false;
         if (filters.society != null && filters.society!.trim().isNotEmpty) {
           final res = await _resolveSummaryKeys('society', filters.society!);
           if (res != null && !res.truncated) {
-            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
-            resolvedSocietyKeys = {...res.keys, ...res.enKeys}.toList();
+            if (res.keys.isNotEmpty || res.enKeys.isNotEmpty) {
+              resolvedSocietyKeys = res.keys;
+              resolvedSocietyEnKeys = res.enKeys;
+            } else {
+              needSocietyIlike = true;
+            }
           } else {
             needSocietyIlike = true;
           }
         }
 
         List<String>? resolvedNagarKeys;
+        List<String>? resolvedNagarEnKeys;
         var needNagarIlike = false;
         if (filters.nagar != null && filters.nagar!.trim().isNotEmpty) {
           final res = await _resolveSummaryKeys('nagar', filters.nagar!);
           if (res != null && !res.truncated) {
-            if (res.keys.isEmpty && res.enKeys.isEmpty) return [];
-            resolvedNagarKeys = {...res.keys, ...res.enKeys}.toList();
+            if (res.keys.isNotEmpty || res.enKeys.isNotEmpty) {
+              resolvedNagarKeys = res.keys;
+              resolvedNagarEnKeys = res.enKeys;
+            } else {
+              needNagarIlike = true;
+            }
           } else {
             needNagarIlike = true;
           }
@@ -1386,16 +1437,54 @@ class VoterService {
             query = query.ilike('caste', '%${filters.caste!.trim()}%');
           }
 
-          if (resolvedSocietyKeys != null && resolvedSocietyKeys.isNotEmpty) {
-            query = query.inFilter('society', resolvedSocietyKeys);
+          if (resolvedSocietyKeys != null || resolvedSocietyEnKeys != null) {
+            final terms = <String>{
+              if (filters.society != null && filters.society!.trim().isNotEmpty)
+                _sanitizeFilterTerm(filters.society!.trim()),
+              ...?resolvedSocietyEnKeys,
+            }.where((s) => s.isNotEmpty).take(4).toList();
+            final clauses = <String>[
+              if (resolvedSocietyKeys != null && resolvedSocietyKeys.isNotEmpty)
+                buildInClause('society', resolvedSocietyKeys),
+              for (final t in terms) ...[
+                'v_address_l1.ilike.${_quotePostgrestVal('*$t*')}',
+                'v_address.ilike.${_quotePostgrestVal('*$t*')}',
+              ],
+            ];
+            if (clauses.isNotEmpty) {
+              query = query.or(clauses.join(','));
+            }
           } else if (needSocietyIlike && filters.society != null) {
-            query = query.ilike('society', '%${filters.society!.trim()}%');
+            final s = _sanitizeFilterTerm(filters.society!);
+            if (s.isNotEmpty) {
+              final qS = _quotePostgrestVal('*$s*');
+              query = query.or('society.ilike.$qS,v_address_l1.ilike.$qS,v_address.ilike.$qS');
+            }
           }
 
-          if (resolvedNagarKeys != null && resolvedNagarKeys.isNotEmpty) {
-            query = query.inFilter('nagar', resolvedNagarKeys);
+          if (resolvedNagarKeys != null || resolvedNagarEnKeys != null) {
+            final terms = <String>{
+              if (filters.nagar != null && filters.nagar!.trim().isNotEmpty)
+                _sanitizeFilterTerm(filters.nagar!.trim()),
+              ...?resolvedNagarEnKeys,
+            }.where((s) => s.isNotEmpty).take(4).toList();
+            final clauses = <String>[
+              if (resolvedNagarKeys != null && resolvedNagarKeys.isNotEmpty)
+                buildInClause('nagar', resolvedNagarKeys),
+              for (final t in terms) ...[
+                'v_address_l1.ilike.${_quotePostgrestVal('*$t*')}',
+                'v_address.ilike.${_quotePostgrestVal('*$t*')}',
+              ],
+            ];
+            if (clauses.isNotEmpty) {
+              query = query.or(clauses.join(','));
+            }
           } else if (needNagarIlike && filters.nagar != null) {
-            query = query.ilike('nagar', '%${filters.nagar!.trim()}%');
+            final n = _sanitizeFilterTerm(filters.nagar!);
+            if (n.isNotEmpty) {
+              final qN = _quotePostgrestVal('*$n*');
+              query = query.or('nagar.ilike.$qN,v_address_l1.ilike.$qN,v_address.ilike.$qN');
+            }
           }
 
           if (isVotedFavour) {
@@ -2516,6 +2605,717 @@ class VoterService {
       nextCursorSubText: raw['next_cursor_house']?.toString(),
       nextCursorId: raw['next_cursor_house']?.toString(),
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Nagar-Wise Address Bucketing (`voter_nagar_groups` + pure-Dart fallback)
+  // ---------------------------------------------------------------------------
+
+  static const Set<String> _nagarStopWordsEn = {
+    'near', 'opp', 'opposite', 'behind', 'bhd', 'beside', 'front', 'infront',
+    'at', 'post', 'tal', 'taluka', 'dist', 'district', 'pin', 'pincode', 'no',
+    'num', 'number', 'sr', 'sno', 'hno', 'house', 'flat', 'room', 'plot',
+    'survey', 'door', 'ward', 'booth', 'part', 'sec', 'sector', 'block', 'phase',
+    'lane', 'gali', 'galli', 'road', 'rd', 'marg', 'street', 'st', 'chowk',
+    'chawk', 'mandir', 'temple', 'masjid', 'church', 'school', 'college',
+    'hospital', 'society', 'soc', 'apt', 'apartment', 'bldg', 'building',
+    'chawl', 'niwas', 'sadan', 'bhavan', 'tower', 'complex', 'colony', 'area',
+    'layout', 'extension', 'ext', 'extn', 'pune', 'mumbai', 'thane', 'nashik',
+    'nagpur', 'goa', 'maharashtra', 'india', 'of', 'the', 'and', 'in',
+    'palika', 'parishad', 'nigam', 'panchayat', 'sevak', 'mahanagar', 'upnagar',
+    'zopadpatti',
+  };
+
+  static const Set<String> _nagarMultiPrefixEn = {
+    'sai', 'sri', 'shri', 'shree', 'sant', 'sadguru', 'swami', 'dr', 'late',
+    'chhatrapati', 'mahatma', 'sardar', 'netaji', 'veer', 'lokmanya',
+    'babasaheb', 'pandit', 'indira', 'rajiv', 'sanjay', 'subhash', 'lal',
+    'bahadur', 'bhagat', 'chandra', 'ram', 'krishna', 'shiv', 'shiva', 'jai',
+    'om', 'new', 'old', 'nav', 'nava', 'east', 'west', 'north', 'south',
+    'upper', 'lower', 'bal', 'baba', 'mata', 'mauli', 'gautam', 'ambedkar',
+    'mahavir', 'gyaneshwar', 'dnyaneshwar', 'tukaram', 'namdeo', 'jyotiba',
+    'phule', 'vidya', 'shanti', 'anand', 'prem', 'azad', 'tilak', 'gandhi',
+    'nehru', 'patel', 'bose', 'shivaji',
+  };
+
+  static const Set<String> _nagarStopWordsMr = {
+    'जवळ', 'मागे', 'समोर', 'पाशी', 'जवळच', 'रोड', 'रस्ता', 'मार्ग', 'गल्ली',
+    'लेन', 'चौक', 'मंदीर', 'मंदिर', 'शाळा', 'विद्यालय', 'कॉलेज', 'हॉस्पिटल',
+    'रुग्णालय', 'सोसायटी', 'अपार्टमेंट', 'इमारत', 'चाळ', 'निवास', 'सदन', 'भवन',
+    'टॉवर', 'कॉम्प्लेक्स', 'कॉलनी', 'भाग', 'वॉर्ड', 'प्रभाग', 'बूथ', 'घर', 'फ्लॅट',
+    'रूम', 'खोली', 'प्लॉट', 'क्र', 'नं', 'नंबर', 'स', 'पुणे', 'मुंबई', 'ठाणे',
+    'नाशिक', 'नागपूर', 'गोवा', 'महाराष्ट्र', 'पालिका', 'परिषद', 'निगम',
+    'पंचायत', 'सेवक', 'महानगर', 'उपनगर', 'झोपडपट्टी', 'आणि', 'व', 'मध्ये',
+    'येथे', 'पास', 'के', 'सामने', 'पीछे', 'गली',
+  };
+
+  static const Set<String> _nagarMultiPrefixMr = {
+    'साई', 'सांई', 'श्री', 'संत', 'सद्गुरू', 'स्वामी', 'डॉ', 'कै', 'छत्रपती',
+    'महात्मा', 'सरदार', 'नेताजी', 'वीर', 'लोकमान्य', 'बाबासाहेब', 'पंडित',
+    'इंदिरा', 'राजीव', 'संजय', 'सुभाष', 'लाल', 'बहादूर', 'भगत', 'चंद्र', 'राम',
+    'कृष्ण', 'शिव', 'शिवा', 'जय', 'ओम', 'नवीन', 'जुने', 'नव', 'पूर्व', 'पश्चिम',
+    'उत्तर', 'दक्षिण', 'बाबा', 'माता', 'माऊली', 'गौतम', 'आंबेडकर', 'महावीर',
+    'ज्ञानेश्वर', 'तुकाराम', 'नामदेव', 'ज्योतिबा', 'फुले', 'विद्या', 'शांती',
+    'आनंद', 'प्रेम', 'आझाद', 'टिळक', 'गांधी', 'नेहरू', 'पटेल', 'बोस', 'शिवाजी',
+  };
+
+  static String _toTitleCase(String input) {
+    return input
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .join(' ');
+  }
+
+  static String? _extractNagarEn(String? addr) {
+    final raw = addr?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final segs = raw.split(RegExp(r'[,;\|\r\n]+')).map((s) => s.trim()).where((s) => s.isNotEmpty);
+    final municipalRe = RegExp(
+      r'\b(maha\s*nagar|up\s*nagar|nagar\s+(road|rd|marg|palika|parishad|nigam|panchayat|sevak|bhavan))\b',
+      caseSensitive: false,
+    );
+    final uptoRe = RegExp(r'^(.*?\b[A-Za-z]*nagar)\b', caseSensitive: false);
+    final tokRe = RegExp(r"[A-Za-z0-9./'-]+");
+    for (final seg in segs) {
+      final clean = seg.replaceAll(municipalRe, ' ');
+      final m = uptoRe.firstMatch(clean);
+      if (m == null) continue;
+      final toks = tokRe.allMatches(m.group(1)!).map((e) => e.group(0)!).toList();
+      if (toks.isEmpty) continue;
+      final last = toks.last;
+      if (last.toLowerCase() == 'nagar') {
+        final chosen = <String>[];
+        for (int j = toks.length - 2; j >= 0; j--) {
+          final tok = toks[j];
+          final tl = tok.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+          if (tl.isEmpty || RegExp(r'[0-9]').hasMatch(tok) || tok.contains('/') || tok.contains('.')) {
+            break;
+          }
+          if (_nagarStopWordsEn.contains(tl)) break;
+          chosen.insert(0, tok);
+          if (chosen.length >= 3) break;
+          if (chosen.length >= 2 && !_nagarMultiPrefixEn.contains(tl)) break;
+        }
+        if (chosen.isNotEmpty) {
+          return _toTitleCase('${chosen.join(' ')} Nagar');
+        }
+      } else {
+        final stem = last.toLowerCase().replaceFirst(RegExp(r'nagar$'), '');
+        if (stem.length >= 2 && !_nagarStopWordsEn.contains(stem)) {
+          return _toTitleCase(last);
+        }
+      }
+    }
+    return null;
+  }
+
+  static String? _extractNagarMr(String? addr) {
+    final raw = addr?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final segs = raw.split(RegExp(r'[,;\|\r\n]+')).map((s) => s.trim()).where((s) => s.isNotEmpty);
+    final municipalRe = RegExp(r'(महानगर|महानगरपालिका|उपनगर|नगर\s*(रोड|रस्ता|मार्ग|पालिका|परिषद|निगम|पंचायत|सेवक|भवन))');
+    for (final seg in segs) {
+      final clean = seg.replaceAll(municipalRe, ' ');
+      final pos = clean.indexOf('नगर');
+      if (pos < 0) continue;
+      final upto = clean.substring(0, pos + 3).trim();
+      final toks = upto.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+      if (toks.isEmpty) continue;
+      final last = toks.last.replaceAll(RegExp(r'^[ .,\-/]+|[ .,\-/]+$'), '');
+      if (last == 'नगर') {
+        final chosen = <String>[];
+        for (int j = toks.length - 2; j >= 0; j--) {
+          final tok = toks[j].replaceAll(RegExp(r'^[ .,\-/]+|[ .,\-/]+$'), '');
+          if (tok.isEmpty || RegExp(r'[0-9०-९]').hasMatch(tok) || tok.contains('/')) {
+            break;
+          }
+          if (_nagarStopWordsMr.contains(tok)) break;
+          chosen.insert(0, tok);
+          if (chosen.length >= 3) break;
+          if (chosen.length >= 2 && !_nagarMultiPrefixMr.contains(tok)) break;
+        }
+        if (chosen.isNotEmpty) return '${chosen.join(' ')} नगर';
+      } else if (last.endsWith('नगर')) {
+        final stem = last.substring(0, last.length - 3);
+        if (stem.length >= 2 && !_nagarStopWordsMr.contains(stem)) return last;
+      }
+    }
+    return null;
+  }
+
+  /// Extracts canonical `(nagar_key, label_mr, label_en)` bucket from a voter's
+  /// explicit `nagar` or address fields (`v_address`, `v_address_l1`), matching
+  /// SQL `_resolve_voter_nagar_bucket`.
+  @visibleForTesting
+  static ({String key, String labelMr, String labelEn})? extractNagarBucketFromRow(
+    Map<String, dynamic> row,
+  ) {
+    final explicit = (row['nagar'] ?? '').toString().trim();
+    final addrMr = (row['v_address'] ?? '').toString();
+    final addrEn = (row['v_address_l1'] ?? '').toString();
+    String? en;
+    String? mr;
+
+    if (explicit.isNotEmpty &&
+        !const {'others', 'na', 'n/a', 'nil', 'none', '-'}.contains(explicit.toLowerCase())) {
+      if (L10nFormat.hasDevanagari(explicit)) {
+        mr = _extractNagarMr(addrMr) ?? explicit;
+        en = _extractNagarEn(addrEn) ?? L10nFormat.devanagariToEnglish(mr);
+      } else {
+        en = _toTitleCase(explicit);
+        mr = _extractNagarMr(addrMr) ?? en;
+      }
+    } else {
+      en = _extractNagarEn(addrEn) ?? _extractNagarEn(addrMr);
+      mr = _extractNagarMr(addrMr);
+      if (en == null && mr != null) {
+        en = L10nFormat.devanagariToEnglish(mr);
+      }
+    }
+    if (en != null && L10nFormat.hasDevanagari(en)) {
+      en = L10nFormat.devanagariToEnglish(en);
+    }
+
+    final base = (en ?? mr ?? '').trim();
+    if (base.isEmpty) return null;
+
+    final key = base
+        .toLowerCase()
+        .replaceFirstMapped(RegExp(r'\s+(nagar|नगर)$'), (m) => m.group(1)!)
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (key.isEmpty || const {'nagar', 'नगर', 'others'}.contains(key)) {
+      return null;
+    }
+    final cleanEn = (en != null && en.trim().isNotEmpty) ? en.trim() : base;
+    return (key: key, labelMr: mr ?? cleanEn, labelEn: cleanEn);
+  }
+
+  static const Set<String> _societyStopWordsEn = {
+    'near', 'opp', 'opposite', 'behind', 'bhd', 'beside', 'front', 'infront',
+    'at', 'post', 'tal', 'taluka', 'dist', 'district', 'pin', 'pincode', 'no',
+    'num', 'number', 'sr', 'sno', 'hno', 'house', 'flat', 'room', 'plot',
+    'survey', 'door', 'ward', 'booth', 'part', 'sec', 'sector', 'block', 'phase',
+    'wing', 'floor', 'flr', 'lane', 'gali', 'galli', 'road', 'rd', 'marg',
+    'street', 'st', 'chowk', 'chawk', 'mandir', 'temple', 'masjid', 'church',
+    'school', 'college', 'hospital', 'pune', 'mumbai', 'thane', 'nashik',
+    'nagpur', 'goa', 'maharashtra', 'india', 'of', 'the', 'and', 'in',
+    'bldg', 'building', 'society', 'soc', 'apt', 'apartment', 'imarat',
+  };
+
+  static const Set<String> _societyModsEn = {
+    'co', 'op', 'coop', 'co-op', 'hsg', 'housing', 'cooperative', 'co-operative',
+  };
+
+  static final RegExp _societyPriEnRe = RegExp(
+    r'\b(society|soc|chs|building|bldg|imarat|apartments?|apts?|towers?|complex|residency|heights|enclave|chawl|arcade|plaza|villas?|terraces?|greens|mansion|crest|regency|avenue|estates?|sankul)\b',
+    caseSensitive: false,
+  );
+  static final RegExp _societySecEnRe = RegExp(
+    r'\b(niwas|sadan|bhavan|vihar|dham|kunj|niketan|palace)\b',
+    caseSensitive: false,
+  );
+
+  static const Set<String> _societyStopWordsMr = {
+    'जवळ', 'मागे', 'समोर', 'पाशी', 'जवळच', 'रोड', 'रस्ता', 'मार्ग', 'गल्ली',
+    'लेन', 'चौक', 'मंदीर', 'मंदिर', 'शाळा', 'विद्यालय', 'कॉलेज', 'हॉस्पिटल',
+    'रुग्णालय', 'भाग', 'वॉर्ड', 'प्रभाग', 'बूथ', 'घर', 'फ्लॅट', 'रूम', 'खोली',
+    'प्लॉट', 'विंग', 'मजला', 'क्र', 'नं', 'नंबर', 'स', 'पुणे', 'मुंबई', 'ठाणे',
+    'नाशिक', 'नागपूर', 'गोवा', 'महाराष्ट्र', 'आणि', 'व', 'मध्ये', 'येथे', 'पास',
+    'के', 'सामने', 'पीछे', 'गली', 'सोसायटी', 'इमारत', 'बिल्डिंग', 'बिल्डींग',
+    'अपार्टमेंट', 'अॅपार्टमेंट',
+  };
+
+  static const Set<String> _societyModsMr = {
+    'को', 'ऑप', 'को-ऑप', 'गृहनिर्माण', 'सहकारी', 'हाऊसिंग', 'हौसिंग',
+  };
+
+  static final RegExp _societyPriMrRe = RegExp(
+    r'(सोसायटी|संस्था|इमारत|बिल्डिंग|बिल्डींग|अपार्टमेंट|अॅपार्टमेंट|एन्क्लेव्ह|कॉम्प्लेक्स|रेसिडेन्सी|रेसीडेन्सी|हाइट्स|हाईट्स|टॉवर|टॉवर्स|चाळ|संकुल|आर्केड|प्लाझा|टेरेस|मॅन्शन)',
+  );
+  static final RegExp _societySecMrRe = RegExp(
+    r'(निवास|सदन|भवन|विहार|धाम|कुंज|निकेतन|पॅलेस)',
+  );
+
+  static String? _extractSocietyEn(String? addr) {
+    final raw = addr?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final segs = raw.split(RegExp(r'[,;\|\r\n]+')).map((s) => s.trim()).where((s) => s.isNotEmpty);
+    final tokRe = RegExp(r"[A-Za-z0-9./'-]+");
+    for (final seg in segs) {
+      final m = _societyPriEnRe.firstMatch(seg) ?? _societySecEnRe.firstMatch(seg);
+      if (m == null) continue;
+      final upto = seg.substring(0, m.end).trim();
+      final toks = tokRe.allMatches(upto).map((e) => e.group(0)!).toList();
+      if (toks.length < 2) continue;
+      final marker = toks.last;
+      final chosen = <String>[];
+      var realWords = 0;
+      for (int j = toks.length - 2; j >= 0; j--) {
+        final tok = toks[j];
+        final tl = tok.toLowerCase().replaceAll(RegExp(r'[^a-z-]'), '');
+        if (tl.isEmpty || RegExp(r'[0-9]').hasMatch(tok) || tok.contains('/') || tok.contains('.')) {
+          break;
+        }
+        if (_societyStopWordsEn.contains(tl)) break;
+        chosen.insert(0, tok);
+        if (!_societyModsEn.contains(tl)) realWords++;
+        if (realWords >= 3 || chosen.length >= 5) break;
+      }
+      if (realWords > 0) {
+        if (marker.toUpperCase() == 'CHS') {
+          return '${_toTitleCase(chosen.join(' '))} CHS';
+        }
+        return _toTitleCase('${chosen.join(' ')} $marker');
+      }
+    }
+    return null;
+  }
+
+  static String? _extractSocietyMr(String? addr) {
+    final raw = addr?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    final segs = raw.split(RegExp(r'[,;\|\r\n]+')).map((s) => s.trim()).where((s) => s.isNotEmpty);
+    for (final seg in segs) {
+      final m = _societyPriMrRe.firstMatch(seg) ?? _societySecMrRe.firstMatch(seg);
+      if (m == null) continue;
+      final upto = seg.substring(0, m.end).trim();
+      final toks = upto.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+      if (toks.length < 2) continue;
+      final marker = toks.last.replaceAll(RegExp(r'^[ .,\-/]+|[ .,\-/]+$'), '');
+      final chosen = <String>[];
+      var realWords = 0;
+      for (int j = toks.length - 2; j >= 0; j--) {
+        final tok = toks[j].replaceAll(RegExp(r'^[ .,\-/]+|[ .,\-/]+$'), '');
+        if (tok.isEmpty || RegExp(r'[0-9०-९]').hasMatch(tok) || tok.contains('/')) {
+          break;
+        }
+        if (_societyStopWordsMr.contains(tok)) break;
+        chosen.insert(0, tok);
+        if (!_societyModsMr.contains(tok)) realWords++;
+        if (realWords >= 3 || chosen.length >= 5) break;
+      }
+      if (realWords > 0) return '${chosen.join(' ')} $marker';
+    }
+    return null;
+  }
+
+  /// Extracts canonical `(key, labelMr, labelEn)` bucket for a voter's Society,
+  /// Building, or Imarat name from `society` + address fields, matching SQL
+  /// `_resolve_voter_society_bucket`.
+  @visibleForTesting
+  static ({String key, String labelMr, String labelEn})? extractSocietyBucketFromRow(
+    Map<String, dynamic> row,
+  ) {
+    final explicit = (row['society'] ?? '').toString().trim();
+    final addrMr = (row['v_address'] ?? '').toString();
+    final addrEn = (row['v_address_l1'] ?? '').toString();
+    String? en;
+    String? mr;
+
+    if (explicit.isNotEmpty &&
+        !const {'others', 'na', 'n/a', 'nil', 'none', '-'}.contains(explicit.toLowerCase())) {
+      if (L10nFormat.hasDevanagari(explicit)) {
+        mr = _extractSocietyMr(addrMr) ?? explicit;
+        en = _extractSocietyEn(addrEn) ?? L10nFormat.devanagariToEnglish(mr);
+      } else {
+        en = _toTitleCase(explicit);
+        mr = _extractSocietyMr(addrMr) ?? en;
+      }
+    } else {
+      en = _extractSocietyEn(addrEn) ?? _extractSocietyEn(addrMr);
+      mr = _extractSocietyMr(addrMr);
+      if (en == null && mr != null) {
+        en = L10nFormat.devanagariToEnglish(mr);
+      }
+    }
+    if (en != null && L10nFormat.hasDevanagari(en)) {
+      en = L10nFormat.devanagariToEnglish(en);
+    }
+
+    final base = (en ?? mr ?? '').trim();
+    if (base.isEmpty) return null;
+
+    var key = base
+        .toLowerCase()
+        .replaceAll(RegExp(r'[.,/\-]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    key = key
+        .replaceAll(RegExp(r'\bbldg\b'), 'building')
+        .replaceAll(RegExp(r'\b(apts?|apartments)\b'), 'apartment')
+        .replaceAll(RegExp(r'\bsoc\b'), 'society')
+        .replaceAll(RegExp(r'\btowers\b'), 'tower');
+
+    if (key.isEmpty ||
+        const {
+          'others',
+          'society',
+          'building',
+          'apartment',
+          'imarat',
+        }.contains(key)) {
+      return null;
+    }
+    final cleanEn = (en != null && en.trim().isNotEmpty) ? en.trim() : base;
+    return (key: key, labelMr: mr ?? cleanEn, labelEn: cleanEn);
+  }
+
+  Future<NagarBucketPage> getNagarBucketGroupsPage({
+    String partNo = 'all',
+    String searchQuery = '',
+    int? cursorCount,
+    String? cursorKey,
+    int pageSize = 30,
+    bool forceRefresh = false,
+  }) =>
+      _getAddressBucketGroupsPage(
+        isSociety: false,
+        partNo: partNo,
+        searchQuery: searchQuery,
+        cursorCount: cursorCount,
+        cursorKey: cursorKey,
+        pageSize: pageSize,
+        forceRefresh: forceRefresh,
+      );
+
+  Future<NagarBucketPage> getSocietyBucketGroupsPage({
+    String partNo = 'all',
+    String searchQuery = '',
+    int? cursorCount,
+    String? cursorKey,
+    int pageSize = 30,
+    bool forceRefresh = false,
+  }) =>
+      _getAddressBucketGroupsPage(
+        isSociety: true,
+        partNo: partNo,
+        searchQuery: searchQuery,
+        cursorCount: cursorCount,
+        cursorKey: cursorKey,
+        pageSize: pageSize,
+        forceRefresh: forceRefresh,
+      );
+
+  Future<NagarBucketPage> _getAddressBucketGroupsPage({
+    required bool isSociety,
+    String partNo = 'all',
+    String searchQuery = '',
+    int? cursorCount,
+    String? cursorKey,
+    int pageSize = 30,
+    bool forceRefresh = false,
+  }) async {
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
+    final safeSearch = _sanitizeFilterTerm(searchQuery);
+    final cursorSig = cursorKey != null ? 'c:$cursorCount:$cursorKey' : 'p0:$pageSize';
+    final kind = isSociety ? 'society' : 'nagar';
+    final rpcName = isSociety ? 'get_tenant_society_groups' : 'get_tenant_nagar_groups';
+
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:${kind}_buckets:v2:$normPart:${safeSearch.toLowerCase()}:$cursorSig',
+      softTtl: const Duration(minutes: 5),
+      hardTtl: const Duration(hours: 2),
+      forceRefresh: forceRefresh,
+      persistToDisk: !kIsWeb,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
+      fetcher: () async {
+        try {
+          final res = await _supabase
+              .rpc(rpcName, params: {
+                'p_tenant_id': tenantId,
+                'p_part_no': normPart,
+                'p_search': safeSearch,
+                'p_cursor_count': cursorCount,
+                'p_cursor_key': cursorKey,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 8));
+          return Map<String, dynamic>.from(res as Map);
+        } on TimeoutException {
+          return _fallbackAddressBucketGroups(
+            isSociety: isSociety,
+            normPart: normPart,
+            safeSearch: safeSearch,
+            pageSize: pageSize,
+          );
+        } on PostgrestException catch (e) {
+          final isMissingRpc = e.code == 'PGRST202' || e.message.contains(rpcName);
+          if (!isMissingRpc && !_isStatementTimeout(e)) rethrow;
+          return _fallbackAddressBucketGroups(
+            isSociety: isSociety,
+            normPart: normPart,
+            safeSearch: safeSearch,
+            pageSize: pageSize,
+          );
+        }
+      },
+    );
+
+    final items = ((raw['items'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    return NagarBucketPage(
+      items: items,
+      totalCount: (raw['total_count'] as num?)?.toInt() ?? items.length,
+      nextCursorCount: (raw['next_cursor_count'] as num?)?.toInt(),
+      nextCursorKey: raw['next_cursor_key']?.toString(),
+    );
+  }
+
+  Future<void> prefetchNagarBucketGroupsNextPage({
+    required String partNo,
+    required String searchQuery,
+    int? cursorCount,
+    String? cursorKey,
+    int pageSize = 30,
+  }) async {
+    try {
+      await getNagarBucketGroupsPage(
+        partNo: partNo,
+        searchQuery: searchQuery,
+        cursorCount: cursorCount,
+        cursorKey: cursorKey,
+        pageSize: pageSize,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> prefetchSocietyBucketGroupsNextPage({
+    required String partNo,
+    required String searchQuery,
+    int? cursorCount,
+    String? cursorKey,
+    int pageSize = 30,
+  }) async {
+    try {
+      await getSocietyBucketGroupsPage(
+        partNo: partNo,
+        searchQuery: searchQuery,
+        cursorCount: cursorCount,
+        cursorKey: cursorKey,
+        pageSize: pageSize,
+      );
+    } catch (_) {}
+  }
+
+  Future<GroupSummaryPage> getNagarBucketVotersPage({
+    required String nagarKey,
+    String partNo = 'all',
+    String searchQuery = '',
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) =>
+      _getAddressBucketVotersPage(
+        isSociety: false,
+        bucketKey: nagarKey,
+        partNo: partNo,
+        searchQuery: searchQuery,
+        page: page,
+        pageSize: pageSize,
+        forceRefresh: forceRefresh,
+      );
+
+  Future<GroupSummaryPage> getSocietyBucketVotersPage({
+    required String societyKey,
+    String partNo = 'all',
+    String searchQuery = '',
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) =>
+      _getAddressBucketVotersPage(
+        isSociety: true,
+        bucketKey: societyKey,
+        partNo: partNo,
+        searchQuery: searchQuery,
+        page: page,
+        pageSize: pageSize,
+        forceRefresh: forceRefresh,
+      );
+
+  Future<GroupSummaryPage> _getAddressBucketVotersPage({
+    required bool isSociety,
+    required String bucketKey,
+    String partNo = 'all',
+    String searchQuery = '',
+    int page = 0,
+    int pageSize = 50,
+    bool forceRefresh = false,
+  }) async {
+    final normPart = (partNo.isEmpty || partNo == 'all')
+        ? 'ALL'
+        : L10nFormat.normalizeAsciiDigits(partNo).trim();
+    final safeSearch = _sanitizeFilterTerm(searchQuery);
+    final kind = isSociety ? 'society' : 'nagar';
+    final rpcName = isSociety ? 'get_tenant_society_voters' : 'get_tenant_nagar_voters';
+    final keyParam = isSociety ? 'p_society_key' : 'p_nagar_key';
+
+    final raw = await _cache.getOrFetch<Map<String, dynamic>>(
+      key: 'tenant:$tenantId:${kind}_voters:v1:$bucketKey:$normPart:${safeSearch.toLowerCase()}:$page:$pageSize',
+      softTtl: const Duration(minutes: 3),
+      hardTtl: const Duration(hours: 1),
+      forceRefresh: forceRefresh,
+      persistToDisk: !kIsWeb,
+      decode: (cached) => Map<String, dynamic>.from(cached as Map),
+      fetcher: () async {
+        try {
+          final res = await _supabase
+              .rpc(rpcName, params: {
+                'p_tenant_id': tenantId,
+                keyParam: bucketKey,
+                'p_part_no': normPart,
+                'p_search': safeSearch,
+                'p_offset': page * pageSize,
+                'p_limit': pageSize,
+              })
+              .timeout(const Duration(seconds: 8));
+          return Map<String, dynamic>.from(res as Map);
+        } on TimeoutException {
+          return _fallbackAddressBucketVoters(
+            isSociety: isSociety,
+            bucketKey: bucketKey,
+            normPart: normPart,
+            safeSearch: safeSearch,
+            page: page,
+            pageSize: pageSize,
+          );
+        } on PostgrestException catch (e) {
+          final isMissingRpc = e.code == 'PGRST202' || e.message.contains(rpcName);
+          if (!isMissingRpc && !_isStatementTimeout(e)) rethrow;
+          return _fallbackAddressBucketVoters(
+            isSociety: isSociety,
+            bucketKey: bucketKey,
+            normPart: normPart,
+            safeSearch: safeSearch,
+            page: page,
+            pageSize: pageSize,
+          );
+        }
+      },
+    );
+
+    final items = ((raw['items'] as List?) ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    return GroupSummaryPage(
+      items: items,
+      totalCount: (raw['total_count'] as num?)?.toInt() ?? items.length,
+    );
+  }
+
+  Future<Map<String, dynamic>> _fallbackAddressBucketGroups({
+    required bool isSociety,
+    required String normPart,
+    required String safeSearch,
+    required int pageSize,
+  }) async {
+    final keyField = isSociety ? 'society_key' : 'nagar_key';
+    var query = _supabase
+        .from(kVotersTable)
+        .select('id,part_no,nagar,society,v_address,v_address_l1,has_voted,favor_status')
+        .eq('tenant_id', tenantId);
+    if (normPart != 'ALL') {
+      query = query.eq('part_no', normPart);
+    }
+    if (!isSociety) {
+      query = query.or('v_address_l1.ilike.*nagar*,v_address.ilike.*नगर*,nagar.not.is.null');
+    } else {
+      query = query.or('v_address_l1.not.is.null,v_address.not.is.null,society.not.is.null');
+    }
+    final rows = List<Map<String, dynamic>>.from(
+      await query.limit(4000).timeout(const Duration(seconds: 8)),
+    );
+
+    final buckets = <String, Map<String, dynamic>>{};
+    final boothSets = <String, Set<String>>{};
+    for (final r in rows) {
+      final resolved =
+          isSociety ? extractSocietyBucketFromRow(r) : extractNagarBucketFromRow(r);
+      if (resolved == null) continue;
+      final qLow = safeSearch.toLowerCase();
+      if (qLow.isNotEmpty &&
+          !resolved.labelEn.toLowerCase().contains(qLow) &&
+          !resolved.labelMr.toLowerCase().contains(qLow) &&
+          !resolved.key.contains(qLow)) {
+        continue;
+      }
+      final part = (r['part_no'] ?? '').toString().trim();
+      final voted = r['has_voted'] == true || r['favor_status'] == 'voted';
+      final b = buckets.putIfAbsent(
+        resolved.key,
+        () => {
+          keyField: resolved.key,
+          'part_no': normPart,
+          'label_mr': resolved.labelMr,
+          'label_en': resolved.labelEn,
+          'voter_count': 0,
+          'voted_count': 0,
+          'booth_count': 0,
+        },
+      );
+      b['voter_count'] = (b['voter_count'] as int) + 1;
+      if (voted) b['voted_count'] = (b['voted_count'] as int) + 1;
+      if (part.isNotEmpty) {
+        boothSets.putIfAbsent(resolved.key, () => <String>{}).add(part);
+      }
+    }
+    for (final e in buckets.entries) {
+      e.value['booth_count'] = boothSets[e.key]?.length ?? 1;
+    }
+    final list = buckets.values.toList()
+      ..sort((a, b) {
+        final cmp = (b['voter_count'] as int).compareTo(a['voter_count'] as int);
+        if (cmp != 0) return cmp;
+        return (a[keyField] as String).compareTo(b[keyField] as String);
+      });
+    return {
+      'items': list.take(pageSize).toList(),
+      'total_count': list.length,
+    };
+  }
+
+  Future<Map<String, dynamic>> _fallbackAddressBucketVoters({
+    required bool isSociety,
+    required String bucketKey,
+    required String normPart,
+    required String safeSearch,
+    required int page,
+    required int pageSize,
+  }) async {
+    final stem = isSociety
+        ? (bucketKey.split(' ').firstOrNull ?? bucketKey)
+        : bucketKey.replaceFirst(RegExp(r'(nagar|नगर)$'), '').trim();
+    final filterStem = stem.isNotEmpty ? stem : bucketKey;
+    final col = isSociety ? 'society' : 'nagar';
+    var query = _supabase
+        .from(kVotersTable)
+        .select(listColumns)
+        .eq('tenant_id', tenantId);
+    if (normPart != 'ALL') query = query.eq('part_no', normPart);
+    final qStem = _quotePostgrestVal('*$filterStem*');
+    query = query.or('$col.ilike.$qStem,v_address_l1.ilike.$qStem,v_address.ilike.$qStem');
+    final rows = List<Map<String, dynamic>>.from(
+      await query.limit(1500).timeout(const Duration(seconds: 8)),
+    );
+    final filtered = rows.where((r) {
+      final b =
+          isSociety ? extractSocietyBucketFromRow(r) : extractNagarBucketFromRow(r);
+      if (b == null || b.key != bucketKey) return false;
+      return safeSearch.isEmpty || matchesLocalSearchQuery(r, safeSearch);
+    }).toList();
+    final start = page * pageSize;
+    final slice = start < filtered.length
+        ? filtered.skip(start).take(pageSize).toList()
+        : const <Map<String, dynamic>>[];
+    return {
+      'items': slice,
+      'total_count': filtered.length,
+    };
   }
 
   /// Enforces strict whole-word first/last name matching on family search results

@@ -414,7 +414,7 @@ abstract class AppLocalizations {
   /// No description provided for @reports_familyWise.
   ///
   /// In en, this message translates to:
-  /// **'Family Wise'**
+  /// **'Family Wise Slip'**
   String get reports_familyWise;
 
   /// No description provided for @reports_lastNameWise.
@@ -3704,6 +3704,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Feature Access'**
   String get team_featurePermissions;
+
+  /// No description provided for @special_listTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Special Voters List'**
+  String get special_listTitle;
+
+  /// No description provided for @special_addVoter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Voter'**
+  String get special_addVoter;
+
+  /// No description provided for @special_selectVoterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Special Voter'**
+  String get special_selectVoterTitle;
+
+  /// No description provided for @special_addBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get special_addBtn;
+
+  /// No description provided for @special_addedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Voter added to special list'**
+  String get special_addedSuccess;
+
+  /// No description provided for @special_completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get special_completed;
+
+  /// No description provided for @special_allStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'All Status'**
+  String get special_allStatus;
+
+  /// No description provided for @special_addToSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Special Voters'**
+  String get special_addToSpecial;
+
+  /// No description provided for @special_selectLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Loaded'**
+  String get special_selectLoaded;
+
+  /// No description provided for @special_addSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Selected ({count})'**
+  String special_addSelectedCount(String count);
+
+  /// No description provided for @special_addedMultipleSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} voters added to special list'**
+  String special_addedMultipleSuccess(String count);
+
+  /// No description provided for @voter_addToSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Special'**
+  String get voter_addToSpecial;
+
+  /// No description provided for @voter_removeFromSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'Special Voter'**
+  String get voter_removeFromSpecial;
 }
 
 class _AppLocalizationsDelegate

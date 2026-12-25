@@ -19,8 +19,6 @@ import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/duplicate_voters_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/education_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/house_num_wise_screen.dart';
@@ -140,10 +138,6 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
         return const SpecialVotersScreen();
       case 'family_wise':
         return const FamilyWiseScreen();
-      case 'family_slip':
-        return const FamilySlipScreen();
-      case 'family_member_slip':
-        return const FamilyMemberSlipScreen();
       case 'family_voting':
         return const FamilyVotingListScreen();
       default:

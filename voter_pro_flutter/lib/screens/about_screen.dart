@@ -71,19 +71,23 @@ class AboutScreen extends ConsumerWidget {
                     Container(
                       width: 96,
                       height: 96,
-                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppTheme.brand50,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: AppTheme.brand200, width: 1.5),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: AppTheme.lightBorder,
+                          width: 1,
+                        ),
                       ),
-                      child: Image.asset(
-                        'assets/images/codecraft_logo.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.business_rounded,
-                          size: 42,
-                          color: AppTheme.primaryDark,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(21),
+                        child: Image.asset(
+                          'assets/images/codecraft_logo.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.business_rounded,
+                            size: 42,
+                            color: AppTheme.primaryDark,
+                          ),
                         ),
                       ),
                     ),

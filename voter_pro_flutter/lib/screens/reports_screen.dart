@@ -196,24 +196,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         category: _ReportCategory.demographics,
       ),
       _ReportOption(
-        id: AppRoutes.familySlip,
-        label: l10n.reports_familySlip,
-        icon: Icons.receipt_long_rounded,
-        color: AppTheme.primaryDark,
-        category: _ReportCategory.family,
-      ),
-      _ReportOption(
         id: AppRoutes.familyWise,
         label: l10n.reports_familyWise,
         icon: Icons.family_restroom_rounded,
         color: AppTheme.brand600,
-        category: _ReportCategory.family,
-      ),
-      _ReportOption(
-        id: AppRoutes.familyMemberSlip,
-        label: l10n.reports_familyMemberSlip,
-        icon: Icons.group_rounded,
-        color: AppTheme.brand800,
         category: _ReportCategory.family,
       ),
       _ReportOption(

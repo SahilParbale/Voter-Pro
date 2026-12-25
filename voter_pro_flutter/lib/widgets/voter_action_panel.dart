@@ -28,6 +28,47 @@ class VoterActionAndEditPanel extends ConsumerStatefulWidget {
     this.onVoterUpdated,
   });
 
+  /// Normalizes user-entered or picked dates into ISO `YYYY-MM-DD` (or `''`
+  /// when empty). Returns `null` when [raw] is not a valid calendar date.
+  static String? normalizeBirthdayIso(String raw) {
+    final normalized = L10nFormat.normalizeAsciiDigits(raw).trim();
+    if (normalized.isEmpty || normalized.toLowerCase() == 'null') return '';
+
+    int? year;
+    int? month;
+    int? day;
+
+    final isoMatch =
+        RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$').firstMatch(normalized);
+    if (isoMatch != null) {
+      year = int.tryParse(isoMatch.group(1)!);
+      month = int.tryParse(isoMatch.group(2)!);
+      day = int.tryParse(isoMatch.group(3)!);
+    } else {
+      final dmyMatch =
+          RegExp(r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$').firstMatch(normalized);
+      if (dmyMatch != null) {
+        day = int.tryParse(dmyMatch.group(1)!);
+        month = int.tryParse(dmyMatch.group(2)!);
+        year = int.tryParse(dmyMatch.group(3)!);
+      }
+    }
+
+    if (year == null || month == null || day == null) return null;
+    final maxYear = DateTime.now().year;
+    if (year < 1900 || year > maxYear || month < 1 || month > 12 || day < 1) {
+      return null;
+    }
+    final dt = DateTime(year, month, day);
+    if (dt.year != year || dt.month != month || dt.day != day) return null;
+    if (dt.isAfter(DateTime.now())) return null;
+
+    final y = year.toString().padLeft(4, '0');
+    final m = month.toString().padLeft(2, '0');
+    final d = day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   @override
   ConsumerState<VoterActionAndEditPanel> createState() =>
       _VoterActionAndEditPanelState();
@@ -78,6 +119,7 @@ class _VoterActionAndEditPanelState
   late final TextEditingController _educationCtrl;
   late final TextEditingController _professionCtrl;
   late final TextEditingController _addressCtrl;
+  late final TextEditingController _birthdayCtrl;
 
   late Map<String, dynamic> _voter;
   String _favour = '';
@@ -89,6 +131,7 @@ class _VoterActionAndEditPanelState
   _DetailFormMode _formMode = _DetailFormMode.none;
   bool _saving = false;
   bool _printing = false;
+  bool _togglingSpecial = false;
 
   @override
   void initState() {
@@ -112,6 +155,7 @@ class _VoterActionAndEditPanelState
     _educationCtrl = TextEditingController();
     _professionCtrl = TextEditingController();
     _addressCtrl = TextEditingController();
+    _birthdayCtrl = TextEditingController();
     _syncFromVoter(_voter);
   }
 
@@ -155,6 +199,7 @@ class _VoterActionAndEditPanelState
     _addressCtrl.text = _clean(v['v_address_l1']).isNotEmpty
         ? _clean(v['v_address_l1'])
         : _clean(v['v_address']);
+    _birthdayCtrl.text = _clean(v['birthday']);
 
     final rawFav = _clean(v['favor_status']);
     _favour = _favourOptions.contains(rawFav) ? rawFav : '';
@@ -189,6 +234,7 @@ class _VoterActionAndEditPanelState
     _educationCtrl.dispose();
     _professionCtrl.dispose();
     _addressCtrl.dispose();
+    _birthdayCtrl.dispose();
     super.dispose();
   }
 
@@ -209,6 +255,42 @@ class _VoterActionAndEditPanelState
       voters: [_voter],
       title: 'Voter_Slip',
     );
+  }
+
+  Future<void> _toggleSpecialStatus(AppLocalizations l10n) async {
+    final voterId = _voter['id']?.toString() ?? '';
+    if (voterId.isEmpty || _togglingSpecial) return;
+    final tenant = ref.read(activeTenantProvider);
+    if (!(tenant?.canEditSurvey ?? true)) {
+      _snack('Operator or higher role required to edit voter details.', error: true);
+      return;
+    }
+
+    final nextSpecial = !_isSpecial;
+    setState(() => _togglingSpecial = true);
+    try {
+      await ref
+          .read(voterServiceProvider)
+          .updateVoter(voterId, {'is_special': nextSpecial});
+      ref.invalidate(voterStatisticsProvider);
+      ref.read(voterRevisionProvider.notifier).state++;
+
+      final updated = <String, dynamic>{..._voter, 'is_special': nextSpecial};
+      if (mounted) {
+        setState(() {
+          _voter = updated;
+          _syncFromVoter(updated);
+        });
+      }
+      widget.onVoterUpdated?.call(updated);
+      _snack(
+        nextSpecial ? l10n.special_addedSuccess : l10n.special_removedSuccess,
+      );
+    } catch (e) {
+      _snack('Update failed: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _togglingSpecial = false);
+    }
   }
 
   Future<void> _printFamilySlip() async {
@@ -291,6 +373,34 @@ class _VoterActionAndEditPanelState
         : !hasExistingValue;
   }
 
+  Future<void> _pickBirthday() async {
+    final now = DateTime.now();
+    final existingIso =
+        VoterActionAndEditPanel.normalizeBirthdayIso(_birthdayCtrl.text);
+    final parsed =
+        existingIso != null && existingIso.isNotEmpty
+            ? DateTime.tryParse(existingIso)
+            : null;
+    final ageYears = int.tryParse(_clean(_voter['age']));
+    final estimated = (ageYears != null && ageYears > 0 && ageYears <= 120)
+        ? DateTime(now.year - ageYears, 1, 1)
+        : DateTime(1990, 1, 1);
+    final initial = parsed ?? estimated;
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isAfter(now) ? now : initial,
+      firstDate: DateTime(1900, 1, 1),
+      lastDate: now,
+    );
+    if (picked == null || !mounted) return;
+    final iso =
+        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    setState(() {
+      _birthdayCtrl.text = iso;
+    });
+  }
+
   Future<void> _saveEdits(AppLocalizations l10n) async {
     final voterId = _voter['id']?.toString() ?? '';
     if (voterId.isEmpty) return;
@@ -302,10 +412,19 @@ class _VoterActionAndEditPanelState
       return;
     }
 
+    final rawBirthday = _birthdayCtrl.text.trim();
+    final normalizedBirthday =
+        VoterActionAndEditPanel.normalizeBirthdayIso(rawBirthday);
+    if (normalizedBirthday == null) {
+      _snack('Invalid Date of Birth. Use YYYY-MM-DD or DD/MM/YYYY.', error: true);
+      return;
+    }
+
     final wasUpdateMissing = _formMode == _DetailFormMode.updateMissing;
     setState(() => _saving = true);
     try {
       final v = _voter;
+      final existingBirthday = _clean(v['birthday']);
       final payload = <String, dynamic>{
         'mobile_number': L10nFormat.normalizeAsciiDigits(_mobileCtrl.text.trim()),
         'visited_by': _workerCtrl.text.trim(),
@@ -314,6 +433,8 @@ class _VoterActionAndEditPanelState
         'society': _societyCtrl.text.trim(),
         'education': _educationCtrl.text.trim(),
         'profession': _professionCtrl.text.trim(),
+        if (normalizedBirthday != existingBirthday)
+          'birthday': normalizedBirthday,
         'favor_status': _favour,
         'survey_status': _isVisited ? 'visited' : 'pending',
         'is_special': _isSpecial,
@@ -384,10 +505,13 @@ class _VoterActionAndEditPanelState
       }
       ref.invalidate(voterCountProvider);
       ref.invalidate(voterStatisticsProvider);
+      ref.read(voterRevisionProvider.notifier).state++;
 
       final updated = <String, dynamic>{
         ..._voter,
         ...payload,
+        if (payload.containsKey('birthday'))
+          'birthday': normalizedBirthday.isEmpty ? null : normalizedBirthday,
         'has_voted': _hasVoted,
       };
       if (mounted) {
@@ -434,6 +558,7 @@ class _VoterActionAndEditPanelState
         _clean(v['v_address_l1']).isNotEmpty || _clean(v['v_address']).isNotEmpty;
 
     final hasMobile = rawMobile.isNotEmpty;
+    final hasBirthday = _clean(v['birthday']).isNotEmpty;
     final hasWorker = _clean(v['visited_by'] ?? v['party_worker']).isNotEmpty;
     final hasCaste = _clean(v['caste'] ?? v['caste_name']).isNotEmpty;
     final hasNagar = _clean(v['nagar']).isNotEmpty;
@@ -491,6 +616,33 @@ class _VoterActionAndEditPanelState
             labelText: l10n.voter_mobile,
             prefixIcon: const Icon(Icons.phone_outlined),
           ),
+        ),
+      if (_matchesMode(hasBirthday))
+        TextField(
+          controller: _birthdayCtrl,
+          keyboardType: TextInputType.datetime,
+          decoration: InputDecoration(
+            labelText: l10n.voter_birthday,
+            hintText: 'YYYY-MM-DD',
+            prefixIcon: const Icon(Icons.cake_outlined),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_birthdayCtrl.text.trim().isNotEmpty)
+                  IconButton(
+                    tooltip: l10n.map_clear,
+                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    onPressed: () => setState(() => _birthdayCtrl.clear()),
+                  ),
+                IconButton(
+                  tooltip: l10n.voter_birthday,
+                  icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                  onPressed: _pickBirthday,
+                ),
+              ],
+            ),
+          ),
+          onChanged: (_) => setState(() {}),
         ),
       if (_matchesMode(hasCaste))
         TextField(
@@ -760,6 +912,18 @@ class _VoterActionAndEditPanelState
                     },
                   ),
                   if (canEdit) ...[
+                    _ActionTile(
+                      icon: _isSpecial
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      label: _isSpecial
+                          ? l10n.voter_removeFromSpecial
+                          : l10n.voter_addToSpecial,
+                      accent: AppTheme.warningDark,
+                      onTap: _togglingSpecial
+                          ? null
+                          : () => _toggleSpecialStatus(l10n),
+                    ),
                     _ActionTile(
                       icon: isEditOpen ? Icons.close_rounded : Icons.edit_rounded,
                       label: l10n.voter_editDetails,

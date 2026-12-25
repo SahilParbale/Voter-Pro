@@ -158,18 +158,6 @@ class AppFeatureCatalog {
       title: (l) => l.reports_familyWise,
     ),
     AppFeatureSpec(
-      key: 'family_slip',
-      category: AppFeatureCategory.family,
-      icon: Icons.receipt_long_rounded,
-      title: (l) => l.reports_familySlip,
-    ),
-    AppFeatureSpec(
-      key: 'family_member_slip',
-      category: AppFeatureCategory.family,
-      icon: Icons.group_rounded,
-      title: (l) => l.reports_familyMemberSlip,
-    ),
-    AppFeatureSpec(
       key: 'family_voting',
       category: AppFeatureCategory.family,
       icon: Icons.how_to_vote_rounded,
@@ -281,10 +269,6 @@ class AppFeatureCatalog {
         return 'special_voters';
       case AppRoutes.familyWise:
         return 'family_wise';
-      case AppRoutes.familySlip:
-        return 'family_slip';
-      case AppRoutes.familyMemberSlip:
-        return 'family_member_slip';
       case AppRoutes.familyVoting:
         return 'family_voting';
       case AppRoutes.boothManagement:

@@ -52,7 +52,7 @@
   "reports_noReportsFound": "அறிக்கைகள் எதுவும் கிடைக்கவில்லை.",
   "reports_addressWise": "முகவரி வாரியாக",
   "reports_casteWise": "சாதி வாரியாக",
-  "reports_familyWise": "குடும்ப வாரியாக",
+  "reports_familyWise": "குடும்ப வாரியான சீட்டு",
   "reports_lastNameWise": "கடைசி பெயர் வாரியாக",
   "reports_houseNumberWise": "வீட்டு எண் வாரியாக",
   "reports_nagarWise": "நகர் வாரியாக",
@@ -600,5 +600,18 @@
   "team_noMembers": "குழு உறுப்பினர்கள் இல்லை",
   "team_noMembersSubtitle": "ஐடி சேர்த்து அம்சங்களைத் தேர்ந்தெடுக்கவும்.",
   "team_credentialsReady": "கணக்கு உருவாக்கப்பட்டது",
-  "team_featurePermissions": "அம்ச அணுகல்"
+  "team_featurePermissions": "அம்ச அணுகல்",
+  "special_listTitle": "சிறப்பு வாக்காளர் பட்டியல்",
+  "special_addVoter": "வாக்காளரைச் சேர்",
+  "special_selectVoterTitle": "சிறப்பு வாக்காளரைச் சேர்",
+  "special_addBtn": "சேர்",
+  "special_addedSuccess": "வாக்காளர் சிறப்புப் பட்டியலில் சேர்க்கப்பட்டார்",
+  "special_completed": "முடிக்கப்பட்டது",
+  "special_allStatus": "அனைத்து நிலை",
+  "special_addToSpecial": "சிறப்பு வாக்காளர்களில் சேர்",
+  "special_selectLoaded": "அனைத்தையும் தேர்ந்தெடு",
+  "special_addSelectedCount": "தேர்ந்தெடுத்ததைச் சேர் ({count})",
+  "special_addedMultipleSuccess": "{count} வாக்காளர்கள் சிறப்புப் பட்டியலில் சேர்க்கப்பட்டனர்",
+  "voter_addToSpecial": "சிறப்பில் சேர்",
+  "voter_removeFromSpecial": "சிறப்பு வாக்காளர்"
 }

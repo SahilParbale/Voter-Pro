@@ -52,7 +52,7 @@
   "reports_noReportsFound": "कोई रिपोर्ट नहीं मिली।",
   "reports_addressWise": "पता अनुसार",
   "reports_casteWise": "जाति अनुसार",
-  "reports_familyWise": "परिवार अनुसार",
+  "reports_familyWise": "परिवार अनुसार स्लिप",
   "reports_lastNameWise": "उपनाम अनुसार",
   "reports_houseNumberWise": "मकान नंबर अनुसार",
   "reports_nagarWise": "नगर अनुसार",
@@ -600,5 +600,18 @@
   "team_noMembers": "कोई टीम सदस्य नहीं",
   "team_noMembersSubtitle": "आईडी जोड़ें और सुविधाएं चुनें।",
   "team_credentialsReady": "खाता तैयार है",
-  "team_featurePermissions": "फ़ीचर एक्सेस"
+  "team_featurePermissions": "फ़ीचर एक्सेस",
+  "special_listTitle": "विशेष मतदाता सूची",
+  "special_addVoter": "मतदाता जोड़ें",
+  "special_selectVoterTitle": "विशेष मतदाता जोड़ें",
+  "special_addBtn": "जोड़ें",
+  "special_addedSuccess": "मतदाता विशेष सूची में जोड़ा गया",
+  "special_completed": "पूर्ण",
+  "special_allStatus": "सभी स्थिति",
+  "special_addToSpecial": "विशेष मतदाताओं में जोड़ें",
+  "special_selectLoaded": "सभी चुनें",
+  "special_addSelectedCount": "चयनित जोड़ें ({count})",
+  "special_addedMultipleSuccess": "{count} मतदाता विशेष सूची में जोड़े गए",
+  "voter_addToSpecial": "विशेष में जोड़ें",
+  "voter_removeFromSpecial": "विशेष मतदाता"
 }

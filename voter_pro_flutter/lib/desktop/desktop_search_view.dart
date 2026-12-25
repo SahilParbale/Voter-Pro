@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/desktop_responsive.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
@@ -489,6 +490,11 @@ class _DesktopSearchViewState extends ConsumerState<DesktopSearchView> {
         if (widget.voters == null) {
           _fetchPage(0);
         }
+      }
+    });
+    ref.listen<int>(voterRevisionProvider, (prev, next) {
+      if (prev != null && prev != next && mounted && widget.voters == null) {
+        _fetchPage(0);
       }
     });
 

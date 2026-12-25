@@ -68,8 +68,6 @@ class _DesktopSidebarState extends ConsumerState<DesktopSidebar> {
       _NavItem(key: 'survey', label: l10n.dashboard_survey, icon: Icons.assignment_outlined),
       _NavItem(key: 'ward_map', label: l10n.dashboard_map, icon: Icons.map_outlined),
       _NavItem(key: 'family_wise', label: l10n.reports_familyWise, icon: Icons.family_restroom_rounded),
-      _NavItem(key: 'family_slip', label: l10n.reports_familySlip, icon: Icons.receipt_long_outlined),
-      _NavItem(key: 'family_member_slip', label: l10n.reports_familyMemberSlip, icon: Icons.receipt_outlined),
       _NavItem(key: 'family_voting', label: l10n.reports_familyVoting, icon: Icons.how_to_vote_outlined),
     ].where((item) => canSee(item.key)).toList();
 

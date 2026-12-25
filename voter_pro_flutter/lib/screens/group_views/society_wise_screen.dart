@@ -8,12 +8,13 @@ class SocietyWiseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    
+
     return GroupWiseList(
       title: l10n.reports_societyWise,
-      rpcFunction: 'get_society_counts',
-      itemKey: 'society',
+      rpcFunction: 'get_tenant_society_groups',
+      itemKey: 'society_key',
       searchHint: l10n.group_searchSociety,
-      dbFilterColumn: 'society');
+      dbFilterColumn: 'society_bucket',
+    );
   }
 }

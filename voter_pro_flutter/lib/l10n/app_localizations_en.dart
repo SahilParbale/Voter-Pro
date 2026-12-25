@@ -174,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reports_casteWise => 'Caste Wise';
 
   @override
-  String get reports_familyWise => 'Family Wise';
+  String get reports_familyWise => 'Family Wise Slip';
 
   @override
   String get reports_lastNameWise => 'Last Name Wise';
@@ -1996,4 +1996,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get team_featurePermissions => 'Feature Access';
+
+  @override
+  String get special_listTitle => 'Special Voters List';
+
+  @override
+  String get special_addVoter => 'Add Voter';
+
+  @override
+  String get special_selectVoterTitle => 'Add Special Voter';
+
+  @override
+  String get special_addBtn => 'Add';
+
+  @override
+  String get special_addedSuccess => 'Voter added to special list';
+
+  @override
+  String get special_completed => 'Completed';
+
+  @override
+  String get special_allStatus => 'All Status';
+
+  @override
+  String get special_addToSpecial => 'Add to Special Voters';
+
+  @override
+  String get special_selectLoaded => 'Select Loaded';
+
+  @override
+  String special_addSelectedCount(String count) {
+    return 'Add Selected ($count)';
+  }
+
+  @override
+  String special_addedMultipleSuccess(String count) {
+    return '$count voters added to special list';
+  }
+
+  @override
+  String get voter_addToSpecial => 'Add Special';
+
+  @override
+  String get voter_removeFromSpecial => 'Special Voter';
 }

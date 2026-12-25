@@ -17,13 +17,11 @@ import 'package:voter_pro_flutter/widgets/printer_dialog.dart';
 
 enum FamilyBrowserMode {
   familyWise,
-  familySlip,
-  familyMemberSlip,
 }
 
-/// Shared keyset-paginated household browser powering [FamilyWiseScreen],
-/// [FamilySlipScreen], and [FamilyMemberSlipScreen] with 75% scroll prefetching,
-/// tenant epoch guards, and integrated thermal/PDF slip printing & WhatsApp sharing.
+/// Shared keyset-paginated household browser powering [FamilyWiseScreen] with
+/// 75% scroll prefetching, tenant epoch guards, and integrated thermal/PDF slip
+/// printing & WhatsApp sharing.
 class FamilyGroupsBrowser extends ConsumerStatefulWidget {
   final FamilyBrowserMode mode;
 
@@ -186,13 +184,6 @@ class _FamilyGroupsBrowserState extends ConsumerState<FamilyGroupsBrowser> {
                   orElse: () => null,
                 );
             _focusedGroup = updated;
-          }
-          if (widget.mode == FamilyBrowserMode.familyMemberSlip &&
-              _expandedKeys.isEmpty) {
-            for (var i = 0; i < res.items.length && i < 2; i++) {
-              final k = (res.items[i]['group_key'] ?? i.toString()).toString();
-              _expandedKeys.add(k);
-            }
           }
         } else {
           _groups.addAll(res.items);

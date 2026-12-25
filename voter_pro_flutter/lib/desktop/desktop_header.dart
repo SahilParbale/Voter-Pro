@@ -72,10 +72,6 @@ class DesktopHeader extends ConsumerWidget {
         return l10n.reports_special;
       case 'family_wise':
         return l10n.reports_familyWise;
-      case 'family_slip':
-        return l10n.reports_familySlip;
-      case 'family_member_slip':
-        return l10n.reports_familyMemberSlip;
       case 'family_voting':
         return l10n.reports_familyVoting;
       default:

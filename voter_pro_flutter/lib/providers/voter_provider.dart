@@ -32,3 +32,7 @@ final voterStatisticsProvider =
   final service = ref.watch(voterServiceProvider);
   return service.getVoterStatistics();
 });
+
+/// Bumped whenever a voter record is mutated so mounted directory/special lists
+/// (such as Birthday Wise) immediately refresh from updated data.
+final voterRevisionProvider = StateProvider<int>((ref) => 0);

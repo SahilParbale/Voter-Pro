@@ -73,7 +73,7 @@
   "reports_noReportsFound": "No reports found.",
   "reports_addressWise": "Address Wise",
   "reports_casteWise": "Caste Wise",
-  "reports_familyWise": "Family Wise",
+  "reports_familyWise": "Family Wise Slip",
   "reports_lastNameWise": "Last Name Wise",
   "reports_houseNumberWise": "House Number Wise",
   "reports_nagarWise": "Nagar Wise",
@@ -1087,5 +1087,32 @@
   "team_noMembers": "No Team Members",
   "team_noMembersSubtitle": "Add a member ID and select features.",
   "team_credentialsReady": "Account Created",
-  "team_featurePermissions": "Feature Access"
+  "team_featurePermissions": "Feature Access",
+  "special_listTitle": "Special Voters List",
+  "special_addVoter": "Add Voter",
+  "special_selectVoterTitle": "Add Special Voter",
+  "special_addBtn": "Add",
+  "special_addedSuccess": "Voter added to special list",
+  "special_completed": "Completed",
+  "special_allStatus": "All Status",
+  "special_addToSpecial": "Add to Special Voters",
+  "special_selectLoaded": "Select Loaded",
+  "special_addSelectedCount": "Add Selected ({count})",
+  "@special_addSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "special_addedMultipleSuccess": "{count} voters added to special list",
+  "@special_addedMultipleSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voter_addToSpecial": "Add Special",
+  "voter_removeFromSpecial": "Special Voter"
 }

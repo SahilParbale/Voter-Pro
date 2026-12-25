@@ -59,10 +59,15 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
   int? _allVotersCount;
   int? _cursorCount;
   int? _cursorId;
+  String? _cursorKey;
   String? _lastPrefetchSig;
   String? _error;
   String _searchQuery = '';
   int _requestGeneration = 0;
+
+  bool get _isNagarBucket => widget.dbFilterColumn == 'nagar_bucket';
+  bool get _isSocietyBucket => widget.dbFilterColumn == 'society_bucket';
+  bool get _isAddressBucket => _isNagarBucket || _isSocietyBucket;
 
   String get _resolvedGroupType =>
       widget.groupType ?? VoterService.resolveGroupType(widget.rpcFunction);
@@ -89,18 +94,36 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     }
     final pos = _scrollCtrl.position;
     if (pos.maxScrollExtent > 0 && pos.pixels >= pos.maxScrollExtent * 0.75) {
-      final sig = '$_selectedAc:$_searchQuery:${_currentPage + 1}:$_cursorCount:$_cursorId';
+      final sig = '$_selectedAc:$_searchQuery:${_currentPage + 1}:$_cursorCount:$_cursorId:$_cursorKey';
       if (_lastPrefetchSig != sig) {
         _lastPrefetchSig = sig;
-        _voterService.prefetchGroupSummariesNextPage(
-          groupType: _resolvedGroupType,
-          partNo: _selectedAc,
-          searchQuery: _searchQuery,
-          nextPage: _currentPage + 1,
-          pageSize: _pageSize,
-          cursorCount: _cursorCount,
-          cursorId: _cursorId,
-        );
+        if (_isNagarBucket) {
+          _voterService.prefetchNagarBucketGroupsNextPage(
+            partNo: _selectedAc,
+            searchQuery: _searchQuery,
+            cursorCount: _cursorCount,
+            cursorKey: _cursorKey,
+            pageSize: _pageSize,
+          );
+        } else if (_isSocietyBucket) {
+          _voterService.prefetchSocietyBucketGroupsNextPage(
+            partNo: _selectedAc,
+            searchQuery: _searchQuery,
+            cursorCount: _cursorCount,
+            cursorKey: _cursorKey,
+            pageSize: _pageSize,
+          );
+        } else {
+          _voterService.prefetchGroupSummariesNextPage(
+            groupType: _resolvedGroupType,
+            partNo: _selectedAc,
+            searchQuery: _searchQuery,
+            nextPage: _currentPage + 1,
+            pageSize: _pageSize,
+            cursorCount: _cursorCount,
+            cursorId: _cursorId,
+          );
+        }
       }
     }
     if (pos.pixels >= pos.maxScrollExtent - 320) {
@@ -157,6 +180,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
       _currentPage = 0;
       _cursorCount = null;
       _cursorId = null;
+      _cursorKey = null;
       _lastPrefetchSig = null;
     });
 
@@ -166,6 +190,36 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     }
 
     try {
+      if (_isAddressBucket) {
+        final bucketRes = _isNagarBucket
+            ? await _voterService.getNagarBucketGroupsPage(
+                partNo: _selectedAc,
+                searchQuery: _searchQuery,
+                pageSize: _pageSize,
+                forceRefresh: forceRefresh,
+              )
+            : await _voterService.getSocietyBucketGroupsPage(
+                partNo: _selectedAc,
+                searchQuery: _searchQuery,
+                pageSize: _pageSize,
+                forceRefresh: forceRefresh,
+              );
+        if (!mounted ||
+            gen != _requestGeneration ||
+            epoch != ref.read(tenantEpochProvider)) {
+          return;
+        }
+        setState(() {
+          _displayGroups = bucketRes.items;
+          _totalCategoryCount = bucketRes.totalCount;
+          _cursorCount = bucketRes.nextCursorCount;
+          _cursorKey = bucketRes.nextCursorKey;
+          _hasMore = bucketRes.hasMore(_pageSize);
+          _isLoading = false;
+        });
+        return;
+      }
+
       final pageRes = await _voterService.getGroupSummariesPage(
         groupType: _resolvedGroupType,
         partNo: _selectedAc,
@@ -213,6 +267,41 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     setState(() => _isLoadingMore = true);
 
     try {
+      if (_isAddressBucket) {
+        final bucketRes = _isNagarBucket
+            ? await _voterService.getNagarBucketGroupsPage(
+                partNo: _selectedAc,
+                searchQuery: _searchQuery,
+                cursorCount: _cursorCount,
+                cursorKey: _cursorKey,
+                pageSize: _pageSize,
+              )
+            : await _voterService.getSocietyBucketGroupsPage(
+                partNo: _selectedAc,
+                searchQuery: _searchQuery,
+                cursorCount: _cursorCount,
+                cursorKey: _cursorKey,
+                pageSize: _pageSize,
+              );
+        if (!mounted ||
+            gen != _requestGeneration ||
+            epoch != ref.read(tenantEpochProvider)) {
+          return;
+        }
+        setState(() {
+          _currentPage = nextPage;
+          _displayGroups.addAll(bucketRes.items);
+          if (bucketRes.totalCount > _totalCategoryCount) {
+            _totalCategoryCount = bucketRes.totalCount;
+          }
+          _cursorCount = bucketRes.nextCursorCount;
+          _cursorKey = bucketRes.nextCursorKey;
+          _hasMore = bucketRes.hasMore(_pageSize);
+          _isLoadingMore = false;
+        });
+        return;
+      }
+
       final pageRes = await _voterService.getGroupSummariesPage(
         groupType: _resolvedGroupType,
         partNo: _selectedAc,
@@ -269,12 +358,24 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
 
   String _localizedGroupLabel(Map<String, dynamic> group, AppLocalizations l10n) {
     final isEnglish = Localizations.localeOf(context).languageCode == 'en';
-    final enLabel = (group['item_label_en']?.toString() ?? '').trim();
+    final enLabel =
+        (group['item_label_en']?.toString() ?? group['label_en']?.toString() ?? '').trim();
     final mrLabel = (group['item_label']?.toString() ??
+            group['label_mr']?.toString() ??
             group[widget.itemKey]?.toString() ??
             l10n.users_unknown)
         .trim();
-    final raw = (isEnglish && enLabel.isNotEmpty) ? enLabel : mrLabel;
+
+    String raw;
+    if (isEnglish) {
+      final candidate = enLabel.isNotEmpty ? enLabel : mrLabel;
+      raw = L10nFormat.hasDevanagari(candidate)
+          ? L10nFormat.devanagariToEnglish(candidate)
+          : candidate;
+    } else {
+      raw = mrLabel.isNotEmpty ? mrLabel : enLabel;
+    }
+
     if (raw.isEmpty || raw == 'Others') return l10n.common_others;
     return L10nFormat.digits(context, raw);
   }
@@ -282,6 +383,8 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
   Future<void> _onGroupSelect(Map<String, dynamic> group) async {
     final l10n = AppLocalizations.of(context)!;
     final itemKey = (group['item_key']?.toString() ??
+            group['nagar_key']?.toString() ??
+            group['society_key']?.toString() ??
             group[widget.itemKey]?.toString() ??
             '')
         .trim();
@@ -470,6 +573,7 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
           _selectedAc = 'all';
           _cursorCount = null;
           _cursorId = null;
+          _cursorKey = null;
           _lastPrefetchSig = null;
           _totalCategoryCount = 0;
           _allVotersCount = null;
@@ -490,7 +594,9 @@ class _GroupWiseListState extends ConsumerState<GroupWiseList> {
     );
     final int? exactTotalVoters = !_hasMore
         ? loadedVoters
-        : (_selectedAc == 'all' && _searchQuery.isEmpty ? _allVotersCount : null);
+        : (_selectedAc == 'all' && _searchQuery.isEmpty && !_isAddressBucket
+            ? _allVotersCount
+            : null);
     final displayCategoryTotal =
         _totalCategoryCount > 0 ? _totalCategoryCount : _displayGroups.length;
 

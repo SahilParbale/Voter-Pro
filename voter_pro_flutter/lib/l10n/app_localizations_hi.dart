@@ -172,7 +172,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get reports_casteWise => 'जाति अनुसार';
 
   @override
-  String get reports_familyWise => 'परिवार अनुसार';
+  String get reports_familyWise => 'परिवार अनुसार स्लिप';
 
   @override
   String get reports_lastNameWise => 'उपनाम अनुसार';
@@ -2009,4 +2009,47 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get team_featurePermissions => 'फ़ीचर एक्सेस';
+
+  @override
+  String get special_listTitle => 'विशेष मतदाता सूची';
+
+  @override
+  String get special_addVoter => 'मतदाता जोड़ें';
+
+  @override
+  String get special_selectVoterTitle => 'विशेष मतदाता जोड़ें';
+
+  @override
+  String get special_addBtn => 'जोड़ें';
+
+  @override
+  String get special_addedSuccess => 'मतदाता विशेष सूची में जोड़ा गया';
+
+  @override
+  String get special_completed => 'पूर्ण';
+
+  @override
+  String get special_allStatus => 'सभी स्थिति';
+
+  @override
+  String get special_addToSpecial => 'विशेष मतदाताओं में जोड़ें';
+
+  @override
+  String get special_selectLoaded => 'सभी चुनें';
+
+  @override
+  String special_addSelectedCount(String count) {
+    return 'चयनित जोड़ें ($count)';
+  }
+
+  @override
+  String special_addedMultipleSuccess(String count) {
+    return '$count मतदाता विशेष सूची में जोड़े गए';
+  }
+
+  @override
+  String get voter_addToSpecial => 'विशेष में जोड़ें';
+
+  @override
+  String get voter_removeFromSpecial => 'विशेष मतदाता';
 }

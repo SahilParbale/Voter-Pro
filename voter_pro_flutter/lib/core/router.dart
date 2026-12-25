@@ -16,8 +16,6 @@ import 'package:voter_pro_flutter/screens/group_views/booth_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/caste_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/duplicate_voters_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/education_wise_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_member_slip_screen.dart';
-import 'package:voter_pro_flutter/screens/group_views/family_slip_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_wise_screen.dart';
 import 'package:voter_pro_flutter/screens/group_views/house_num_wise_screen.dart';
@@ -243,16 +241,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, state) => _slidePage(state, const SpecialVotersScreen()),
       ),
       GoRoute(
-        path: AppRoutes.familySlip,
-        pageBuilder: (_, state) => _slidePage(state, const FamilySlipScreen()),
-      ),
-      GoRoute(
         path: AppRoutes.familyVoting,
         pageBuilder: (_, state) => _slidePage(state, const FamilyVotingListScreen()),
-      ),
-      GoRoute(
-        path: AppRoutes.familyMemberSlip,
-        pageBuilder: (_, state) => _slidePage(state, const FamilyMemberSlipScreen()),
       ),
       GoRoute(
         path: AppRoutes.boothManagement,

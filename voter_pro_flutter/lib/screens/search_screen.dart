@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/router.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/excel_service.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
@@ -19,6 +20,10 @@ class SearchScreen extends ConsumerStatefulWidget {
   final String? title;
   final List<Map<String, dynamic>>? voters;
   final AdvancedSearchFilters? initialFilters;
+  final Future<void> Function(Map<String, dynamic> voter)? onSelectVoter;
+  final Future<void> Function(List<Map<String, dynamic>> voters)?
+      onSelectMultipleVoters;
+  final String? selectButtonLabel;
 
   const SearchScreen({
     super.key,
@@ -26,6 +31,9 @@ class SearchScreen extends ConsumerStatefulWidget {
     this.title,
     this.voters,
     this.initialFilters,
+    this.onSelectVoter,
+    this.onSelectMultipleVoters,
+    this.selectButtonLabel,
   });
 
   @override
@@ -61,6 +69,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _hasMore = true;
   bool _showAdvancedFilters = false;
   bool _exporting = false;
+  String? _selectingVoterId;
+  bool _submittingMultiple = false;
+  final Map<String, Map<String, dynamic>> _selectedVoters = {};
   String? _error;
   String _searchText = '';
   String _selectedGender = 'all';
@@ -437,19 +448,98 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         }
       }
     });
+    ref.listen<int>(voterRevisionProvider, (prev, next) {
+      if (prev != null && prev != next && mounted && widget.voters == null) {
+        _fetchPage(0);
+      }
+    });
 
     final l10n = AppLocalizations.of(context)!;
+    final hasMultiSelect = widget.onSelectMultipleVoters != null;
+    final isSelectionMode = widget.onSelectVoter != null || hasMultiSelect;
     final countLabel =
         '${L10nFormat.number(context, _voters.length)}${_hasMore ? '+' : ''}';
     final headerTitle =
         widget.title ?? (_isAgeWise ? l10n.reports_ageWise : l10n.search_title);
 
+    final allLoadedSelected = hasMultiSelect &&
+        _voters.isNotEmpty &&
+        _voters.every((v) => _selectedVoters.containsKey(v['id']?.toString() ?? ''));
+
+    Future<void> submitMultiple() async {
+      if (_submittingMultiple || _selectedVoters.isEmpty) return;
+      setState(() => _submittingMultiple = true);
+      try {
+        await widget.onSelectMultipleVoters!(_selectedVoters.values.toList());
+      } finally {
+        if (mounted) setState(() => _submittingMultiple = false);
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.lightBg,
+      bottomNavigationBar: (hasMultiSelect && _selectedVoters.isNotEmpty)
+          ? SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppTheme.lightBorder)),
+                  boxShadow: AppTheme.floatingShadow,
+                ),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _submittingMultiple
+                          ? null
+                          : () => setState(() => _selectedVoters.clear()),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      label: Text(l10n.map_clear),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: _submittingMultiple ? null : submitMultiple,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryDark,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: _submittingMultiple
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                        label: Text(
+                          l10n.special_addSelectedCount(
+                            L10nFormat.number(context, _selectedVoters.length),
+                          ),
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: Column(
         children: [
           AppCurvedHeader(
             showBack: true,
+            onBack: isSelectionMode ? () => Navigator.of(context).pop() : null,
             title: headerTitle,
             subtitle: l10n.search_subtitle,
             actions: [
@@ -459,7 +549,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   tooltip: 'Multi-Field Filters',
                   onTap: () => setState(() => _showAdvancedFilters = !_showAdvancedFilters),
                 ),
-              if (_voters.isNotEmpty) ...[
+              if (!isSelectionMode && _voters.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 AppHeaderActionButton(
                   icon: Icons.download_rounded,
@@ -599,15 +689,60 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                     color: AppTheme.primaryDark,
                                     icon: Icons.badge_outlined,
                                   ),
-                                  if (_isLoading && _voters.isNotEmpty)
-                                    const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppTheme.primaryDark,
-                                      ),
-                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (hasMultiSelect && _voters.isNotEmpty)
+                                        TextButton.icon(
+                                          onPressed: _submittingMultiple
+                                              ? null
+                                              : () {
+                                                  setState(() {
+                                                    if (allLoadedSelected) {
+                                                      for (final v in _voters) {
+                                                        _selectedVoters.remove(
+                                                          v['id']?.toString() ?? '',
+                                                        );
+                                                      }
+                                                    } else {
+                                                      for (final v in _voters) {
+                                                        final k = v['id']?.toString() ?? '';
+                                                        if (k.isNotEmpty) {
+                                                          _selectedVoters[k] = v;
+                                                        }
+                                                      }
+                                                    }
+                                                  });
+                                                },
+                                          icon: Icon(
+                                            allLoadedSelected
+                                                ? Icons.deselect_rounded
+                                                : Icons.select_all_rounded,
+                                            size: 17,
+                                          ),
+                                          label: Text(
+                                            allLoadedSelected
+                                                ? l10n.map_clear
+                                                : l10n.special_selectLoaded,
+                                            style: GoogleFonts.inter(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      if (_isLoading && _voters.isNotEmpty) ...[
+                                        const SizedBox(width: 6),
+                                        const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppTheme.primaryDark,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
@@ -647,12 +782,65 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                     ),
                                   );
                                 }
+                                final voter = _voters[i];
+                                final vid = voter['id']?.toString() ?? '';
+                                final isSelectingThis =
+                                    vid.isNotEmpty && _selectingVoterId == vid;
+                                final isChecked =
+                                    vid.isNotEmpty && _selectedVoters.containsKey(vid);
+
+                                void toggleChecked(bool? checked) {
+                                  if (vid.isEmpty || _submittingMultiple) return;
+                                  setState(() {
+                                    if (checked == true) {
+                                      _selectedVoters[vid] = voter;
+                                    } else {
+                                      _selectedVoters.remove(vid);
+                                    }
+                                  });
+                                }
+
+                                Future<void> handleSingleAdd() async {
+                                  if (_selectingVoterId != null ||
+                                      _submittingMultiple) {
+                                    return;
+                                  }
+                                  if (widget.onSelectVoter != null) {
+                                    setState(() => _selectingVoterId = vid);
+                                    try {
+                                      await widget.onSelectVoter!(voter);
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() => _selectingVoterId = null);
+                                      }
+                                    }
+                                  } else if (hasMultiSelect) {
+                                    toggleChecked(!isChecked);
+                                  }
+                                }
+
                                 return _VoterCard(
-                                  voter: _voters[i],
-                                  onTap: () => context.push(
-                                    AppRoutes.userDetail,
-                                    extra: _voters[i],
-                                  ),
+                                  voter: voter,
+                                  showCheckbox: hasMultiSelect,
+                                  isSelected: isChecked,
+                                  onSelectionChanged:
+                                      hasMultiSelect ? toggleChecked : null,
+                                  actionLabel: widget.onSelectVoter != null
+                                      ? (widget.selectButtonLabel ??
+                                          l10n.special_addBtn)
+                                      : null,
+                                  actionLoading: isSelectingThis,
+                                  onActionTap: widget.onSelectVoter != null
+                                      ? handleSingleAdd
+                                      : null,
+                                  onTap: hasMultiSelect
+                                      ? () => toggleChecked(!isChecked)
+                                      : (isSelectionMode
+                                          ? handleSingleAdd
+                                          : () => context.push(
+                                                AppRoutes.userDetail,
+                                                extra: voter,
+                                              )),
                                 );
                               },
                             ),
@@ -673,8 +861,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 class _VoterCard extends StatelessWidget {
   final Map<String, dynamic> voter;
   final VoidCallback onTap;
+  final String? actionLabel;
+  final bool actionLoading;
+  final VoidCallback? onActionTap;
+  final bool showCheckbox;
+  final bool isSelected;
+  final ValueChanged<bool?>? onSelectionChanged;
 
-  const _VoterCard({required this.voter, required this.onTap});
+  const _VoterCard({
+    required this.voter,
+    required this.onTap,
+    this.actionLabel,
+    this.actionLoading = false,
+    this.onActionTap,
+    this.showCheckbox = false,
+    this.isSelected = false,
+    this.onSelectionChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -692,10 +895,23 @@ class _VoterCard extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(14),
+      borderColor: isSelected ? AppTheme.primaryDark : null,
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (showCheckbox) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6, right: 4),
+              child: Checkbox(
+                value: isSelected,
+                activeColor: AppTheme.primaryDark,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: onSelectionChanged,
+              ),
+            ),
+          ],
           Container(
             width: 46,
             height: 46,
@@ -770,14 +986,49 @@ class _VoterCard extends StatelessWidget {
               ],
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.only(top: 12, left: 6),
-            child: Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppTheme.inkMuted,
+          if (actionLabel != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 8),
+              child: ElevatedButton.icon(
+                onPressed: actionLoading ? null : (onActionTap ?? onTap),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryDark,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  minimumSize: const Size(0, 34),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: actionLoading
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.add_rounded, size: 16),
+                label: Text(
+                  actionLabel!,
+                  style: GoogleFonts.inter(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.only(top: 12, left: 6),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppTheme.inkMuted,
+              ),
             ),
-          ),
         ],
       ),
     );

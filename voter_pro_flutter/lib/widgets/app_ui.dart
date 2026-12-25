@@ -63,9 +63,7 @@ class AppCurvedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = showBack ||
-        (GoRouter.maybeOf(context)?.canPop() ?? false) ||
-        Navigator.canPop(context);
+    final canPop = showBack;
 
     return Container(
       decoration: const BoxDecoration(

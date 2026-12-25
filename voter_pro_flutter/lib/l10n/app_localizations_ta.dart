@@ -177,7 +177,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get reports_casteWise => 'சாதி வாரியாக';
 
   @override
-  String get reports_familyWise => 'குடும்ப வாரியாக';
+  String get reports_familyWise => 'குடும்ப வாரியான சீட்டு';
 
   @override
   String get reports_lastNameWise => 'கடைசி பெயர் வாரியாக';
@@ -2031,4 +2031,48 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get team_featurePermissions => 'அம்ச அணுகல்';
+
+  @override
+  String get special_listTitle => 'சிறப்பு வாக்காளர் பட்டியல்';
+
+  @override
+  String get special_addVoter => 'வாக்காளரைச் சேர்';
+
+  @override
+  String get special_selectVoterTitle => 'சிறப்பு வாக்காளரைச் சேர்';
+
+  @override
+  String get special_addBtn => 'சேர்';
+
+  @override
+  String get special_addedSuccess =>
+      'வாக்காளர் சிறப்புப் பட்டியலில் சேர்க்கப்பட்டார்';
+
+  @override
+  String get special_completed => 'முடிக்கப்பட்டது';
+
+  @override
+  String get special_allStatus => 'அனைத்து நிலை';
+
+  @override
+  String get special_addToSpecial => 'சிறப்பு வாக்காளர்களில் சேர்';
+
+  @override
+  String get special_selectLoaded => 'அனைத்தையும் தேர்ந்தெடு';
+
+  @override
+  String special_addSelectedCount(String count) {
+    return 'தேர்ந்தெடுத்ததைச் சேர் ($count)';
+  }
+
+  @override
+  String special_addedMultipleSuccess(String count) {
+    return '$count வாக்காளர்கள் சிறப்புப் பட்டியலில் சேர்க்கப்பட்டனர்';
+  }
+
+  @override
+  String get voter_addToSpecial => 'சிறப்பில் சேர்';
+
+  @override
+  String get voter_removeFromSpecial => 'சிறப்பு வாக்காளர்';
 }

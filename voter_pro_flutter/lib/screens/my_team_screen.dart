@@ -1309,8 +1309,6 @@ class _TeamMemberEditorDialogState
                                       'dashboard',
                                       'search',
                                       'family_wise',
-                                      'family_slip',
-                                      'family_member_slip',
                                     };
                                   }),
                                 ),

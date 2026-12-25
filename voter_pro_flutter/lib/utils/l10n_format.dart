@@ -245,5 +245,169 @@ class L10nFormat {
         return l10n.voter_relRelative;
     }
   }
+
+  static final RegExp _devanagariRe = RegExp(r'[\u0900-\u097F]');
+
+  /// Returns true when [input] contains any Devanagari (Marathi/Hindi) script characters.
+  static bool hasDevanagari(String input) =>
+      input.isNotEmpty && _devanagariRe.hasMatch(input);
+
+  static const Map<String, String> _addressVocabMap = {
+    'सोसायटी': 'Society',
+    'अपार्टमेंट': 'Apartment',
+    'अॅपार्टमेंट': 'Apartment',
+    'बिल्डिंग': 'Building',
+    'बिल्डींग': 'Building',
+    'इमारत': 'Imarat',
+    'कॉम्प्लेक्स': 'Complex',
+    'रेसिडेन्सी': 'Residency',
+    'रेसीडेन्सी': 'Residency',
+    'हाइट्स': 'Heights',
+    'हाईट्स': 'Heights',
+    'टॉवर': 'Tower',
+    'टॉवर्स': 'Towers',
+    'एन्क्लेव्ह': 'Enclave',
+    'चाळ': 'Chawl',
+    'संकुल': 'Sankul',
+    'आर्केड': 'Arcade',
+    'प्लाझा': 'Plaza',
+    'टेरेस': 'Terrace',
+    'निवास': 'Niwas',
+    'सदन': 'Sadan',
+    'भवन': 'Bhavan',
+    'विहार': 'Vihar',
+    'धाम': 'Dham',
+    'कुंज': 'Kunj',
+    'निकेतन': 'Niketan',
+    'पॅलेस': 'Palace',
+    'सहकारी': 'Sahakari',
+    'गृहनिर्माण': 'Grihanirman',
+    'हाऊसिंग': 'Housing',
+    'हौसिंग': 'Housing',
+    'को-ऑप': 'Co-op',
+    'नगर': 'Nagar',
+    'साई': 'Sai',
+    'सांई': 'Sai',
+    'श्री': 'Shri',
+    'संत': 'Sant',
+    'स्वामी': 'Swami',
+    'शिवाजी': 'Shivaji',
+    'छत्रपती': 'Chhatrapati',
+    'आंबेडकर': 'Ambedkar',
+    'महात्मा': 'Mahatma',
+    'लोकमान्य': 'Lokmanya',
+    'गणेश': 'Ganesh',
+    'शांती': 'Shanti',
+    'लक्ष्मी': 'Lakshmi',
+    'महालक्ष्मी': 'Mahalaxmi',
+    'लक्ष्मीनारायण': 'Laxminarayan',
+  };
+
+  static const Map<String, String> _devanagariConsonants = {
+    'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n',
+    'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
+    'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
+    'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+    'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
+    'य': 'y', 'र': 'r', 'ल': 'l', 'ळ': 'l', 'व': 'v',
+    'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h',
+  };
+
+  static const Map<String, String> _devanagariVowelsMatras = {
+    'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u',
+    'ऋ': 'ru', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au', 'ऑ': 'o',
+    'ॲ': 'a', 'ऍ': 'a',
+    'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ru',
+    'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॅ': 'a', 'ॉ': 'o',
+    'ं': 'n', 'ः': 'h', 'ँ': 'n', '्': '',
+  };
+
+  /// Transliterates Devanagari (Marathi/Hindi) address/group labels into clean
+  /// Title-Case Roman/English script so English UI never mixes Devanagari text.
+  static String devanagariToEnglish(String input) {
+    final asciiDigits = normalizeAsciiDigits(input).trim();
+    if (asciiDigits.isEmpty || !hasDevanagari(asciiDigits)) return asciiDigits;
+
+    final outTokens = <String>[];
+    final tokens = asciiDigits.split(RegExp(r'\s+'));
+    for (final rawTok in tokens) {
+      final tok = rawTok.trim();
+      if (tok.isEmpty) continue;
+      final dict = _addressVocabMap[tok];
+      if (dict != null) {
+        outTokens.add(dict);
+        continue;
+      }
+      final chars = tok.split('');
+      final sb = StringBuffer();
+      for (var i = 0; i < chars.length;) {
+        final ch = chars[i];
+        final code = ch.codeUnitAt(0);
+        if (code < 0x0900 || code > 0x097F) {
+          sb.write(ch);
+          i++;
+          continue;
+        }
+        // Conjuncts क्ष / ज्ञ
+        if (i + 2 < chars.length &&
+            ch == 'क' &&
+            chars[i + 1] == '्' &&
+            chars[i + 2] == 'ष') {
+          sb.write('ksh');
+          i += 3;
+          if (i < chars.length) {
+            final nc = chars[i].codeUnitAt(0);
+            if (!(nc >= 0x093E && nc <= 0x094D)) sb.write('a');
+          }
+          continue;
+        }
+        if (i + 2 < chars.length &&
+            ch == 'ज' &&
+            chars[i + 1] == '्' &&
+            chars[i + 2] == 'ञ') {
+          sb.write('dny');
+          i += 3;
+          if (i < chars.length) {
+            final nc = chars[i].codeUnitAt(0);
+            if (!(nc >= 0x093E && nc <= 0x094D)) sb.write('a');
+          }
+          continue;
+        }
+
+        final cons = _devanagariConsonants[ch];
+        if (cons != null) {
+          sb.write(cons);
+          if (i + 1 < chars.length) {
+            final next = chars[i + 1].codeUnitAt(0);
+            if (!(next >= 0x093E && next <= 0x094D) &&
+                next != 0x0902 &&
+                next != 0x0903 &&
+                next >= 0x0900 &&
+                next <= 0x097F) {
+              sb.write('a');
+            }
+          }
+          i++;
+          continue;
+        }
+
+        sb.write(_devanagariVowelsMatras[ch] ?? '');
+        i++;
+      }
+      var word = sb.toString().trim();
+      if (word.isEmpty) continue;
+      word = word.replaceFirstMapped(
+        RegExp(r'nagar$', caseSensitive: false),
+        (_) => ' Nagar',
+      );
+      final titled = word
+          .split(' ')
+          .where((p) => p.isNotEmpty)
+          .map((p) => p[0].toUpperCase() + p.substring(1).toLowerCase())
+          .join(' ');
+      outTokens.add(titled);
+    }
+    return outTokens.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
 }
 

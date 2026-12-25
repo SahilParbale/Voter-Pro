@@ -233,24 +233,10 @@ class _DesktopReportsViewState extends ConsumerState<DesktopReportsView> {
         category: _DesktopReportCategory.demographics,
       ),
       _DesktopReportOption(
-        targetKey: 'family_slip',
-        label: l10n.reports_familySlip,
-        icon: Icons.receipt_long_rounded,
-        color: AppTheme.primaryDark,
-        category: _DesktopReportCategory.family,
-      ),
-      _DesktopReportOption(
         targetKey: 'family_wise',
         label: l10n.reports_familyWise,
         icon: Icons.family_restroom_rounded,
         color: AppTheme.brand600,
-        category: _DesktopReportCategory.family,
-      ),
-      _DesktopReportOption(
-        targetKey: 'family_member_slip',
-        label: l10n.reports_familyMemberSlip,
-        icon: Icons.group_rounded,
-        color: AppTheme.brand800,
         category: _DesktopReportCategory.family,
       ),
       _DesktopReportOption(

@@ -11,6 +11,7 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/desktop_nav_provider.dart';
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/screens/group_views/family_voting_list_screen.dart';
+import 'package:voter_pro_flutter/screens/group_views/special_voters_screen.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
@@ -34,7 +35,7 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 3, vsync: this);
+    _tabCtrl = TabController(length: 4, vsync: this);
     _initHeader();
   }
 
@@ -88,6 +89,7 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
   void _onVotingMutated() {
     ref.invalidate(votedCountProvider);
     ref.invalidate(voterCountProvider);
+    ref.read(voterRevisionProvider.notifier).state++;
     setState(() => _refreshSignal++);
     _loadStats(forceRefresh: true);
   }
@@ -117,15 +119,18 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
 
     final tabBar = TabBar(
       controller: _tabCtrl,
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
       labelColor: isDesktop ? AppTheme.primaryDark : Colors.white,
       unselectedLabelColor:
           isDesktop ? AppTheme.inkMuted : Colors.white.withValues(alpha: 0.72),
       indicatorColor: isDesktop ? AppTheme.primaryDark : Colors.white,
       labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600),
-      tabs: const [
-        Tab(text: 'Pending Voting'),
-        Tab(text: 'Voting Complete'),
-        Tab(text: 'Family Voting'),
+      tabs: [
+        const Tab(text: 'Pending Voting'),
+        const Tab(text: 'Voting Complete'),
+        const Tab(text: 'Family Voting'),
+        Tab(text: l10n.special_listTitle),
       ],
     );
 
@@ -277,6 +282,10 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
           onMutated: _onVotingMutated,
         ),
         FamilyVotingListScreen(
+          embedded: true,
+          initialPartNo: _selectedPart,
+        ),
+        SpecialVotersScreen(
           embedded: true,
           initialPartNo: _selectedPart,
         ),

@@ -3,7 +3,9 @@ import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/models/tenant_config.dart';
+import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/advanced_filter_card.dart';
+import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
 
 void main() {
   group('VoterService search sanitization & quoting', () {
@@ -506,6 +508,127 @@ void main() {
       });
       expect(superAdmin.hasFeature('dashboard'), isTrue);
       expect(superAdmin.hasFeature('booth_management'), isTrue);
+    });
+  });
+
+  group('Nagar bucket extraction from voter addresses', () {
+    test('extracts English and Marathi Nagars cleanly and excludes municipal/road terms', () {
+      final b1 = VoterService.extractNagarBucketFromRow({
+        'v_address_l1': 'Flat 102, Sai Krupa Apt, Ganesh Nagar, Wadgaon Sheri, Pune',
+        'v_address': 'फ्लॅट १०२, साई कृपा अपार्टमेंट, गणेश नगर, वडगाव शेरी, पुणे',
+      });
+      expect(b1, isNotNull);
+      expect(b1!.key, 'ganeshnagar');
+      expect(b1.labelEn, 'Ganesh Nagar');
+      expect(b1.labelMr, 'गणेश नगर');
+
+      final b2 = VoterService.extractNagarBucketFromRow({
+        'v_address_l1': 'Plot 12, Ganeshnagar, Pune',
+        'v_address': 'गणेशनगर, पुणे',
+      });
+      expect(b2, isNotNull);
+      expect(b2!.key, 'ganeshnagar');
+
+      final b3 = VoterService.extractNagarBucketFromRow({
+        'v_address_l1': 'S.No 45/2 Behind Vitthal Mandir Shivaji Nagar Pune 411014',
+        'v_address': 'स.नं. ४५/२ विठ्ठल मंदिर मागे शिवाजी नगर पुणे',
+      });
+      expect(b3, isNotNull);
+      expect(b3!.key, 'shivajinagar');
+      expect(b3.labelEn, 'Shivaji Nagar');
+      expect(b3.labelMr, 'शिवाजी नगर');
+
+      final b4 = VoterService.extractNagarBucketFromRow({
+        'v_address_l1': 'Near Nagar Road, Kalyani Nagar, Pune',
+      });
+      expect(b4, isNotNull);
+      expect(b4!.key, 'kalyaninagar');
+      expect(b4.labelEn, 'Kalyani Nagar');
+
+      final bNone = VoterService.extractNagarBucketFromRow({
+        'v_address_l1': 'Mahanagar Palika Building, Nagar Road, Pune',
+        'v_address': 'महानगरपालिका इमारत, नगर रोड, पुणे',
+      });
+      expect(bNone, isNull);
+    });
+  });
+
+  group('Society / Building / Imarat bucket extraction from voter addresses', () {
+    test('extracts English and Marathi societies, buildings, imarats and merges aliases', () {
+      final s1 = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'Flat 102, Sai Krupa Apt, Ganesh Nagar, Pune',
+        'v_address': 'फ्लॅट १०२, साई कृपा अपार्टमेंट, गणेश नगर, पुणे',
+      });
+      expect(s1, isNotNull);
+      expect(s1!.key, 'sai krupa apartment');
+      expect(s1.labelEn, 'Sai Krupa Apt');
+      expect(s1.labelMr, 'साई कृपा अपार्टमेंट');
+
+      final s2 = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'Flat 14, Sai Krupa Apartment Wing B, Pune',
+      });
+      expect(s2, isNotNull);
+      expect(s2!.key, 'sai krupa apartment');
+
+      final s3 = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'Imarat No 4, Mahalaxmi Imarat, Kasba Peth',
+        'v_address': 'इमारत क्र. ४, महालक्ष्मी इमारत, कसबा पेठ',
+      });
+      expect(s3, isNotNull);
+      expect(s3!.key, 'mahalaxmi imarat');
+      expect(s3.labelEn, 'Mahalaxmi Imarat');
+      expect(s3.labelMr, 'महालक्ष्मी इमारत');
+
+      final s4 = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'Room 4, Shanti Niwas Chawl, Shivaji Nagar',
+      });
+      expect(s4, isNotNull);
+      expect(s4!.key, 'shanti niwas chawl');
+
+      final s5 = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'No 12, Suraj Building No 2, Kothrud',
+      });
+      expect(s5, isNotNull);
+      expect(s5!.key, 'suraj building');
+
+      final sNone = VoterService.extractSocietyBucketFromRow({
+        'v_address_l1': 'Bldg No 5, Lokmanya Nagar',
+      });
+      expect(sNone, isNull);
+
+      // Marathi-only Nagar & Society addresses produce pure English labelEn & merge into English keys
+      final mrOnlyNagar = VoterService.extractNagarBucketFromRow({
+        'v_address': 'फ्लॅट १, गणेश नगर, पुणे',
+        'v_address_l1': '',
+      });
+      expect(mrOnlyNagar, isNotNull);
+      expect(mrOnlyNagar!.key, 'ganeshnagar');
+      expect(L10nFormat.hasDevanagari(mrOnlyNagar.labelEn), isFalse);
+      expect(mrOnlyNagar.labelEn, 'Ganesh Nagar');
+
+      final mrOnlySoc = VoterService.extractSocietyBucketFromRow({
+        'v_address': 'फ्लॅट १, साई कृपा अपार्टमेंट, पुणे',
+        'v_address_l1': '',
+      });
+      expect(mrOnlySoc, isNotNull);
+      expect(mrOnlySoc!.key, 'sai krupa apartment');
+      expect(L10nFormat.hasDevanagari(mrOnlySoc.labelEn), isFalse);
+      expect(mrOnlySoc.labelEn, 'Sai Krupa Apartment');
+    });
+  });
+
+  group('VoterActionAndEditPanel.normalizeBirthdayIso', () {
+    test('normalizes ISO, DMY, and Devanagari digits cleanly and rejects invalid dates', () {
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso(''), '');
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('null'), '');
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('1990-05-14'), '1990-05-14');
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('14/05/1990'), '1990-05-14');
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('5-9-1985'), '1985-09-05');
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('१४/०५/१९९०'), '1990-05-14');
+
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('31/02/1990'), isNull);
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('1850-01-01'), isNull);
+      expect(VoterActionAndEditPanel.normalizeBirthdayIso('not-a-date'), isNull);
     });
   });
 }
