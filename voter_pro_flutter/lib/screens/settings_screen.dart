@@ -17,6 +17,7 @@ import 'package:voter_pro_flutter/tenant/models/tenant_config.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/offline_sync_card.dart';
 import 'package:voter_pro_flutter/widgets/printer_dialog.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -589,6 +590,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     return ListView(
       padding: EdgeInsets.all(isDesktop ? 0 : AppTheme.pagePadding),
       children: [
+        const OfflineSyncCard(),
+        const SizedBox(height: 14),
         _SettingsGroup(
           title: l10n.settings_dataTitle,
           icon: Icons.cloud_done_outlined,

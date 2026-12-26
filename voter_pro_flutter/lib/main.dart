@@ -11,9 +11,13 @@ import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:voter_pro_flutter/providers/language_provider.dart';
 import 'package:voter_pro_flutter/providers/theme_provider.dart';
+import 'package:voter_pro_flutter/services/sqlite_init_stub.dart'
+    if (dart.library.io) 'package:voter_pro_flutter/services/sqlite_init_io.dart'
+    if (dart.library.js_interop) 'package:voter_pro_flutter/services/sqlite_init_web.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ensureSqlitePlatformInitialized();
 
   // Lock to portrait mode only on mobile platforms; desktop/web resize freely
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {

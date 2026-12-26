@@ -209,6 +209,16 @@ class _DesktopScaffoldState extends ConsumerState<DesktopScaffold> {
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
                           switchInCurve: Curves.easeOut,
+                          layoutBuilder: (currentChild, previousChildren) {
+                            return Stack(
+                              alignment: Alignment.topLeft,
+                              fit: StackFit.expand,
+                              children: <Widget>[
+                                ...previousChildren,
+                                ?currentChild,
+                              ],
+                            );
+                          },
                           child: KeyedSubtree(
                             key: ValueKey(
                               '$activeTenantId-$tenantEpoch-${effectiveNavState.activeKey}-${effectiveNavState.searchType}-${effectiveNavState.title}-${effectiveNavState.preloadedVoters?.length ?? 0}-${effectiveNavState.initialFilters?.cacheKeySignature() ?? ''}',

@@ -1,6 +1,7 @@
 class AppRoutes {
   static const splash = '/';
   static const login = '/login';
+  static const offlineSetup = '/offline-setup';
   static const home = '/home'; // main shell with bottom nav
   static const reports = '/reports';
   static const search = '/search';

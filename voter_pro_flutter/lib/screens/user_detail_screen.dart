@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
-import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
+import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
 import 'package:voter_pro_flutter/widgets/voter_action_panel.dart';
@@ -41,6 +41,17 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
     } catch (_) {}
   }
 
+  Future<void> _reloadFromLocal() async {
+    final id = (_voter['id'] ?? '').toString().trim();
+    if (id.isEmpty) return;
+    try {
+      final full = await ref.read(voterServiceProvider).getVoterById(id);
+      if (mounted && full != null) {
+        setState(() => _voter = {..._voter, ...full});
+      }
+    } catch (_) {}
+  }
+
   void _copyValue(BuildContext context, String label, String rawValue) {
     final l10n = AppLocalizations.of(context)!;
     Clipboard.setData(ClipboardData(text: rawValue));
@@ -56,6 +67,11 @@ class _UserDetailScreenState extends ConsumerState<UserDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(voterRevisionProvider, (prev, next) {
+      if (prev != next) {
+        _reloadFromLocal();
+      }
+    });
     final l10n = AppLocalizations.of(context)!;
     final voter = _voter;
     final name = L10nFormat.voterName(context, voter);

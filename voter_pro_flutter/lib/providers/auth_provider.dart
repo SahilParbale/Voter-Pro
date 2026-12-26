@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/app_features.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/services/offline_sync_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_manager.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/tenant/tenant_repository.dart';
@@ -137,6 +138,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> logout() async {
     await CacheService.instance.clearAll();
+    // Keep the downloaded per-tenant `.db` on this device so re-login does not
+    // require re-downloading 70k+ voters; only release open DB handles.
+    await OfflineSyncService.instance.releaseHandlesOnLogout();
     _tenantManager.clear();
     try {
       await _supabase.auth.signOut();
@@ -146,6 +150,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void _handleSignedOut() {
     CacheService.instance.clearAll();
+    unawaited(OfflineSyncService.instance.releaseHandlesOnLogout());
     _tenantManager.clear();
     if (mounted) state = const AuthState();
   }

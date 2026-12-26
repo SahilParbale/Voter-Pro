@@ -288,6 +288,7 @@ class _BoothManagementScreenState extends ConsumerState<BoothManagementScreen>
         SpecialVotersScreen(
           embedded: true,
           initialPartNo: _selectedPart,
+          onMutated: _onVotingMutated,
         ),
       ],
     );

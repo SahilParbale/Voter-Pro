@@ -10,6 +10,7 @@ import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/offline_sync_card.dart';
 
 class DesktopDashboardView extends ConsumerStatefulWidget {
   const DesktopDashboardView({super.key});
@@ -214,7 +215,9 @@ class _DesktopDashboardViewState extends ConsumerState<DesktopDashboardView> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  const OfflineSyncCard(compactMode: true),
+                  const SizedBox(height: 16),
 
                   // KPI Row (fixed height via mainAxisExtent to prevent overflow)
                   GridView(

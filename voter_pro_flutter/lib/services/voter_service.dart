@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:voter_pro_flutter/core/constants.dart';
 import 'package:voter_pro_flutter/services/cache_service.dart';
+import 'package:voter_pro_flutter/services/local_voter_db.dart';
+import 'package:voter_pro_flutter/services/offline_sync_service.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 
 typedef QueryFilter = dynamic Function(dynamic query);
@@ -211,6 +213,48 @@ class VoterService {
   final String tenantId;
   final SupabaseClient _supabase;
   final CacheService _cache;
+  final LocalVoterDb _localDb = LocalVoterDb.instance;
+
+  static String sanitizeFilterTermForDb(String input) => _sanitizeFilterTerm(input);
+
+  /// Splits [fullName] into `(first, last)` tokens (or `(null, null)` if empty).
+  static ({String? first, String? last}) splitNameParts(String? fullName) {
+    final clean = (fullName ?? '').trim();
+    if (clean.isEmpty) return (first: null, last: null);
+    final parts = clean.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return (first: null, last: null);
+    if (parts.length == 1) return (first: parts.first, last: parts.first);
+    return (first: parts.first, last: parts.last);
+  }
+
+  /// Ensures `applicant_first_name*` and `applicant_last_name*` stay in sync
+  /// whenever `applicant_full_name` or `applicant_full_name_l1` is edited/inserted.
+  static Map<String, dynamic> withDerivedNameParts(Map<String, dynamic> input) {
+    final out = Map<String, dynamic>.from(input);
+    if (out.containsKey('applicant_full_name') &&
+        !out.containsKey('applicant_first_name')) {
+      final parts = splitNameParts(out['applicant_full_name']?.toString());
+      out['applicant_first_name'] = parts.first ?? '';
+      out['applicant_last_name'] = parts.last ?? '';
+    }
+    if (out.containsKey('applicant_full_name_l1') &&
+        !out.containsKey('applicant_first_name_l1')) {
+      final parts = splitNameParts(out['applicant_full_name_l1']?.toString());
+      out['applicant_first_name_l1'] = parts.first ?? '';
+      out['applicant_last_name_l1'] = parts.last ?? '';
+    }
+    return out;
+  }
+
+  Future<bool> _hasLocalDb() => _localDb.isReadyForTenant(tenantId);
+
+  /// True before the tenant's local SQLite snapshot is downloaded; keeps all
+  /// voter-data reads in 0-state until the `.db` is downloaded on the device/browser.
+  Future<bool> _mustStayZeroState() async =>
+      !await _localDb.isReadyForTenant(tenantId);
+
+  Future<bool> _isStorageDbMode() async =>
+      await _localDb.getSyncMode(tenantId) == 'storage_db';
 
   VoterService({
     String? tenantId,
@@ -247,6 +291,7 @@ class VoterService {
     String? orderBy = 'slnoinpart',
     bool ascending = true,
   }) async {
+    if (table == kVotersTable && await _mustStayZeroState()) return [];
     final int chunkSize = pageSize > 1000 ? 1000 : pageSize;
     final List<Map<String, dynamic>> allRows = [];
     int from = 0;
@@ -282,7 +327,19 @@ class VoterService {
     int? cursorOrderVal,
     String? cursorId,
   }) async {
+    if (await _mustStayZeroState()) return [];
     Future<List<Map<String, dynamic>>> runFetch() async {
+      if (filters == null && await _hasLocalDb()) {
+        return _localDb.fetchPage(
+          tenantId,
+          page: page,
+          pageSize: pageSize,
+          orderBy: orderBy,
+          ascending: ascending,
+          cursorOrderVal: cursorOrderVal,
+          cursorId: cursorId,
+        );
+      }
       var query = _supabase.from(kVotersTable).select(listColumns).eq('tenant_id', tenantId);
       if (filters != null) {
         query = filters(query);
@@ -697,6 +754,17 @@ class VoterService {
     int limit = 80,
   }) async {
     try {
+      if (await _hasLocalDb()) {
+        final localPage = await _localDb.getGroupSummariesPage(
+          tenantId,
+          groupType: groupType,
+          pageSize: limit,
+        );
+        return localPage.items
+            .where((e) => (e['item_key'] ?? '') != 'Others')
+            .toList();
+      }
+      if (await _mustStayZeroState()) return [];
       return await _cache.getOrFetch<List<Map<String, dynamic>>>(
         key: 'tenant:$tenantId:suggestions:$groupType:$limit',
         softTtl: const Duration(minutes: 15),
@@ -1032,6 +1100,7 @@ class VoterService {
     String orderBy = 'slnoinpart',
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     final safeSearchTerm = _sanitizeFilterTerm(searchTerm);
     if (safeSearchTerm.isEmpty) {
       return fetchPage(
@@ -1052,6 +1121,15 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.searchVoters(
+            tenantId,
+            searchTerm: safeSearchTerm,
+            pageSize: pageSize,
+            page: page,
+            orderBy: orderBy,
+          );
+        }
         if (page == 0) {
           final exact = await _tryFastExactTermSearch(
             safeSearchTerm,
@@ -1094,6 +1172,7 @@ class VoterService {
     bool ascending = true,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: CacheService.searchKey(
         tenantId,
@@ -1104,6 +1183,31 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          if ((filters.groupColumn == 'nagar_bucket' ||
+                  filters.groupColumn == 'society_bucket') &&
+              filters.groupValue != null &&
+              filters.groupValue!.trim().isNotEmpty) {
+            final bucketRes = await _localDb.getBucketVotersPage(
+              tenantId,
+              isSociety: filters.groupColumn == 'society_bucket',
+              bucketKey: filters.groupValue!.trim(),
+              partNo: filters.boothNo ?? 'all',
+              searchQuery: filters.term ?? '',
+              page: page,
+              pageSize: pageSize,
+            );
+            return bucketRes.items;
+          }
+          return _localDb.searchVotersAdvanced(
+            tenantId,
+            filters: filters,
+            pageSize: pageSize,
+            page: page,
+            orderBy: orderBy,
+            ascending: ascending,
+          );
+        }
         if ((filters.groupColumn == 'nagar_bucket' ||
                 filters.groupColumn == 'society_bucket') &&
             filters.groupValue != null &&
@@ -1570,6 +1674,7 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     final safeTerm = _sanitizeFilterTerm(searchTerm);
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: CacheService.votersPageKey(
@@ -1581,6 +1686,15 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.getSpecialVotersPage(
+            tenantId,
+            filterType: filterType,
+            searchTerm: safeTerm,
+            page: page,
+            pageSize: pageSize,
+          );
+        }
         const supported = {
           'dead',
           'birthday',
@@ -1652,6 +1766,13 @@ class VoterService {
     int limit = 25,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) {
+      return const DuplicateGroupPage(
+        status: 'OK',
+        summaryVersion: 1,
+        groups: [],
+      );
+    }
     final cursorSig = cursorId == null
         ? 'ver:${expectedSummaryVersion ?? 0}:p0:$limit'
         : 'ver:${expectedSummaryVersion ?? 0}:c:$cursorCount:$cursorId:$limit';
@@ -1663,6 +1784,13 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.getDuplicateGroupsPage(
+            tenantId,
+            offset: cursorId ?? 0,
+            limit: limit,
+          );
+        }
         try {
           final resp = await _supabase.rpc('get_tenant_duplicate_groups_cursor', params: {
             'p_tenant_id': tenantId,
@@ -1755,6 +1883,7 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: CacheService.duplicatesKey(tenantId, 'legacy:$page:$pageSize'),
       softTtl: const Duration(minutes: 15),
@@ -1774,6 +1903,7 @@ class VoterService {
     QueryFilter? filters,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return 0;
     if (filters != null) {
       final voters = await fetchAllRows(filters: filters);
       return voters.length;
@@ -1781,7 +1911,7 @@ class VoterService {
 
     final stats = await getVoterStatistics(forceRefresh: forceRefresh);
     final total = (stats['total_voters'] as num?)?.toInt();
-    if (total != null && total > 0) return total;
+    if (total != null && (total > 0 || await _hasLocalDb())) return total;
 
     return _supabase
         .from(kVotersTable)
@@ -1791,6 +1921,11 @@ class VoterService {
 
   /// Voting counts use the short `15s` Network-First / fresh policy (never long-stale!).
   Future<int> getVotedVoterCount({bool forceRefresh = false}) async {
+    if (await _mustStayZeroState()) return 0;
+    if (await _hasLocalDb()) {
+      final stats = await _localDb.getVoterStatistics(tenantId);
+      return (stats['voted_count'] as num?)?.toInt() ?? 0;
+    }
     return _cache.getOrFetch<int>(
       key: CacheService.votersPageKey(tenantId, 'voted_count'),
       softTtl: const Duration(seconds: 15),
@@ -1823,83 +1958,216 @@ class VoterService {
     String? mobileNumber,
     bool? isSpecial,
   }) async {
-    await _withTransientRetry(() async {
-      try {
-        await _supabase.rpc('mark_voter_poll_status', params: {
-          'p_tenant_id': tenantId,
-          'p_voter_id': id,
-          'p_has_voted': hasVoted,
-          'p_favor_status': favorStatus,
-          'p_survey_status': surveyStatus,
-          'p_mobile_number': mobileNumber,
-          'p_is_special': isSpecial,
-        });
-      } on PostgrestException catch (e) {
-        final isMissingRpc = e.code == 'PGRST202' || e.message.contains('mark_voter_poll_status');
-        if (!isMissingRpc) rethrow;
-        final patch = <String, dynamic>{};
-        if (hasVoted != null) patch['has_voted'] = hasVoted;
-        if (favorStatus != null) patch['favor_status'] = favorStatus;
-        if (surveyStatus != null) patch['survey_status'] = surveyStatus;
-        if (mobileNumber != null) patch['mobile_number'] = mobileNumber;
-        if (isSpecial != null) patch['is_special'] = isSpecial;
-        if (patch.isNotEmpty) {
-          await _supabase.from(kVotersTable).update(patch).eq('tenant_id', tenantId).eq('id', id);
+    final localPatch = <String, dynamic>{};
+    if (hasVoted != null) {
+      localPatch['has_voted'] = hasVoted;
+      if (hasVoted) localPatch['favor_status'] = favorStatus ?? 'voted';
+    }
+    if (favorStatus != null) localPatch['favor_status'] = favorStatus;
+    if (surveyStatus != null) localPatch['survey_status'] = surveyStatus;
+    if (mobileNumber != null) localPatch['mobile_number'] = mobileNumber;
+    if (isSpecial != null) localPatch['is_special'] = isSpecial;
+
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    if (hasLocal && localPatch.isNotEmpty) {
+      await _localDb.applyLocalVoterPatch(tenantId, id, localPatch);
+    }
+
+    try {
+      await _withTransientRetry(() async {
+        if (storageMode) {
+          await _supabase.rpc('upsert_tenant_voter_edit', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+            'p_op_type': 'upsert',
+            'p_patch': localPatch,
+          });
+          return;
         }
+        try {
+          await _supabase.rpc('mark_voter_poll_status', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+            'p_has_voted': hasVoted,
+            'p_favor_status': favorStatus,
+            'p_survey_status': surveyStatus,
+            'p_mobile_number': mobileNumber,
+            'p_is_special': isSpecial,
+          });
+        } on PostgrestException catch (e) {
+          final isMissingRpc = e.code == 'PGRST202' || e.message.contains('mark_voter_poll_status');
+          if (!isMissingRpc) rethrow;
+          final patch = <String, dynamic>{};
+          if (hasVoted != null) patch['has_voted'] = hasVoted;
+          if (favorStatus != null) patch['favor_status'] = favorStatus;
+          if (surveyStatus != null) patch['survey_status'] = surveyStatus;
+          if (mobileNumber != null) patch['mobile_number'] = mobileNumber;
+          if (isSpecial != null) patch['is_special'] = isSpecial;
+          if (patch.isNotEmpty) {
+            await _supabase.from(kVotersTable).update(patch).eq('tenant_id', tenantId).eq('id', id);
+          }
+        }
+      });
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: id,
+          opType: 'mark_poll',
+          payload: {
+            'has_voted': hasVoted,
+            'favor_status': favorStatus,
+            'survey_status': surveyStatus,
+            'mobile_number': mobileNumber,
+            'is_special': isSpecial,
+          },
+        );
+      } else {
+        rethrow;
       }
-    });
+    }
     await _cache.invalidate(CacheService.voterDetailKey(tenantId, id));
     await _cache.invalidateByPrefix('tenant:$tenantId:dashboard:');
     await _cache.invalidateByPrefix('tenant:$tenantId:voters:');
   }
 
   Future<void> updateVoter(String id, Map<String, dynamic> data) async {
-    await _withTransientRetry(() async {
-      try {
-        await _supabase.rpc('update_tenant_voter', params: {
-          'p_tenant_id': tenantId,
-          'p_voter_id': id,
-          'p_payload': data,
-        });
-      } on PostgrestException catch (e) {
-        final isMissingRpc = e.code == 'PGRST202' || e.message.contains('update_tenant_voter');
-        if (!isMissingRpc) rethrow;
-        await _supabase.from(kVotersTable).update(data).eq('tenant_id', tenantId).eq('id', id);
+    final normalizedData = withDerivedNameParts(data);
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    if (hasLocal) {
+      await _localDb.applyLocalVoterPatch(tenantId, id, normalizedData);
+    }
+    try {
+      await _withTransientRetry(() async {
+        if (storageMode) {
+          await _supabase.rpc('upsert_tenant_voter_edit', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+            'p_op_type': 'upsert',
+            'p_patch': normalizedData,
+          });
+          return;
+        }
+        try {
+          await _supabase.rpc('update_tenant_voter', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+            'p_payload': normalizedData,
+          });
+        } on PostgrestException catch (e) {
+          final isMissingRpc = e.code == 'PGRST202' || e.message.contains('update_tenant_voter');
+          if (!isMissingRpc) rethrow;
+          await _supabase.from(kVotersTable).update(normalizedData).eq('tenant_id', tenantId).eq('id', id);
+        }
+      });
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: id,
+          opType: 'update_voter',
+          payload: normalizedData,
+        );
+      } else {
+        rethrow;
       }
-    });
+    }
     await _cache.invalidateTenantVoterData(tenantId);
   }
 
   Future<void> insertVoter(Map<String, dynamic> data) async {
-    final payload = Map<String, dynamic>.from(data);
-    await _withTransientRetry(() async {
-      try {
-        await _supabase.rpc('insert_tenant_voter', params: {
-          'p_tenant_id': tenantId,
-          'p_payload': payload,
+    final payload = withDerivedNameParts(data);
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    try {
+      if (storageMode) {
+        final newId = (payload['id'] ?? 'v_${DateTime.now().microsecondsSinceEpoch}').toString();
+        final fullRow = <String, dynamic>{...payload, 'id': newId, 'tenant_id': tenantId};
+        await _localDb.applyLocalInsert(tenantId, fullRow);
+        await _withTransientRetry(() async {
+          await _supabase.rpc('upsert_tenant_voter_edit', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': newId,
+            'p_op_type': 'upsert',
+            'p_patch': fullRow,
+          });
         });
-      } on PostgrestException catch (e) {
-        final isMissingRpc = e.code == 'PGRST202' || e.message.contains('insert_tenant_voter');
-        if (!isMissingRpc) rethrow;
-        await _supabase.from(kVotersTable).insert({...payload, 'tenant_id': tenantId});
+      } else {
+        await _withTransientRetry(() async {
+          try {
+            await _supabase.rpc('insert_tenant_voter', params: {
+              'p_tenant_id': tenantId,
+              'p_payload': payload,
+            });
+          } on PostgrestException catch (e) {
+            final isMissingRpc = e.code == 'PGRST202' || e.message.contains('insert_tenant_voter');
+            if (!isMissingRpc) rethrow;
+            await _supabase.from(kVotersTable).insert({...payload, 'tenant_id': tenantId});
+          }
+        });
+        if (hasLocal) {
+          unawaited(OfflineSyncService.instance.syncDelta(tenantId));
+        }
       }
-    });
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        final tempId = (payload['id'] ?? 'v_${DateTime.now().microsecondsSinceEpoch}').toString();
+        await _localDb.applyLocalInsert(tenantId, {...payload, 'id': tempId});
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: tempId,
+          opType: 'insert_voter',
+          payload: {...payload, 'id': tempId},
+        );
+      } else {
+        rethrow;
+      }
+    }
     await _cache.invalidateTenantVoterData(tenantId);
   }
 
   Future<void> deleteVoter(String id) async {
-    await _withTransientRetry(() async {
-      try {
-        await _supabase.rpc('delete_tenant_voter', params: {
-          'p_tenant_id': tenantId,
-          'p_voter_id': id,
-        });
-      } on PostgrestException catch (e) {
-        final isMissingRpc = e.code == 'PGRST202' || e.message.contains('delete_tenant_voter');
-        if (!isMissingRpc) rethrow;
-        await _supabase.from(kVotersTable).delete().eq('tenant_id', tenantId).eq('id', id);
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    if (hasLocal) {
+      await _localDb.applyLocalDelete(tenantId, id);
+    }
+    try {
+      await _withTransientRetry(() async {
+        if (storageMode) {
+          await _supabase.rpc('upsert_tenant_voter_edit', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+            'p_op_type': 'delete',
+            'p_patch': const {},
+          });
+          return;
+        }
+        try {
+          await _supabase.rpc('delete_tenant_voter', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_id': id,
+          });
+        } on PostgrestException catch (e) {
+          final isMissingRpc = e.code == 'PGRST202' || e.message.contains('delete_tenant_voter');
+          if (!isMissingRpc) rethrow;
+          await _supabase.from(kVotersTable).delete().eq('tenant_id', tenantId).eq('id', id);
+        }
+      });
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: id,
+          opType: 'delete_voter',
+          payload: const {},
+        );
+      } else {
+        rethrow;
       }
-    });
+    }
     await _cache.invalidateTenantVoterData(tenantId);
   }
 
@@ -1907,6 +2175,11 @@ class VoterService {
     String id, {
     bool forceRefresh = false,
   }) async {
+    if (!forceRefresh && await _hasLocalDb()) {
+      final local = await _localDb.getVoterById(tenantId, id);
+      if (local != null) return local;
+    }
+    if (await _mustStayZeroState()) return null;
     return _cache.getOrFetch<Map<String, dynamic>?>(
       key: CacheService.voterDetailKey(tenantId, id),
       softTtl: const Duration(hours: 6),
@@ -1930,6 +2203,16 @@ class VoterService {
     bool forceRefresh = false,
     void Function(Map<String, dynamic>)? onBackgroundUpdate,
   }) async {
+    if (await _mustStayZeroState()) {
+      return {
+        'total_voters': 0,
+        'voted_count': 0,
+        'special_count': 0,
+        'duplicate_group_count': 0,
+        'age_groups': <String, int>{},
+        'gender_groups': <String, int>{},
+      };
+    }
     try {
       return await _cache.getOrFetch<Map<String, dynamic>>(
         key: CacheService.dashboardStatsKey(tenantId),
@@ -1939,6 +2222,9 @@ class VoterService {
         onBackgroundUpdate: onBackgroundUpdate,
         decode: (raw) => Map<String, dynamic>.from(raw as Map),
         fetcher: () async {
+          if (await _hasLocalDb()) {
+            return _localDb.getVoterStatistics(tenantId);
+          }
           try {
             final res = await _supabase.rpc('get_tenant_dashboard_stats', params: {
               'p_tenant_id': tenantId,
@@ -1991,6 +2277,7 @@ class VoterService {
   }
 
   Future<List<dynamic>> getDistinctPartNumbers({bool forceRefresh = false}) async {
+    if (await _mustStayZeroState()) return [];
     try {
       return await _cache.getOrFetch<List<dynamic>>(
         key: CacheService.boothsKey(tenantId),
@@ -1999,6 +2286,9 @@ class VoterService {
         forceRefresh: forceRefresh,
         decode: (raw) => _normalizePartList(raw as List),
         fetcher: () async {
+          if (await _hasLocalDb()) {
+            return _localDb.getDistinctPartNumbers(tenantId);
+          }
           try {
             final response = await _supabase.rpc('get_tenant_part_numbers', params: {
               'p_tenant_id': tenantId,
@@ -2060,6 +2350,13 @@ class VoterService {
     String fallbackCountKey = 'count',
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) {
+      return const GroupSummaryPage(
+        items: [],
+        totalCount: 0,
+        fromPrecomputedTable: true,
+      );
+    }
     final normalizedPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
         : L10nFormat.normalizeAsciiDigits(partNo).trim();
@@ -2075,6 +2372,23 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localRes = await _localDb.getGroupSummariesPage(
+            tenantId,
+            groupType: groupType,
+            partNo: partNo,
+            searchQuery: safeSearch,
+            page: page,
+            pageSize: pageSize,
+          );
+          return {
+            'items': localRes.items,
+            'total_count': localRes.totalCount,
+            'next_cursor_count': null,
+            'next_cursor_id': null,
+            'from_precomputed': true,
+          };
+        }
         try {
           var query = _supabase
               .from('voter_group_summaries')
@@ -2310,6 +2624,7 @@ class VoterService {
     Duration ttl = const Duration(days: 7),
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
       key: 'tenant:$tenantId:rpc:$rpcName',
       softTtl: const Duration(minutes: 15),
@@ -2343,6 +2658,15 @@ class VoterService {
     String partNo = 'all',
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) {
+      return {
+        'total_voters': 0,
+        'voted_count': 0,
+        'pending_count': 0,
+        'male_voters': 0,
+        'female_voters': 0,
+      };
+    }
     final normPart = (partNo.isEmpty || partNo == 'all') ? 'ALL' : partNo.trim();
     return _cache.getOrFetch<Map<String, dynamic>>(
       key: 'tenant:$tenantId:dashboard:booth_stats:$normPart',
@@ -2351,6 +2675,9 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (raw) => Map<String, dynamic>.from(raw as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.getBoothVotingStats(tenantId, partNo: partNo);
+        }
         final res = await _supabase.rpc('get_tenant_booth_voting_stats', params: {
           'p_tenant_id': tenantId,
           'p_part_no': normPart,
@@ -2370,6 +2697,7 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const CursorMapPage(items: []);
     final safeTerm = _sanitizeFilterTerm(searchTerm);
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
@@ -2388,6 +2716,23 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localPage = await _localDb.getVotersByVotingStatusPage(
+            tenantId,
+            voted: voted,
+            partNo: partNo,
+            searchTerm: searchTerm,
+            cursorSlno: cursorSlno,
+            cursorId: cursorId,
+            page: page,
+            pageSize: pageSize,
+          );
+          return {
+            'items': localPage.items,
+            'next_cursor_slno': localPage.nextCursorInt,
+            'next_cursor_id': localPage.nextCursorId,
+          };
+        }
         Future<Map<String, dynamic>> runDirectSearch() async {
           final rows = await _runPartitionedVoterQuery(
             page: page,
@@ -2502,21 +2847,56 @@ class VoterService {
     bool hasVoted = true,
   }) async {
     if (voterIds.isEmpty) return 0;
-    final res = await _withTransientRetry(() async {
-      final resp = await _supabase.rpc('bulk_mark_voters_voted', params: {
-        'p_tenant_id': tenantId,
-        'p_voter_ids': voterIds,
-        'p_has_voted': hasVoted,
-      });
-      return Map<String, dynamic>.from(resp as Map);
-    });
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    if (hasLocal) {
+      await _localDb.applyLocalBulkVote(tenantId, voterIds, hasVoted);
+    }
+    var updatedCount = voterIds.length;
+    try {
+      if (storageMode) {
+        final res = await _withTransientRetry(() async {
+          final resp = await _supabase.rpc('bulk_upsert_tenant_voter_edits', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_ids': voterIds,
+            'p_patch': {
+              'has_voted': hasVoted,
+              'favor_status': hasVoted ? 'voted' : '',
+            },
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        });
+        updatedCount = (res['updated_count'] as num?)?.toInt() ?? voterIds.length;
+      } else {
+        final res = await _withTransientRetry(() async {
+          final resp = await _supabase.rpc('bulk_mark_voters_voted', params: {
+            'p_tenant_id': tenantId,
+            'p_voter_ids': voterIds,
+            'p_has_voted': hasVoted,
+          });
+          return Map<String, dynamic>.from(resp as Map);
+        });
+        updatedCount = (res['updated_count'] as num?)?.toInt() ?? voterIds.length;
+      }
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: voterIds.first,
+          opType: 'bulk_vote',
+          payload: {'voter_ids': voterIds, 'has_voted': hasVoted},
+        );
+      } else {
+        rethrow;
+      }
+    }
     for (final id in voterIds) {
       await _cache.invalidate(CacheService.voterDetailKey(tenantId, id));
     }
     await _cache.invalidateByPrefix('tenant:$tenantId:dashboard:');
     await _cache.invalidateByPrefix('tenant:$tenantId:voters:');
     await _cache.invalidateByPrefix('tenant:$tenantId:family_voting:');
-    return (res['updated_count'] as num?)?.toInt() ?? 0;
+    return updatedCount;
   }
 
   Future<CursorMapPage> getFamilyVotingGroupsPage({
@@ -2528,6 +2908,7 @@ class VoterService {
     int pageSize = 30,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const CursorMapPage(items: []);
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
         : L10nFormat.normalizeAsciiDigits(partNo).trim();
@@ -2544,6 +2925,21 @@ class VoterService {
       persistToDisk: !kIsWeb,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localRes = await _localDb.getFamilyVotingGroupsPage(
+            tenantId,
+            partNo: partNo,
+            searchQuery: searchQuery,
+            cursorOffset: cursorTotal,
+            pageSize: pageSize,
+          );
+          return {
+            'groups': localRes.items,
+            'next_cursor_total': localRes.nextCursorInt,
+            'next_cursor_part': 'LOCAL',
+            'next_cursor_house': localRes.nextCursorId,
+          };
+        }
         try {
           final res = await _supabase
               .rpc('get_tenant_family_voting_groups', params: {
@@ -2747,7 +3143,6 @@ class VoterService {
   /// Extracts canonical `(nagar_key, label_mr, label_en)` bucket from a voter's
   /// explicit `nagar` or address fields (`v_address`, `v_address_l1`), matching
   /// SQL `_resolve_voter_nagar_bucket`.
-  @visibleForTesting
   static ({String key, String labelMr, String labelEn})? extractNagarBucketFromRow(
     Map<String, dynamic> row,
   ) {
@@ -2904,7 +3299,6 @@ class VoterService {
   /// Extracts canonical `(key, labelMr, labelEn)` bucket for a voter's Society,
   /// Building, or Imarat name from `society` + address fields, matching SQL
   /// `_resolve_voter_society_bucket`.
-  @visibleForTesting
   static ({String key, String labelMr, String labelEn})? extractSocietyBucketFromRow(
     Map<String, dynamic> row,
   ) {
@@ -3007,6 +3401,9 @@ class VoterService {
     int pageSize = 30,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) {
+      return const NagarBucketPage(items: [], totalCount: 0);
+    }
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
         : L10nFormat.normalizeAsciiDigits(partNo).trim();
@@ -3023,6 +3420,23 @@ class VoterService {
       persistToDisk: !kIsWeb,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localBuckets = await _localDb.getBucketGroupsPage(
+            tenantId,
+            isSociety: isSociety,
+            partNo: partNo,
+            searchQuery: searchQuery,
+            cursorCount: cursorCount,
+            cursorKey: cursorKey,
+            pageSize: pageSize,
+          );
+          return {
+            'items': localBuckets.items,
+            'total_count': localBuckets.totalCount,
+            'next_cursor_count': localBuckets.nextCursorCount,
+            'next_cursor_key': localBuckets.nextCursorKey,
+          };
+        }
         try {
           final res = await _supabase
               .rpc(rpcName, params: {
@@ -3147,6 +3561,13 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) {
+      return const GroupSummaryPage(
+        items: [],
+        totalCount: 0,
+        fromPrecomputedTable: true,
+      );
+    }
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
         : L10nFormat.normalizeAsciiDigits(partNo).trim();
@@ -3163,6 +3584,18 @@ class VoterService {
       persistToDisk: !kIsWeb,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localPage = await _localDb.getBucketVotersPage(
+            tenantId,
+            isSociety: isSociety,
+            bucketKey: bucketKey,
+            partNo: partNo,
+            searchQuery: searchQuery,
+            page: page,
+            pageSize: pageSize,
+          );
+          return {'items': localPage.items, 'total_count': localPage.totalCount};
+        }
         try {
           final res = await _supabase
               .rpc(rpcName, params: {
@@ -3321,7 +3754,6 @@ class VoterService {
   /// Enforces strict whole-word first/last name matching on family search results
   /// so searching `"arun"` never surfaces `"Varun"`, `"Varuna"`, `"Karuna"`, or
   /// middle-name-only matches.
-  @visibleForTesting
   static bool familyGroupMatchesStrictSearch(
     Map<String, dynamic> group,
     String rawQuery,
@@ -3583,7 +4015,6 @@ class VoterService {
   /// Builds hierarchical family trees (`FAM-001`, `FAM-002`, ...) from [voters]
   /// using Steps 1-6 + Both Real-Life Missing-Parent Edge Cases, returning
   /// groups ordered largest-first with members ordered in DFS tree preorder.
-  @visibleForTesting
   static List<Map<String, dynamic>> buildFamilyTreesFromVoters(
     List<Map<String, dynamic>> voters, {
     int startingSeq = 1,
@@ -4157,6 +4588,7 @@ class VoterService {
   Future<List<Map<String, dynamic>>> getFamilyMembersForVoter(
     Map<String, dynamic> voter,
   ) async {
+    if (await _mustStayZeroState()) return const [];
     final partNo = (voter['part_no'] ?? '').toString().trim();
     final voterId = (voter['id'] ?? voter['epic_number'] ?? '').toString().trim();
     if (partNo.isEmpty || voterId.isEmpty) return const [];
@@ -4165,6 +4597,17 @@ class VoterService {
     final lnMr = (voter['applicant_last_name'] ?? '').toString().trim();
     final lnEn = (voter['applicant_last_name_l1'] ?? '').toString().trim();
     final fallbackLast = _primaryLastToken(voter);
+
+    if (await _hasLocalDb()) {
+      final rows = await _localDb.getFamilyCandidateRows(
+        tenantId,
+        partNo: partNo,
+        houseNumber: _junkHouses.contains(house.toLowerCase()) ? '' : house,
+        lastNameMr: lnMr,
+        lastNameEn: lnEn.isNotEmpty ? lnEn : fallbackLast,
+      );
+      return extractFamilyMembersForVoter(voter, rows);
+    }
 
     final sig = '$partNo:${lnEn.isNotEmpty ? lnEn : lnMr}:$house:$voterId';
     return _cache.getOrFetch<List<Map<String, dynamic>>>(
@@ -4250,6 +4693,7 @@ class VoterService {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const CursorMapPage(items: []);
     final q = _sanitizeFilterTerm(search);
     final cursorSig = cursorId != null ? 'c:$cursorCount:$cursorId' : 'p0:$limit';
     final raw = await _cache.getOrFetch<Map<String, dynamic>>(
@@ -4259,6 +4703,20 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final p = cursorId ?? 0;
+          final localPage = await _localDb.getFirstNameCountsPage(
+            tenantId,
+            searchQuery: search,
+            page: p,
+            pageSize: limit,
+          );
+          return {
+            'items': localPage.items,
+            'next_cursor_count': localPage.nextCursorInt,
+            'next_cursor_id': localPage.nextCursorInt,
+          };
+        }
         try {
           final res = await _supabase.rpc('get_tenant_first_name_counts_cursor', params: {
             'p_tenant_id': tenantId,
@@ -4327,6 +4785,7 @@ class VoterService {
     if (field != 'education' && field != 'profession') {
       throw ArgumentError('Unsupported allocation field: $field');
     }
+    if (await _mustStayZeroState()) return const CursorMapPage(items: []);
     final safeTerm = _sanitizeFilterTerm(searchTerm);
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
@@ -4340,6 +4799,21 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localPage = await _localDb.getVotersMissingFieldPage(
+            tenantId,
+            field: field,
+            partNo: partNo,
+            searchTerm: searchTerm,
+            page: page,
+            pageSize: pageSize,
+          );
+          return {
+            'items': localPage.items,
+            'next_cursor_name': localPage.nextCursorText,
+            'next_cursor_id': localPage.nextCursorId,
+          };
+        }
         Future<Map<String, dynamic>> runDirectSearch() async {
           final rows = await _runPartitionedVoterQuery(
             page: page,
@@ -4432,6 +4906,7 @@ class VoterService {
     int pageSize = 50,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const CursorMapPage(items: []);
     final safeTerm = _sanitizeFilterTerm(searchTerm);
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
@@ -4445,6 +4920,20 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: (cached) => Map<String, dynamic>.from(cached as Map),
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          final localPage = await _localDb.getMobileVotersPage(
+            tenantId,
+            partNo: partNo,
+            searchTerm: searchTerm,
+            page: page,
+            pageSize: pageSize,
+          );
+          return {
+            'items': localPage.items,
+            'next_cursor_slno': localPage.nextCursorInt,
+            'next_cursor_id': localPage.nextCursorId,
+          };
+        }
         Future<Map<String, dynamic>> runDirectSearch() async {
           final rows = await _runPartitionedVoterQuery(
             page: page,
@@ -4532,6 +5021,7 @@ class VoterService {
     String partNo = 'all',
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     final normPart = (partNo.isEmpty || partNo == 'all')
         ? 'ALL'
         : L10nFormat.normalizeAsciiDigits(partNo).trim();
@@ -4542,6 +5032,9 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.getFavourCounts(tenantId, partNo: partNo);
+        }
         final counts = <String, int>{};
         if (normPart != 'ALL') {
           final rows = List<Map<String, dynamic>>.from(
@@ -4610,23 +5103,98 @@ class VoterService {
     List<String>? lastNames,
     List<String>? firstNames,
   }) async {
-    final res = await _withTransientRetry(() async {
-      final resp = await _supabase.rpc('bulk_allocate_voter_field', params: {
-        'p_tenant_id': tenantId,
-        'p_field': field,
-        'p_value': value.trim(),
-        'p_voter_ids': (voterIds == null || voterIds.isEmpty) ? null : voterIds,
-        'p_last_names': (lastNames == null || lastNames.isEmpty) ? null : lastNames,
-        'p_first_names': (firstNames == null || firstNames.isEmpty) ? null : firstNames,
+    final hasLocal = await _hasLocalDb();
+    final storageMode = hasLocal && await _isStorageDbMode();
+    var updatedCount = 0;
+    if (storageMode) {
+      final matchedIds = await _localDb.applyLocalBulkField(
+        tenantId,
+        field: field,
+        value: value.trim(),
+        voterIds: voterIds,
+        lastNames: lastNames,
+        firstNames: firstNames,
+      );
+      updatedCount = matchedIds.length;
+      if (matchedIds.isNotEmpty) {
+        try {
+          await _withTransientRetry(() async {
+            await _supabase.rpc('bulk_upsert_tenant_voter_edits', params: {
+              'p_tenant_id': tenantId,
+              'p_voter_ids': matchedIds,
+              'p_patch': {field: value.trim()},
+            });
+          });
+        } catch (e) {
+          if (OfflineSyncService.isNetworkUnavailable(e)) {
+            await _localDb.enqueueMutation(
+              tenantId: tenantId,
+              voterId: matchedIds.first,
+              opType: 'bulk_allocate',
+              payload: {
+                'field': field,
+                'value': value.trim(),
+                'voter_ids': matchedIds,
+              },
+            );
+          } else {
+            rethrow;
+          }
+        }
+      }
+      await _cache.invalidateTenantVoterData(tenantId);
+      await _cache.invalidateByPrefix('tenant:$tenantId:favour_counts:');
+      await _cache.invalidateByPrefix('tenant:$tenantId:first_names:');
+      await _cache.invalidateByPrefix('tenant:$tenantId:missing:');
+      await _cache.invalidateByPrefix('tenant:$tenantId:mobile:');
+      return updatedCount;
+    }
+    try {
+      final res = await _withTransientRetry(() async {
+        final resp = await _supabase.rpc('bulk_allocate_voter_field', params: {
+          'p_tenant_id': tenantId,
+          'p_field': field,
+          'p_value': value.trim(),
+          'p_voter_ids': (voterIds == null || voterIds.isEmpty) ? null : voterIds,
+          'p_last_names': (lastNames == null || lastNames.isEmpty) ? null : lastNames,
+          'p_first_names': (firstNames == null || firstNames.isEmpty) ? null : firstNames,
+        });
+        return Map<String, dynamic>.from(resp as Map);
       });
-      return Map<String, dynamic>.from(resp as Map);
-    });
+      updatedCount = (res['updated_count'] as num?)?.toInt() ?? 0;
+      if (hasLocal) {
+        unawaited(OfflineSyncService.instance.syncDelta(tenantId));
+      }
+    } catch (e) {
+      if (hasLocal && OfflineSyncService.isNetworkUnavailable(e)) {
+        if (voterIds != null) {
+          for (final id in voterIds) {
+            await _localDb.applyLocalVoterPatch(tenantId, id, {field: value.trim()});
+          }
+          updatedCount = voterIds.length;
+        }
+        await _localDb.enqueueMutation(
+          tenantId: tenantId,
+          voterId: (voterIds != null && voterIds.isNotEmpty) ? voterIds.first : 'bulk',
+          opType: 'bulk_allocate',
+          payload: {
+            'field': field,
+            'value': value.trim(),
+            'voter_ids': (voterIds == null || voterIds.isEmpty) ? null : voterIds,
+            'last_names': (lastNames == null || lastNames.isEmpty) ? null : lastNames,
+            'first_names': (firstNames == null || firstNames.isEmpty) ? null : firstNames,
+          },
+        );
+      } else {
+        rethrow;
+      }
+    }
     await _cache.invalidateTenantVoterData(tenantId);
     await _cache.invalidateByPrefix('tenant:$tenantId:favour_counts:');
     await _cache.invalidateByPrefix('tenant:$tenantId:first_names:');
     await _cache.invalidateByPrefix('tenant:$tenantId:missing:');
     await _cache.invalidateByPrefix('tenant:$tenantId:mobile:');
-    return (res['updated_count'] as num?)?.toInt() ?? 0;
+    return updatedCount;
   }
 
   Future<CursorMapPage> getPrabhagProblemsPage({
@@ -4745,6 +5313,7 @@ class VoterService {
     required String houseNumber,
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return [];
     final p = partNo.trim();
     final h = houseNumber.trim();
     if (p.isEmpty || h.isEmpty) return [];
@@ -4755,6 +5324,13 @@ class VoterService {
       forceRefresh: forceRefresh,
       decode: _decodeList,
       fetcher: () async {
+        if (await _hasLocalDb()) {
+          return _localDb.fetchVotersByHouse(
+            tenantId,
+            partNo: p,
+            houseNumber: h,
+          );
+        }
         final rows = await _supabase
             .from(kVotersTable)
             .select(listColumns)
@@ -4775,12 +5351,17 @@ class VoterService {
     Iterable<String> partNos, {
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const {};
     final parts = partNos
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toSet()
         .toList();
     if (parts.isEmpty) return const {};
+    if (await _hasLocalDb()) {
+      final local = await _localDb.getBoothAddressesForParts(tenantId, parts.toSet());
+      if (local.isNotEmpty) return local;
+    }
     final out = <String, Map<String, dynamic>>{};
     await Future.wait(
       parts.map((part) async {
@@ -4812,6 +5393,7 @@ class VoterService {
   Future<Map<String, Map<String, dynamic>>> getBoothAddressMap({
     bool forceRefresh = false,
   }) async {
+    if (await _mustStayZeroState()) return const {};
     return _cache.getOrFetch<Map<String, Map<String, dynamic>>>(
       key: 'tenant:$tenantId:booths:addresses',
       softTtl: const Duration(hours: 12),

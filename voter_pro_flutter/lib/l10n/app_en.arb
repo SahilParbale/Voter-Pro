@@ -1114,5 +1114,53 @@
     }
   },
   "voter_addToSpecial": "Add Special",
-  "voter_removeFromSpecial": "Special Voter"
+  "voter_removeFromSpecial": "Special Voter",
+  "offline_title": "Offline Local Database",
+  "offline_downloadDesc": "Download voters once to run search & lists locally in milliseconds. Only edits sync with server.",
+  "offline_downloadBtn": "Download Offline Data",
+  "offline_redownloadBtn": "Re-download All Data",
+  "offline_downloading": "Downloading {done} / {total} voters...",
+  "@offline_downloading": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "offline_ready": "Offline Ready ({count} voters)",
+  "@offline_ready": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "offline_syncNow": "Sync Updates",
+  "offline_deleteBtn": "Delete Offline Data",
+  "offline_pendingEdits": "{count} pending server edits",
+  "@offline_pendingEdits": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "offline_syncSuccess": "Synced: {pushed} uploaded, {pulled} updated",
+  "@offline_syncSuccess": {
+    "placeholders": {
+      "pushed": {
+        "type": "String"
+      },
+      "pulled": {
+        "type": "String"
+      }
+    }
+  },
+  "offline_setupTitle": "Download Tenant Voter Data",
+  "offline_setupSubtitle": "Your device is in 0-state. Download this constituency's voter database once to run all searches, lists, and reports locally. Only edits sync with the server.",
+  "offline_zeroStateBadge": "0 Voters Loaded · Setup Required",
+  "offline_checkingLocal": "Checking local constituency database..."
 }

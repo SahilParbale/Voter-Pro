@@ -613,5 +613,19 @@
   "special_addSelectedCount": "निवडलेले जोडा ({count})",
   "special_addedMultipleSuccess": "{count} मतदार विशेष यादीत जोडले",
   "voter_addToSpecial": "विशेष जोडा",
-  "voter_removeFromSpecial": "विशेष मतदार"
+  "voter_removeFromSpecial": "विशेष मतदार",
+  "offline_title": "ऑफलाइन लोकल डेटाबेस",
+  "offline_downloadDesc": "शोध व याद्या मिलिसेकंदात लोकल चालवण्यासाठी एकदाच मतदार यादी डाउनलोड करा. फक्त बदल सर्व्हरवर सिंक होतात.",
+  "offline_downloadBtn": "ऑफलाइन डेटा डाउनलोड करा",
+  "offline_redownloadBtn": "संपूर्ण डेटा पुन्हा डाउनलोड करा",
+  "offline_downloading": "{done} / {total} मतदार डाउनलोड होत आहेत...",
+  "offline_ready": "ऑफलाइन तयार ({count} मतदार)",
+  "offline_syncNow": "बदल सिंक करा",
+  "offline_deleteBtn": "ऑफलाइन डेटा हटवा",
+  "offline_pendingEdits": "{count} सर्व्हर बदल प्रलंबित",
+  "offline_syncSuccess": "सिंक पूर्ण: {pushed} अपलोड, {pulled} अपडेट",
+  "offline_setupTitle": "मतदारसंघ डेटा डाउनलोड करा",
+  "offline_setupSubtitle": "अॅप सध्या 0-स्थितीत आहे. सर्व शोध, याद्या व अहवाल लोकल चालवण्यासाठी या मतदारसंघाचा डेटाबेस एकदाच डाउनलोड करा. फक्त बदल सर्व्हरवर सिंक होतील.",
+  "offline_zeroStateBadge": "0 मतदार लोड · डाउनलोड आवश्यक",
+  "offline_checkingLocal": "लोकल डेटाबेस तपासत आहे..."
 }

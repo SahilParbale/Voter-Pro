@@ -2075,4 +2075,57 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get voter_removeFromSpecial => 'சிறப்பு வாக்காளர்';
+
+  @override
+  String get offline_title => 'ஆஃப்லைன் உள்ளூர் தரவுத்தளம்';
+
+  @override
+  String get offline_downloadDesc =>
+      'தேடல் மற்றும் பட்டியல்களை உடனுக்குடன் உள்ளூரில் இயக்க வாக்காளர்களை ஒருமுறை பதிவிறக்கவும். திருத்தங்கள் மட்டும் சர்வரில் ஒத்திசைக்கப்படும்.';
+
+  @override
+  String get offline_downloadBtn => 'ஆஃப்லைன் தரவைப் பதிவிறக்கு';
+
+  @override
+  String get offline_redownloadBtn => 'முழு தரவையும் மீண்டும் பதிவிறக்கு';
+
+  @override
+  String offline_downloading(String done, String total) {
+    return '$done / $total வாக்காளர்கள் பதிவிறக்கப்படுகிறார்கள்...';
+  }
+
+  @override
+  String offline_ready(String count) {
+    return 'ஆஃப்லைன் தயார் ($count வாக்காளர்கள்)';
+  }
+
+  @override
+  String get offline_syncNow => 'புதுப்பிப்புகளை ஒத்திசை';
+
+  @override
+  String get offline_deleteBtn => 'ஆஃப்லைன் தரவை நீக்கு';
+
+  @override
+  String offline_pendingEdits(String count) {
+    return '$count சர்வர் திருத்தங்கள் நிலுவையில்';
+  }
+
+  @override
+  String offline_syncSuccess(String pushed, String pulled) {
+    return 'ஒத்திசைவு முடிந்தது: $pushed பதிவேற்றம், $pulled புதுப்பிப்பு';
+  }
+
+  @override
+  String get offline_setupTitle => 'தொகுதி வாக்காளர் தரவைப் பதிவிறக்குக';
+
+  @override
+  String get offline_setupSubtitle =>
+      'உங்கள் சாதனம் இப்போது 0-நிலையில் உள்ளது. அனைத்து தேடல்கள், பட்டியல்கள் மற்றும் அறிக்கைகளை உள்ளூரில் இயக்க இந்தத் தொகுதியின் தரவுத்தளத்தை ஒருமுறை பதிவிறக்கவும். திருத்தங்கள் மட்டுமே சர்வரில் ஒத்திசைக்கப்படும்.';
+
+  @override
+  String get offline_zeroStateBadge => '0 வாக்காளர்கள் · பதிவிறக்கம் தேவை';
+
+  @override
+  String get offline_checkingLocal =>
+      'உள்ளூர் தரவுத்தளம் சரிபார்க்கப்படுகிறது...';
 }

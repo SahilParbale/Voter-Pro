@@ -7,6 +7,7 @@ import 'package:voter_pro_flutter/core/theme.dart';
 import 'package:voter_pro_flutter/l10n/app_localizations.dart';
 import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/services/printer_service.dart';
+import 'package:voter_pro_flutter/services/voter_service.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
@@ -457,9 +458,15 @@ class _VoterActionAndEditPanelState
 
         if (newLocal != _clean(v['applicant_full_name'])) {
           payload['applicant_full_name'] = newLocal;
+          final parts = VoterService.splitNameParts(newLocal);
+          payload['applicant_first_name'] = parts.first ?? '';
+          payload['applicant_last_name'] = parts.last ?? '';
         }
         if (newEng != _clean(v['applicant_full_name_l1'])) {
           payload['applicant_full_name_l1'] = newEng;
+          final parts = VoterService.splitNameParts(newEng);
+          payload['applicant_first_name_l1'] = parts.first ?? '';
+          payload['applicant_last_name_l1'] = parts.last ?? '';
         }
         if (newRelLocal != _clean(v['relation_full_name'])) {
           payload['relation_full_name'] = newRelLocal;

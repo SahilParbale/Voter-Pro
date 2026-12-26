@@ -268,12 +268,14 @@ class _DesktopReportsViewState extends ConsumerState<DesktopReportsView> {
       return matchesCat && matchesQuery;
     }).toList();
 
-    return SingleChildScrollView(
-      padding: r.screenPadding,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1360),
-          child: Column(
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        padding: r.screenPadding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1360),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Search Bar Above
@@ -316,18 +318,21 @@ class _DesktopReportsViewState extends ConsumerState<DesktopReportsView> {
               const SizedBox(height: 20),
 
               if (filtered.isEmpty)
-                AppEmptyState(
-                  icon: Icons.insert_chart_outlined_rounded,
-                  title: l10n.reports_noReportsFound,
-                  subtitle: l10n.reports_emptySubtitle,
-                  actionLabel: l10n.reports_resetFilters,
-                  onAction: () {
-                    _searchCtrl.clear();
-                    setState(() {
-                      _searchQuery = '';
-                      _selectedCategory = _DesktopReportCategory.all;
-                    });
-                  },
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: AppEmptyState(
+                    icon: Icons.insert_chart_outlined_rounded,
+                    title: l10n.reports_noReportsFound,
+                    subtitle: l10n.reports_emptySubtitle,
+                    actionLabel: l10n.reports_resetFilters,
+                    onAction: () {
+                      _searchCtrl.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _selectedCategory = _DesktopReportCategory.all;
+                      });
+                    },
+                  ),
                 )
               else
                 LayoutBuilder(
@@ -413,6 +418,7 @@ class _DesktopReportsViewState extends ConsumerState<DesktopReportsView> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

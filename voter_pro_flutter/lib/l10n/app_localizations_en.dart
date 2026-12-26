@@ -2039,4 +2039,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voter_removeFromSpecial => 'Special Voter';
+
+  @override
+  String get offline_title => 'Offline Local Database';
+
+  @override
+  String get offline_downloadDesc =>
+      'Download voters once to run search & lists locally in milliseconds. Only edits sync with server.';
+
+  @override
+  String get offline_downloadBtn => 'Download Offline Data';
+
+  @override
+  String get offline_redownloadBtn => 'Re-download All Data';
+
+  @override
+  String offline_downloading(String done, String total) {
+    return 'Downloading $done / $total voters...';
+  }
+
+  @override
+  String offline_ready(String count) {
+    return 'Offline Ready ($count voters)';
+  }
+
+  @override
+  String get offline_syncNow => 'Sync Updates';
+
+  @override
+  String get offline_deleteBtn => 'Delete Offline Data';
+
+  @override
+  String offline_pendingEdits(String count) {
+    return '$count pending server edits';
+  }
+
+  @override
+  String offline_syncSuccess(String pushed, String pulled) {
+    return 'Synced: $pushed uploaded, $pulled updated';
+  }
+
+  @override
+  String get offline_setupTitle => 'Download Tenant Voter Data';
+
+  @override
+  String get offline_setupSubtitle =>
+      'Your device is in 0-state. Download this constituency\'s voter database once to run all searches, lists, and reports locally. Only edits sync with the server.';
+
+  @override
+  String get offline_zeroStateBadge => '0 Voters Loaded · Setup Required';
+
+  @override
+  String get offline_checkingLocal => 'Checking local constituency database...';
 }

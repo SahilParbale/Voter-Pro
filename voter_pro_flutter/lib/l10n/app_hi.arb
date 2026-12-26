@@ -613,5 +613,19 @@
   "special_addSelectedCount": "चयनित जोड़ें ({count})",
   "special_addedMultipleSuccess": "{count} मतदाता विशेष सूची में जोड़े गए",
   "voter_addToSpecial": "विशेष में जोड़ें",
-  "voter_removeFromSpecial": "विशेष मतदाता"
+  "voter_removeFromSpecial": "विशेष मतदाता",
+  "offline_title": "ऑफ़लाइन लोकल डेटाबेस",
+  "offline_downloadDesc": "खोज और सूचियां मिलीसेकंड में लोकल चलाने के लिए एक बार मतदाता डाउनलोड करें। केवल बदलाव सर्वर पर सिंक होते हैं।",
+  "offline_downloadBtn": "ऑफ़लाइन डेटा डाउनलोड करें",
+  "offline_redownloadBtn": "पूरा डेटा फिर डाउनलोड करें",
+  "offline_downloading": "{done} / {total} मतदाता डाउनलोड हो रहे हैं...",
+  "offline_ready": "ऑफ़लाइन तैयार ({count} मतदाता)",
+  "offline_syncNow": "अपडेट सिंक करें",
+  "offline_deleteBtn": "ऑफ़लाइन डेटा हटाएं",
+  "offline_pendingEdits": "{count} सर्वर अपडेट बाकी",
+  "offline_syncSuccess": "सिंक पूर्ण: {pushed} अपलोड, {pulled} अपडेट",
+  "offline_setupTitle": "क्षेत्र का मतदाता डेटा डाउनलोड करें",
+  "offline_setupSubtitle": "ऐप अभी 0-स्थिति में है। सभी खोज, सूचियां और रिपोर्ट लोकल चलाने के लिए इस क्षेत्र का मतदाता डेटाबेस एक बार डाउनलोड करें। केवल बदलाव सर्वर पर सिंक होंगे।",
+  "offline_zeroStateBadge": "0 मतदाता लोड · डाउनलोड आवश्यक",
+  "offline_checkingLocal": "लोकल डेटाबेस जांचा जा रहा है..."
 }

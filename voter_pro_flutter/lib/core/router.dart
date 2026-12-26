@@ -6,6 +6,8 @@ import 'package:voter_pro_flutter/core/routes.dart';
 export 'package:voter_pro_flutter/core/routes.dart';
 import 'package:voter_pro_flutter/desktop/adaptive_shell.dart';
 import 'package:voter_pro_flutter/providers/auth_provider.dart';
+import 'package:voter_pro_flutter/providers/offline_sync_provider.dart';
+import 'package:voter_pro_flutter/screens/offline_data_setup_screen.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/screens/about_screen.dart';
 import 'package:voter_pro_flutter/screens/my_team_screen.dart';
@@ -66,16 +68,25 @@ CustomTransitionPage<void> _slidePage(GoRouterState state, Widget child) {
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   _RouterRefreshNotifier(Ref ref) {
-    _subscription = ref.listen<AuthState>(authProvider, (_, _) {
+    _authSub = ref.listen<AuthState>(authProvider, (_, _) {
       notifyListeners();
+    });
+    _offlineSub = ref.listen<OfflineSyncState>(offlineSyncProvider, (prev, next) {
+      if (prev?.isReady != next.isReady ||
+          prev?.hasCheckedLocal != next.hasCheckedLocal ||
+          prev?.tenantId != next.tenantId) {
+        notifyListeners();
+      }
     });
   }
 
-  late final ProviderSubscription<AuthState> _subscription;
+  late final ProviderSubscription<AuthState> _authSub;
+  late final ProviderSubscription<OfflineSyncState> _offlineSub;
 
   @override
   void dispose() {
-    _subscription.close();
+    _authSub.close();
+    _offlineSub.close();
     super.dispose();
   }
 }
@@ -95,13 +106,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isLoading = authState.isLoading;
       final isOnAuth = state.matchedLocation == AppRoutes.login;
       final isOnSplash = state.matchedLocation == AppRoutes.splash;
+      final isOnOfflineSetup = state.matchedLocation == AppRoutes.offlineSetup;
 
       if (isLoading) return null;
       if (isOnSplash) return null;
       if (!isLoggedIn && !isOnAuth) return AppRoutes.login;
-      if (isLoggedIn && isOnAuth) return AppRoutes.home;
 
       if (isLoggedIn) {
+        final offlineState = ref.read(offlineSyncProvider);
+        final mustDownloadFirst =
+            !offlineState.hasCheckedLocal || !offlineState.isReady;
+        if (mustDownloadFirst) {
+          return isOnOfflineSetup ? null : AppRoutes.offlineSetup;
+        }
+        if (isOnOfflineSetup) {
+          return AppRoutes.home;
+        }
+        if (isOnAuth) return AppRoutes.home;
+
         final activeTenant = ref.read(activeTenantProvider);
         if (activeTenant != null) {
           final loc = state.matchedLocation;
@@ -111,6 +133,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           if (loc != AppRoutes.home &&
               loc != AppRoutes.login &&
               loc != AppRoutes.splash &&
+              loc != AppRoutes.offlineSetup &&
               loc != AppRoutes.myTeam) {
             final extra = state.extra is Map<String, dynamic>
                 ? state.extra as Map<String, dynamic>
@@ -138,6 +161,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const AdaptiveLoginScreen()),
+      GoRoute(
+        path: AppRoutes.offlineSetup,
+        builder: (_, _) => const OfflineDataSetupScreen(),
+      ),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const AdaptiveShell()),
       GoRoute(
         path: AppRoutes.search,

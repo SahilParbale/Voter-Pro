@@ -3782,6 +3782,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Special Voter'**
   String get voter_removeFromSpecial;
+
+  /// No description provided for @offline_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Local Database'**
+  String get offline_title;
+
+  /// No description provided for @offline_downloadDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Download voters once to run search & lists locally in milliseconds. Only edits sync with server.'**
+  String get offline_downloadDesc;
+
+  /// No description provided for @offline_downloadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Offline Data'**
+  String get offline_downloadBtn;
+
+  /// No description provided for @offline_redownloadBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-download All Data'**
+  String get offline_redownloadBtn;
+
+  /// No description provided for @offline_downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {done} / {total} voters...'**
+  String offline_downloading(String done, String total);
+
+  /// No description provided for @offline_ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Ready ({count} voters)'**
+  String offline_ready(String count);
+
+  /// No description provided for @offline_syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync Updates'**
+  String get offline_syncNow;
+
+  /// No description provided for @offline_deleteBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Offline Data'**
+  String get offline_deleteBtn;
+
+  /// No description provided for @offline_pendingEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending server edits'**
+  String offline_pendingEdits(String count);
+
+  /// No description provided for @offline_syncSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced: {pushed} uploaded, {pulled} updated'**
+  String offline_syncSuccess(String pushed, String pulled);
+
+  /// No description provided for @offline_setupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Tenant Voter Data'**
+  String get offline_setupTitle;
+
+  /// No description provided for @offline_setupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device is in 0-state. Download this constituency\'s voter database once to run all searches, lists, and reports locally. Only edits sync with the server.'**
+  String get offline_setupSubtitle;
+
+  /// No description provided for @offline_zeroStateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'0 Voters Loaded · Setup Required'**
+  String get offline_zeroStateBadge;
+
+  /// No description provided for @offline_checkingLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking local constituency database...'**
+  String get offline_checkingLocal;
 }
 
 class _AppLocalizationsDelegate

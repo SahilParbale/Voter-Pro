@@ -2052,4 +2052,56 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get voter_removeFromSpecial => 'विशेष मतदाता';
+
+  @override
+  String get offline_title => 'ऑफ़लाइन लोकल डेटाबेस';
+
+  @override
+  String get offline_downloadDesc =>
+      'खोज और सूचियां मिलीसेकंड में लोकल चलाने के लिए एक बार मतदाता डाउनलोड करें। केवल बदलाव सर्वर पर सिंक होते हैं।';
+
+  @override
+  String get offline_downloadBtn => 'ऑफ़लाइन डेटा डाउनलोड करें';
+
+  @override
+  String get offline_redownloadBtn => 'पूरा डेटा फिर डाउनलोड करें';
+
+  @override
+  String offline_downloading(String done, String total) {
+    return '$done / $total मतदाता डाउनलोड हो रहे हैं...';
+  }
+
+  @override
+  String offline_ready(String count) {
+    return 'ऑफ़लाइन तैयार ($count मतदाता)';
+  }
+
+  @override
+  String get offline_syncNow => 'अपडेट सिंक करें';
+
+  @override
+  String get offline_deleteBtn => 'ऑफ़लाइन डेटा हटाएं';
+
+  @override
+  String offline_pendingEdits(String count) {
+    return '$count सर्वर अपडेट बाकी';
+  }
+
+  @override
+  String offline_syncSuccess(String pushed, String pulled) {
+    return 'सिंक पूर्ण: $pushed अपलोड, $pulled अपडेट';
+  }
+
+  @override
+  String get offline_setupTitle => 'क्षेत्र का मतदाता डेटा डाउनलोड करें';
+
+  @override
+  String get offline_setupSubtitle =>
+      'ऐप अभी 0-स्थिति में है। सभी खोज, सूचियां और रिपोर्ट लोकल चलाने के लिए इस क्षेत्र का मतदाता डेटाबेस एक बार डाउनलोड करें। केवल बदलाव सर्वर पर सिंक होंगे।';
+
+  @override
+  String get offline_zeroStateBadge => '0 मतदाता लोड · डाउनलोड आवश्यक';
+
+  @override
+  String get offline_checkingLocal => 'लोकल डेटाबेस जांचा जा रहा है...';
 }

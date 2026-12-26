@@ -14,6 +14,7 @@ import 'package:voter_pro_flutter/providers/voter_provider.dart';
 import 'package:voter_pro_flutter/tenant/tenant_provider.dart';
 import 'package:voter_pro_flutter/utils/l10n_format.dart';
 import 'package:voter_pro_flutter/widgets/app_ui.dart';
+import 'package:voter_pro_flutter/widgets/offline_sync_card.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -359,6 +360,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppTheme.pagePadding,
+                        0,
+                        AppTheme.pagePadding,
+                        14,
+                      ),
+                      child: OfflineSyncCard(compactMode: true),
+                    ),
+                  ),
 
                   // ─── Quick Stats KPI Row ───
                   SliverToBoxAdapter(
